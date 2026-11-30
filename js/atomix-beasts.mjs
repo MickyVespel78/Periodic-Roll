@@ -525,9 +525,13 @@ function buildMoth(B) {
 function plate(parent, pos, rot, w, h0, mat) { put(parent, M(OCT(), mat, 'accent'), pos, rot, [w, h0, w * 0.22]); }
 function buildSeaDragon(B) {
   const { S, m } = B; m.gold = F('#E8C34A', { m: 0.8, r: 0.22 }); m.fin = m.gold; m.accent = m.gold; m.horn = m.gold;
+  const scuteA = F('#49E3C6', { r: 0.35 }), scuteB = F('#6FF0D8', { r: 0.3 });
   const n = 58, tc = 0.6;
   const body = buildSerpent(B, { r: 0.17, n, tc, loops: 1.75, R: 0.95, r0: 0.17, a0: 0.4, back: 0.05, H: 2.05, headZ: 0.55, neckBack: 0.55, bandEvery: 3, bandM: m.gold, headS: 2.3,
     h: { snout: 1.6, teeth: 1, fangs: 1, ears: 'fins', horns: 'back', hornS: 1.3, whiskers: 1, w: 0.78, h: 0.7, sw: 1.5, sh: 1.25, eyeY: 0.3, eyeX: 0.7 } });
+  /* hand-set diamond scutes down the whole spine, replacing the flat belly strip */
+  for (let i = 0; i < n; i++) { const seg = body.segs[i]; if (seg.userData.belly) seg.userData.belly.visible = false;
+    if (i % 2) continue; const r = seg.userData.r || 0.17; plate(seg, [0, 0, -r * 0.62], [0, 0, 0], r * 1.5, r * 2.1, (i / 2) % 2 ? scuteB : scuteA); }
   /* a row of gold diamond plates down the neck, growing toward the head like armor */
   for (let i = Math.round(n * tc); i < n; i += 2) {
     const t = (i + 0.5) / n, r = body.segs[i].userData.r || 0.17, sz = 0.16 + 0.22 * ((t - tc) / (1 - tc));
