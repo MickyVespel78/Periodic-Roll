@@ -25,6 +25,7 @@ function skinTex(S) {
     else if (p === 'stripes') { g.fillStyle = S.dark; for (let k = 0; k < 2; k++) { const y = 20 + k * 60 + R() * 10; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x * 0.09 + k) * 6); for (let x = w; x >= 0; x -= 16) g.lineTo(x, y + 12 + Math.sin(x * 0.07 + k) * 6); g.fill(); } }
     else if (p === 'spots') { for (let i = 0; i < 14; i++) { g.fillStyle = R() < .6 ? S.dark : S.accent; g.globalAlpha = .75; g.beginPath(); g.ellipse(R() * w, R() * h, 4 + R() * 9, 3 + R() * 7, R() * 3, 0, TAU); g.fill(); } }
     else if (p === 'plates') { g.strokeStyle = d; g.lineWidth = 3; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = (y / 32 % 2) * 24; x < w; x += 48) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } } }
+    else if (p === 'diamond') { g.lineWidth = 2; const s0 = 16; for (let y = -s0, row = 0; y < h + s0 * 2; y += s0 * 0.86, row++) for (let x = (row % 2) * s0 / 2; x < w + s0; x += s0) { g.fillStyle = (row + Math.round(x / s0)) % 3 === 0 ? lt : b; g.beginPath(); g.moveTo(x, y - s0 * 0.5); g.lineTo(x + s0 * 0.5, y); g.lineTo(x, y + s0 * 0.5); g.lineTo(x - s0 * 0.5, y); g.closePath(); g.fill(); g.strokeStyle = d; g.stroke(); } }
     else if (p === 'hex') { g.strokeStyle = d; g.lineWidth = 3; const s = 18; for (let y = 0; y < h + s; y += s * 1.5) for (let x = 0; x < w + s; x += s * 1.73) { const ox = (Math.round(y / (s * 1.5)) % 2) * s * 0.86; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + Math.PI / 6; g.lineTo(x + ox + Math.cos(a) * s * 0.9, y + Math.sin(a) * s * 0.9); } g.closePath(); g.stroke(); } }
     else if (p === 'feather') { for (let y = 0; y < h; y += 10) for (let x = ((y / 10) % 2) * 7; x < w; x += 14) { g.fillStyle = R() < .5 ? lt : b; g.beginPath(); g.ellipse(x, y, 7, 9, 0, 0, Math.PI); g.fill(); g.strokeStyle = d; g.lineWidth = 1; g.stroke(); } }
     else { for (let i = 0; i < 300; i++) { g.fillStyle = R() < .5 ? d : lt; g.globalAlpha = .25; g.fillRect(R() * w, R() * h, 3, 3); } }
@@ -144,7 +145,7 @@ export function specOf(z, info) {
   const S = { z, kind, R, fam: info.fam, famColor: info.famColor, body: '#' + body.getHexString(), belly: '#' + belly.getHexString(), dark: '#' + dark.getHexString(), accent,
     horn: R() < 0.6 ? '#EDE4CC' : '#2E2925', eye: eyes[Math.floor(R() * eyes.length)], glow: info.famColor, pattern: PATTERN[kind] || 'plain', v: [R(), R(), R(), R(), R(), R(), R(), R()] };
   void accents;
-  if (kind === 'seadragon') Object.assign(S, { body: '#2FA39B', belly: '#A8EEDF', dark: '#16615E', accent: '#E6B53C', horn: '#EAF7F2', eye: '#FFE14A', glow: '#5FF2E6', pattern: 'scales' });
+  if (kind === 'seadragon') Object.assign(S, { body: '#145C56', belly: '#49E3C6', dark: '#0A3330', accent: '#E8C34A', horn: '#F3DE8A', eye: '#FFE14A', glow: '#3FF0D0', pattern: 'diamond' });
   if (kind === 'cobra') Object.assign(S, { body: '#232821', belly: '#C9E46A', dark: '#101410', accent: '#7CFF4F', horn: '#E9F2D8', eye: '#9CFF3B', glow: '#7CFF4F', pattern: 'scales' });
   if (kind === 'eagle') Object.assign(S, { body: '#4A2E1E', belly: '#F4F1EA', dark: '#2A1A10', accent: '#F2B21C', horn: '#F2B21C', eye: '#FFD24A', glow: '#ffffff', pattern: 'feather' });
   if (kind === 'rooster') Object.assign(S, { body: '#1E3A8A', belly: '#F4F1EA', dark: '#122458', accent: '#E8B33A', horn: '#E8B33A', eye: '#FF8A1F', glow: '#ffffff', pattern: 'feather' });
@@ -521,12 +522,15 @@ function buildMoth(B) {
 
 /* ---------- the custom designs ---------- */
 function buildSeaDragon(B) {
-  const { S, m } = B; m.fin = F('#EAF7F2', { side: THREE.DoubleSide, r: 0.4 }); m.accent = F('#E6B53C', { m: 0.7, r: 0.3 });
-  const body = buildSerpent(B, { r: 0.17, n: 58, tc: 0.6, loops: 1.75, R: 0.95, r0: 0.17, a0: 0.4, back: 0.05, H: 2.05, headZ: 0.55, neckBack: 0.55, bandEvery: 3, spikeM: m.fin, spikeS: 1.6, fins: m.fin, headS: 2.3,
+  const { S, m } = B; m.gold = F('#E8C34A', { m: 0.75, r: 0.25 }); m.fin = m.gold; m.accent = m.gold;
+  const body = buildSerpent(B, { r: 0.17, n: 58, tc: 0.6, loops: 1.75, R: 0.95, r0: 0.17, a0: 0.4, back: 0.05, H: 2.05, headZ: 0.55, neckBack: 0.55, bandEvery: 3, bandM: m.gold, spikeM: m.fin, spikeS: 1.6, fins: m.fin, headS: 2.3,
     h: { snout: 1.6, teeth: 1, fangs: 1, ears: 'fins', horns: 'back', hornS: 1.4, crest: 'spikes', whiskers: 1, w: 0.78, h: 0.7, sw: 1.5, sh: 1.25, eyeY: 0.3, eyeX: 0.7 } });
   /* little clawed arms near the top of the body, like the reference */
   const si = Math.round(body.segs.length * 0.8);
   for (const sd of [-1, 1]) { const g = put(body.segs[si], new THREE.Group(), [sd * 0.15, 0, -0.05]); const e = V(sd * 0.32, -0.05, -0.12), h = V(sd * 0.42, 0.18, -0.3); stick(g, V(0, 0, 0), e, 0.07, 0.05, m.body); stick(g, e, h, 0.05, 0.04, m.body); for (let k = -1; k <= 1; k++) spike(g, [h.x, h.y, h.z], [sd * 0.4 + k * 0.3, 0.6, -0.8], 0.14, 0.025, m.claw, 4, 'claw'); }
+  /* a glowing crown jewel on the forehead, in front of the gold crest */
+  const hd = B.anchors.head, hs = 0.17 * 2.3;
+  put(hd, M(ICO(), F(S.glow, { e: S.glow, ei: 1.5, op: 0.95 }), 'glow'), [0, hs * 0.66, hs * 0.5], null, hs * 0.14);
   B.jawRest = 0.24;
   B.theme = 'water';
 }
