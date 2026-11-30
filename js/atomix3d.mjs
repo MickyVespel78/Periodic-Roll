@@ -259,8 +259,9 @@ function envMap(renderer) {
 /* ---------- specials ---------- */
 /* each returns its hits as [time in seconds, damage multiplier]; effects are scheduled with ctx.at(time, fn) */
 function specialOf(B) {
+  const k = B.S.kind; if (k === 'seadragon') return 'seadragon'; /* own move keeps its own water theme through every mutation */
   if (B.form) return 'f' + B.form;
-  const k = B.S.kind; if (['seadragon', 'cobra', 'eagle', 'rooster', 'phoenix', 'kraken', 'jelly', 'spider', 'hydra'].includes(k)) return k;
+  if (['cobra', 'eagle', 'rooster', 'phoenix', 'kraken', 'jelly', 'spider', 'hydra'].includes(k)) return k;
   return { alk: 'burst', ae: 'quake', tm: 'blades', pt: 'molten', md: 'lightning', nm: 'breath', hal: 'gas', ng: 'beam', lan: 'laser', act: 'radiation' }[B.S.fam] || 'breath';
 }
 function breath(c, from, to, cols, K, dur = 1.0, size = 0.45) {
@@ -270,6 +271,41 @@ function breath(c, from, to, cols, K, dur = 1.0, size = 0.45) {
   return [[0.3, 0.35], [0.6, 0.35], [0.9, 0.4]];
 }
 function explode(c, p, cols, K = 1, big = 1) { c.fx.flash(p, cols[0], 0.2, 1.1 * K * big, 0.45); c.fx.glow(p, cols[1] || cols[0], 0.5, 3 * K * big, 0.6); c.fx.burst(p, cols, Math.round(50 * K), 4 * K, { g: 2, life: 0.8, s0: 0.3 }); c.fx.ring(V(p.x, 0.05, p.z), cols[0], 0.2, 2.2 * K * big, 0.6); c.shake(0.25 * K * big); }
+/* Seaborgium's jet: a strong water torrent by default, reflavored per mutation cause, bigger and tougher in Ultimate */
+const SEA_FORM = {
+  0: { cols: ['#ffffff', '#7ff0ff', '#3fd0e8'], tag: 'wave' },
+  1: { cols: ['#c9d6c0', '#6fa0c8', '#3fd0e8'], tag: 'rock' },
+  2: { cols: ['#ffe27a', '#ff8a2e', '#ffffff'], tag: 'steam' },
+  3: { cols: ['#dce8ec', '#3fd0e8', '#ffffff'], tag: 'quake' },
+  4: { cols: ['#ffd76a', '#7ff0ff', '#3fd0e8'], tag: 'rings' },
+  5: { cols: ['#9B6BFF', '#3fd0e8', '#000000'], tag: 'vortex' },
+  6: { cols: ['#3FD9D2', '#ff5cf0', '#ffffff'], tag: 'rift' },
+  11: { cols: ['#5CC8FF', '#cfe0ff', '#ffffff'], tag: 'stars' },
+  7: { cols: ['#5cf2ff', '#ff6ad5', '#ffe14a'], tag: 'echo' },
+  8: { cols: ['#c9e9ff', '#ffffff', '#9fe8ff'], tag: 'ice' },
+  9: { cols: ['#ffffff', '#ffe7a0', '#7ff0ff'], tag: 'pillar' },
+  10: { cols: ['#fff4d6', '#ffe7a0', '#ffffff'], tag: 'genesis' },
+  12: { cols: ['#ff2e2e', '#ffffff', '#7ff0ff'], tag: 'heart' },
+  13: { cols: ['#ff2a6d', '#05d9e8', '#ffffff'], tag: 'glitch' },
+};
+function seaJet(c) {
+  const F = SEA_FORM[c.B.form] || SEA_FORM[0], ult = c.B.ult, K = c.K * (ult ? 1.35 : 1), dur = ult ? 1.6 : 1.1;
+  const h = breath(c, c.from, c.to, F.cols, K, dur, ult ? 0.75 : 0.55);
+  const nGeyser = ult ? 6 : 4;
+  c.at(0.15, () => { for (let i = 0; i < nGeyser; i++) c.at(i * 0.15, () => { const p = c.toBase.clone().add(V((Math.random() - .5) * 1.6, 0, (Math.random() - .5) * 1.6)); c.fx.pillar(p, F.cols[2] || F.cols[0], (ult ? 0.5 : 0.35) * K, (ult ? 3.6 : 2.6) * K, 0.9); c.fx.burst(p.clone().add(V(0, 0.3, 0)), [F.cols[0], F.cols[1]], 16, 3, { up: -0.8, g: 6 }); }); });
+  if (F.tag === 'vortex') c.at(0.3, () => { for (let k = 0; k < 14; k++) c.at(k * 0.05, () => { const a = k * 0.9; c.fx.p({ pos: c.to.clone().add(V(Math.cos(a) * 0.9, 0.2, Math.sin(a) * 0.9)), v: V(), pull: c.to.clone(), c: '#9B6BFF', life: 0.5, s0: 0.15 }); }); });
+  else if (F.tag === 'steam') c.at(0.5, () => c.fx.glow(c.to, '#ffcf4a', 1, 4 * K, 0.6));
+  else if (F.tag === 'quake') c.at(0.6, () => { c.shake(0.2 * K); c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), '#ffffff', 0.3, 4 * K, 0.8); });
+  else if (F.tag === 'rings') c.at(0.4, () => { for (let k = 0; k < 3; k++) c.at(k * 0.1, () => c.fx.ring(V(c.to.x, 0.3 + k * 0.3, c.to.z), '#ffd76a', 0.2, 1.2 + k * 0.4, 0.5)); });
+  else if (F.tag === 'rift') c.at(0.35, () => c.fx.slash(c.to, '#ff5cf0', 1.1 * K, c.dir, 0.3, 1.1));
+  else if (F.tag === 'ice') c.at(0.4, () => c.fx.spikes(c.toBase, c.toBase.clone().add(V(0, 0, 0.01)), F2('#c9e9ff'), 5, 1.2 * K));
+  else if (F.tag === 'genesis') c.at(0.2, () => c.fx.beam(c.to.clone().add(V(0, 6, 0)), c.toBase, '#fff4d6', 0.5 * K, 0.9));
+  else if (F.tag === 'glitch') c.at(0.2, () => c.glitchScreen());
+  c.at(dur * 0.85, () => c.fx.ring(V(c.to.x, 0.05, c.to.z), '#ffffff', 0.3, (ult ? 4 : 2.5) * K, 0.7));
+  if (ult) c.at(0.3, () => c.shake(0.3));
+  return h.concat([[dur * 0.9, ult ? 0.7 : 0.4]]);
+}
+const F2 = c => F(c, { r: 0.3 });
 const SPECIAL = {
   breath(c) { const col1 = c.B.S.glow; return breath(c, c.from, c.to, ['#ffffff', col1, col1], c.K); },
   gas(c) { const g = c.B.S.body; const h = breath(c, c.from, c.to, [c.B.S.glow, g, '#ffffff'], c.K, 1.2, 0.7); c.at(1.0, () => { c.fx.burst(c.to, [c.B.S.glow, g], 40, 1.5, { up: -0.2, life: 1.4, s0: 0.6, drag: 2 }); }); return h; },
@@ -281,7 +317,7 @@ const SPECIAL = {
   beam(c) { c.at(0.3, () => { c.fx.beam(c.from, c.to, c.B.S.glow, 0.16 * c.K, 0.9); c.fx.glow(c.from, c.B.S.glow, 0.4, 1.4, 0.9); }); c.at(0.4, () => c.fx.burst(c.to, [c.B.S.glow, '#ffffff'], 30, 3)); return [[0.45, 0.5], [0.85, 0.5]]; },
   laser(c) { c.at(0.25, () => { for (let k = 0; k < 3; k++) c.fx.ringFace(c.from.clone().lerp(c.to, 0.2 + k * 0.25), c.B.S.glow, 0.15, 0.6, 0.6, c.cam); c.fx.beam(c.from, c.to, '#ff6ad5', 0.09 * c.K, 0.8); }); c.at(0.5, () => c.fx.burst(c.to, ['#ff6ad5', '#ffffff'], 24, 3)); return [[0.4, 0.5], [0.8, 0.5]]; },
   radiation(c) { c.at(0.1, () => { c.fx.flash(c.center, '#7CFF4F', 0.3, 1.5 * c.K, 0.6, 0.7); for (let i = 0; i < 3; i++) c.at(i * 0.15, () => c.fx.ring(V(c.base.x, 0.05, c.base.z), '#7CFF4F', 0.4, 5.5 * c.K, 0.9)); c.fx.burst(c.center, ['#b8ff7a', '#7CFF4F'], 60, 4 * c.K); c.shake(0.2); }); return [[0.55, 1]]; },
-  seadragon(c) { const h = breath(c, c.from, c.to, ['#ffffff', '#7ff0ff', '#3fd0e8'], c.K, 1.1, 0.55); c.at(0.2, () => { for (let i = 0; i < 4; i++) c.at(i * 0.18, () => { const p = c.toBase.clone().add(V((Math.random() - .5) * 1.4, 0, (Math.random() - .5) * 1.4)); c.fx.pillar(p, '#5fe0ff', 0.35 * c.K, 2.6 * c.K, 0.9); c.fx.burst(p.clone().add(V(0, 0.3, 0)), ['#ffffff', '#7ff0ff'], 16, 3, { up: -0.8, g: 6 }); }); }); c.at(0.95, () => c.fx.ring(V(c.to.x, 0.05, c.to.z), '#ffffff', 0.3, 2.5, 0.7)); return h.concat([[1.0, 0.4]]); },
+  seadragon(c) { return seaJet(c); },
   cobra(c) { const glob = new THREE.Group(); glob.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 * c.K, 1), F('#9CFF5A', { e: '#5BFF2E', ei: 1.8 }))); glob.add(sprite('#7CFF4F', 0.8 * c.K, 0.85));
     c.at(0.0, () => c.fx.glow(c.from, '#7CFF4F', 0.2, 1.0, 0.35));
     c.at(0.3, () => c.fx.shoot(c.from, c.to, 0.5, glob, { arc: 0.4, trail: '#7CFF4F', hit: () => { /* fission: the glob splits into three blasts */ for (let k = 0; k < 3; k++) c.at(k * 0.14, () => { const p = c.to.clone().add(V(Math.cos(k * 2.1) * 0.6, (k - 1) * 0.2, Math.sin(k * 2.1) * 0.6)); explode(c, p, ['#b8ff7a', '#7CFF4F', '#ffffff'], c.K * 0.8); }); c.at(0.4, () => c.fx.ring(V(c.to.x, 0.05, c.to.z), '#7CFF4F', 0.3, 4 * c.K, 1.0)); } }));
