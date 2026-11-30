@@ -521,16 +521,29 @@ function buildMoth(B) {
 }
 
 /* ---------- the custom designs ---------- */
+/* a flat diamond plate (an octahedron squashed thin), used for the sea dragon's armor and crown */
+function plate(parent, pos, rot, w, h0, mat) { put(parent, M(OCT(), mat, 'accent'), pos, rot, [w, h0, w * 0.22]); }
 function buildSeaDragon(B) {
-  const { S, m } = B; m.gold = F('#E8C34A', { m: 0.75, r: 0.25 }); m.fin = m.gold; m.accent = m.gold;
-  const body = buildSerpent(B, { r: 0.17, n: 58, tc: 0.6, loops: 1.75, R: 0.95, r0: 0.17, a0: 0.4, back: 0.05, H: 2.05, headZ: 0.55, neckBack: 0.55, bandEvery: 3, bandM: m.gold, spikeM: m.fin, spikeS: 1.6, fins: m.fin, headS: 2.3,
-    h: { snout: 1.6, teeth: 1, fangs: 1, ears: 'fins', horns: 'back', hornS: 1.4, crest: 'spikes', whiskers: 1, w: 0.78, h: 0.7, sw: 1.5, sh: 1.25, eyeY: 0.3, eyeX: 0.7 } });
+  const { S, m } = B; m.gold = F('#E8C34A', { m: 0.8, r: 0.22 }); m.fin = m.gold; m.accent = m.gold; m.horn = m.gold;
+  const n = 58, tc = 0.6;
+  const body = buildSerpent(B, { r: 0.17, n, tc, loops: 1.75, R: 0.95, r0: 0.17, a0: 0.4, back: 0.05, H: 2.05, headZ: 0.55, neckBack: 0.55, bandEvery: 3, bandM: m.gold, headS: 2.3,
+    h: { snout: 1.6, teeth: 1, fangs: 1, ears: 'fins', horns: 'back', hornS: 1.3, whiskers: 1, w: 0.78, h: 0.7, sw: 1.5, sh: 1.25, eyeY: 0.3, eyeX: 0.7 } });
+  /* a row of gold diamond plates down the neck, growing toward the head like armor */
+  for (let i = Math.round(n * tc); i < n; i += 2) {
+    const t = (i + 0.5) / n, r = body.segs[i].userData.r || 0.17, sz = 0.16 + 0.22 * ((t - tc) / (1 - tc));
+    plate(body.segs[i], [0, 0, r * 0.75], [-0.55, 0, 0], sz, sz * 1.5, m.gold);
+  }
+  /* shoulder plates flaring from the sides where the neck rises from the coil */
+  const sh = Math.round(n * (tc + 0.06));
+  for (const sd of [-1, 1]) plate(body.segs[sh], [sd * 0.13, 0, 0.05], [0.2, sd * 0.6, sd * 0.7], 0.15, 0.24, m.gold);
   /* little clawed arms near the top of the body, like the reference */
-  const si = Math.round(body.segs.length * 0.8);
+  const si = Math.round(n * 0.8);
   for (const sd of [-1, 1]) { const g = put(body.segs[si], new THREE.Group(), [sd * 0.15, 0, -0.05]); const e = V(sd * 0.32, -0.05, -0.12), h = V(sd * 0.42, 0.18, -0.3); stick(g, V(0, 0, 0), e, 0.07, 0.05, m.body); stick(g, e, h, 0.05, 0.04, m.body); for (let k = -1; k <= 1; k++) spike(g, [h.x, h.y, h.z], [sd * 0.4 + k * 0.3, 0.6, -0.8], 0.14, 0.025, m.claw, 4, 'claw'); }
-  /* a glowing crown jewel on the forehead, in front of the gold crest */
+  /* a fanned gold crown on the head, biggest plate at the centre, plus a glowing forehead gem */
   const hd = B.anchors.head, hs = 0.17 * 2.3;
-  put(hd, M(ICO(), F(S.glow, { e: S.glow, ei: 1.5, op: 0.95 }), 'glow'), [0, hs * 0.66, hs * 0.5], null, hs * 0.14);
+  const crown = put(hd, new THREE.Group(), [0, hs * 0.58, -hs * 0.1]);
+  for (let k = -3; k <= 3; k++) { const a = k * 0.3, sz = hs * (0.78 - Math.abs(k) * 0.12); plate(crown, [Math.sin(a) * hs * 0.45, Math.abs(Math.cos(a)) * hs * 0.25, -Math.abs(k) * hs * 0.05], [-0.65 - Math.abs(k) * 0.1, a * 0.6, a], sz, sz * 1.5, m.gold); }
+  put(hd, M(ICO(), F(S.glow, { e: S.glow, ei: 1.6, op: 0.95 }), 'glow'), [0, hs * 0.6, hs * 0.52], null, hs * 0.14);
   B.jawRest = 0.24;
   B.theme = 'water';
 }
