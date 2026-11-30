@@ -608,7 +608,8 @@ button{font:inherit;color:inherit}
 @keyframes secPrism{0%{color:#ff4d8d;text-shadow:0 0 14px #ff4d8d}20%{color:#ffd76a;text-shadow:0 0 14px #ffd76a}40%{color:#7dffcf;text-shadow:0 0 14px #7dffcf}60%{color:#6aa8ff;text-shadow:0 0 14px #6aa8ff}80%{color:#d98bff;text-shadow:0 0 14px #d98bff}100%{color:#ff4d8d;text-shadow:0 0 14px #ff4d8d}}
 .cut.k-secret .it.fin b, .cut.k-secret .it.fin.o b{animation:secPrism 3s linear infinite;-webkit-text-fill-color:currentColor;background:none}
 .cut.k-determination,.cut.k-rebirth{--ou-p:#ff2b2b;--ou-q:#ff8a5c;--ou-cy:#ffd0c8;--ou-ink:#ffeceb}
-.cut.k-rebirth .cab,.cut.k-rebirth .cut-top{display:none}
+.cut.k-rebirth .cab,.cut.k-rebirth .cut-top,.cut.k-truerebirth .cab,.cut.k-truerebirth .cut-top{display:none}
+.cut.k-truerebirth{--ou-p:#ffc24a;--ou-q:#fff0b8;--ou-cy:#fff4d6;--ou-ink:#fffaf0}
 .cut.k-one{--ou-p:#ffd98a;--ou-q:#fff2cc;--ou-cy:#fff2cc}
 @media (prefers-reduced-motion:reduce){.cut-title{animation:none}}
 
@@ -878,3 +879,60 @@ body{padding-top:0}
 .atx-grid{grid-auto-rows:max-content}
 img.logo-mark{display:block;width:40px;height:40px;background:none;border-radius:11px;box-shadow:0 4px 14px rgba(124,58,237,.35)}
 @media (max-width:700px){img.logo-mark{width:34px;height:34px;border-radius:9px}}
+
+/* Atomix battle arena HUD */
+.atx-3d{height:min(480px,58vh);min-height:320px}
+.ab-hud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;padding:10px 12px;pointer-events:none;z-index:2}
+.ab-side{display:grid;gap:4px;min-width:0}
+.ab-side.foe{text-align:right}
+.ab-nm{font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+.ab-bar{position:relative;height:12px;border-radius:7px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);overflow:hidden}
+.ab-bar i{position:absolute;inset:0 auto 0 0;display:block;border-radius:inherit;transition:width .25s ease}
+.ab-side.foe .ab-bar i{left:auto;right:0}
+.ab-bar.hp i{background:linear-gradient(90deg,#3ee07a,#a8f05a)}
+.ab-side.foe .ab-bar.hp i{background:linear-gradient(270deg,#ff5a5a,#ffa24a)}
+.ab-bar.hp span{position:absolute;inset:0;font-size:9px;line-height:11px;text-align:center;font-weight:700;text-shadow:0 1px 2px #000}
+.ab-bar.en{height:6px}
+.ab-bar.en i{background:linear-gradient(90deg,#4fc8ff,#b48cff)}
+.ab-side.full .ab-bar.en i{background:linear-gradient(90deg,#ffd24a,#fff2a8,#ffd24a);animation:abPulse .8s ease-in-out infinite alternate}
+@keyframes abPulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
+.ab-mid{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);white-space:nowrap}
+.ab-mode{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;z-index:3;background:rgba(0,0,0,.45);padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.15)}
+.ab-mode button{border:0;background:none;color:#cfd6e6;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;cursor:pointer}
+.ab-mode button.on{background:#fff;color:#111}
+.ab-over{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,8,16,.62);backdrop-filter:blur(3px);z-index:4;text-align:center}
+.ab-over[hidden]{display:none}
+.ab-over h4{font-size:30px;margin:0 0 6px;letter-spacing:.04em;color:#ff7a7a}
+.ab-over.win h4{color:#ffd24a;text-shadow:0 0 18px rgba(255,210,74,.6)}
+.ab-over p{margin:0 0 14px;font-size:14px;color:#dfe5f2;max-width:28ch}
+.ab-dmg{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.ab-num{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.7);animation:abNum .9s ease-out forwards}
+.ab-num.big{font-size:26px;color:#ffd24a}
+.ab-num.block{font-size:14px;color:#9fe8ff}
+@keyframes abNum{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+.ab-flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;mix-blend-mode:screen}
+.ab-flash.go{animation:abFlash .5s ease-out}
+@keyframes abFlash{0%{opacity:.75}100%{opacity:0}}
+.ab-glitch canvas{animation:abGlitch .45s steps(6)}
+@keyframes abGlitch{0%{transform:translate(0)}20%{transform:translate(-6px,2px);filter:hue-rotate(90deg)}40%{transform:translate(5px,-3px);filter:invert(1)}60%{transform:translate(-3px,1px);filter:hue-rotate(-90deg)}80%{transform:translate(2px,2px)}100%{transform:translate(0);filter:none}}
+.atx-moves .mv{position:relative;overflow:hidden}
+.atx-moves .mv::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55);transform-origin:bottom;transform:scaleY(var(--cd,0));pointer-events:none}
+.atx-moves .mv.ul::after{display:none}
+.atx-moves .mv.ul .en{position:absolute;left:0;bottom:0;height:3px;width:var(--en,0%);background:linear-gradient(90deg,#4fc8ff,#ffd24a);transition:width .2s}
+.atx-moves .mv.ul.ready{box-shadow:0 0 0 1px #ffd24a,0 0 14px rgba(255,210,74,.55)}
+.atx-hint:empty{display:none}
+@media (max-width:520px){.ab-nm{font-size:10px}.ab-mid{font-size:9px;padding:2px 6px}.ab-over h4{font-size:24px}}
+/* stage layout: forms bar above the arena, moves below it, so nothing covers the HUD */
+.atx-stage{display:flex;flex-direction:column}
+.atx-stage .atx-forms{position:static;max-width:none;justify-content:flex-start;padding:8px 8px 0;order:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.atx-stage .atx-forms .af{flex:0 0 auto}
+.atx-stage .atx-3d{order:1}
+.atx-stage .atx-moves{position:static;order:2;background:rgba(0,0,0,.35)}
+.atx-stage .atx-hint{position:static;order:3;display:block;padding:0 12px 10px;background:rgba(0,0,0,.35);margin:0;font-size:11px}
+.atx-stage .atx-hint:empty{display:none}
+.ab-hud[hidden]{display:none}
+.ab-mode{right:auto;left:50%;bottom:auto;top:44px;transform:translateX(-50%)}
+.atx-3d:has(.ab-hud[hidden]) .ab-mode{top:10px}
+@media (max-width:520px){.atx-stage .atx-hint{display:none}.ab-mode{top:40px}}
+.ab-mode,.atx-3d:has(.ab-hud[hidden]) .ab-mode{top:auto;bottom:10px}
+@media (max-width:520px){.ab-mode{top:auto;bottom:8px}}

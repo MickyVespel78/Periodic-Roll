@@ -94,7 +94,7 @@ function modal(view){
     const f=el('form'); f.noValidate=true;
     const mk=(lab,type,ac)=>{const l=el('label',null,lab); const i=el('input'); i.type=type; i.autocomplete=ac; l.appendChild(i); f.appendChild(l); return i;};
     const em=mk('Email (this is your login)','email','email');
-    const un=up?mk('Username (shown on the leaderboard)','text','nickname'):null;
+    const un=up?mk('Username','text','nickname'):null;
     const pw=mk('Password','password',up?'new-password':'current-password');
     if(un){ un.maxLength=16; }
     const msg=el('p','acct-msg',''); msg.setAttribute('aria-live','polite'); f.appendChild(msg);

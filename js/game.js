@@ -1200,6 +1200,7 @@ function playThemeInner(kind){
     omniverse:{r:7,tb:4.6,root:110,mode:'hm',bpm:108,lead:'strings',prog:[0,5,3,4],canon:1,m:[[0,.5],[2,.5],[4,.5],[7,.5],[6,.5],[4,.5],[2,.5],[4,.5],[7,1],[9,2]]},
     secret:{r:9,tb:30,tbs:[8,13,17,25,30],len:46,reps:6,root:73.42,mode:'min',bpm:60,lead:'choir',prog:[0,5,2,6],canon:1,m:[[0,2],[4,1],[7,1],[9,2],[11,1],[9,1],[7,2],[4,1],[7,1],[12,4]]},
     determination:{r:8,tb:9,tbs:[4.2,9],len:22,reps:5,root:146.83,mode:'phr',bpm:92,lead:'choir',prog:[0,6,5,4],m:[[0,.5],[1,.5],[0,.5],[4,1],[3,.5],[4,.5],[7,1.5],[8,.5],[7,.5],[4,1],[0,2.5]]},
+    truerebirth:{r:8,tb:6.2,root:130.81,mode:'lyd',bpm:76,lead:'choir',prog:[0,4,5,3],m:[[0,1],[2,1],[4,1],[6,1],[7,1.5],[9,.5],[11,1],[14,3]]},
     rebirth:{r:7,tb:4.4,root:98,mode:'dor',bpm:72,lead:'strings',prog:[0,3,4,0],m:[[0,1.5],[4,1],[7,1.5],[9,.5],[7,1],[4,1],[7,2.5]]},
     absolute:{r:8,tb:4.4,root:73.42,mode:'min',bpm:66,lead:'choir',prog:[0,5,2,6],m:[[0,2],[4,1],[7,1],[9,2],[8,1],[7,1],[4,2],[7,4]]}
   };
@@ -1299,7 +1300,7 @@ function tickBoost(){
 
 /* mutation cutscenes. Planetary: a warp to a planet. Star: a star goes supernova. Impact: a planet and a star collide. None can be skipped. */
 let cutT=[], cutTick=null, cutOpen=false, cutDone=false, cutRaf=0, cutCtx=null, cutStart=0, starCx=null, stars=[], starLast=0, fx=null, cutCd=null;
-const REEL_H=72, REEL_SPIN=22, T_BOOM=1950, T_HIT=2050, T_SYS=4500, T_BH=2300, T_BEY=3300, T_UNI=3800, T_MULTI=4200, T_OMNI=4600, T_ABS=4400, T_ONE=7600, T_DET=9000, T_REB=4400, T_SEC=30500, OFF_SEC=29500;
+const REEL_H=72, REEL_SPIN=22, T_BOOM=1950, T_HIT=2050, T_SYS=4500, T_BH=2300, T_BEY=3300, T_UNI=3800, T_MULTI=4200, T_OMNI=4600, T_ABS=4400, T_ONE=7600, T_DET=9000, T_REB=4400, T_TRB=6200, T_SEC=30500, OFF_SEC=29500;
 const CUT_KIND={
   planetary:{kick:'Planetary roll',first:'Travelling to a Planetary world',arrive:1700},
   star:{kick:'Star roll',first:'A star is collapsing',arrive:3300},
@@ -1313,6 +1314,7 @@ const CUT_KIND={
   determination:{kick:'Determination roll',first:'It was not created by The One Before All',arrive:11800},
   secret:{kick:'???',first:'Before the stars',arrive:62800},
   rebirth:{kick:'Rebirth',first:'Everything you built falls away',arrive:8000},
+  truerebirth:{kick:'True Rebirth',first:'Ten lives',arrive:10000},
   absolute:{kick:'Absolute roll',first:'Two omniverses are on a collision course',arrive:6500},
   one:{kick:'The One Before All roll',first:'Before every mutation, there was one',arrive:10800}
 };
@@ -1351,8 +1353,8 @@ function tex(key,size,seed,fn){
   x.putImageData(id,0,0); return TEXC[key]=c;
 }
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-const NEB={planetary:'60,110,220',star:'255,90,40',impact:'230,80,160',system:'60,200,200',blackhole:'140,80,255',beyond:'200,90,255',multiverse:'70,220,170',omniverse:'255,190,80',absolute:'255,255,255',one:'255,200,120',determination:'210,16,28',rebirth:'200,30,30',secret:'255,150,70'};
-const DEEP={planetary:'4,9,26',star:'18,5,3',impact:'16,5,14',system:'3,14,20',blackhole:'8,4,18',beyond:'10,4,24',multiverse:'3,16,16',omniverse:'18,12,4',absolute:'0,0,0',one:'6,4,2',determination:'16,0,2',rebirth:'12,2,2',secret:'14,2,2'};
+const NEB={planetary:'60,110,220',star:'255,90,40',impact:'230,80,160',system:'60,200,200',blackhole:'140,80,255',beyond:'200,90,255',multiverse:'70,220,170',omniverse:'255,190,80',absolute:'255,255,255',one:'255,200,120',determination:'210,16,28',rebirth:'200,30,30',truerebirth:'230,170,60',secret:'255,150,70'};
+const DEEP={planetary:'4,9,26',star:'18,5,3',impact:'16,5,14',system:'3,14,20',blackhole:'8,4,18',beyond:'10,4,24',multiverse:'3,16,16',omniverse:'18,12,4',absolute:'0,0,0',one:'6,4,2',determination:'16,0,2',rebirth:'12,2,2',truerebirth:'14,9,2',secret:'14,2,2'};
 function buildTex(kind){
   tex('earth',192,11,(n,u,v)=>{ const pole=Math.abs(v-0.5)*2; if(n<0.5) return mix([6,24,70],[28,96,170],n*2).concat(255); const l=(n-0.5)*2; const c=l<0.35?mix([60,110,50],[40,80,40],l/0.35):mix([120,100,70],[225,215,200],(l-0.35)/0.65); return pole>0.88?[240,246,255,255]:c.concat(255); });
   tex('cloud',192,23,(n)=>[255,255,255,Math.max(0,Math.min(255,(n-0.52)*900))]);
@@ -2255,6 +2257,43 @@ const SCENE={
       embersRise(g,ct,120,0.9,2.4);
     }
   },
+  truerebirth(g,ct){
+    const {cx,R,w,h}=fx, cy=fx.cy-R*0.08, tb=T_TRB, hs=R*0.1;
+    const gold=(x,y,s,al,heat)=>{ if(al<=0.01) return; g.save(); g.globalAlpha=al; glow(g,x,y,s*3.2,'255,200,90',0.22+0.2*heat); glow(g,x,y,s*1.6,'255,250,220',0.15+0.2*heat);
+      const P=heartPts(60,x,y,s); g.beginPath(); P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath();
+      const gr=g.createRadialGradient(x-s*0.3,y-s*0.4,s*0.05,x,y,s*1.3); gr.addColorStop(0,'rgb(255,252,230)'); gr.addColorStop(0.45,'rgb(255,'+Math.round(196+40*heat)+',90)'); gr.addColorStop(1,'rgb(150,90,20)'); g.fillStyle=gr; g.fill();
+      g.strokeStyle='rgba(255,245,200,0.9)'; g.lineWidth=Math.max(1,s*0.06); g.stroke(); g.restore(); };
+    const red=(x,y,s,al)=>{ if(al<=0.01) return; g.save(); g.globalAlpha=al; glow(g,x,y,s*2.6,'255,40,40',0.3); heartBody(g,x,y,s,0.6); g.restore(); };
+    if(ct<tb){
+      const p=prog(ct,0,tb); cam(g,1+0.08*p*p,p>0.85?(p-0.85)*40:0); bgSpace(g,ct,0.18);
+      /* ten lives appear one by one in a ring, spin faster, turn gold and fuse into one */
+      const spin=ct*0.0004+Math.pow(prog(ct,2400,tb),2.4)*9, tight=1-eo(prog(ct,4400,tb-150)), RR=R*0.36*tight+R*0.0;
+      const turn=prog(ct,2600,4600);
+      g.globalCompositeOperation='lighter'; g.strokeStyle='rgba(255,210,130,'+(0.25*prog(ct,300,2200))+')'; g.lineWidth=1.5; g.beginPath(); g.arc(cx,cy,Math.max(1,RR),0,TAU); g.stroke(); g.globalCompositeOperation='source-over';
+      for(let i=0;i<10;i++){ const a=-Math.PI/2+i*TAU/10+spin, x=cx+Math.cos(a)*RR, y=cy+Math.sin(a)*RR, ap=prog(ct,200+i*200,500+i*200), pop=1+0.35*Math.max(0,Math.sin(ap*Math.PI)), sz=hs*0.42*pop*(1-0.4*(1-tight));
+        if(ct>2600){ g.globalCompositeOperation='lighter'; for(let k=1;k<7;k++){ const b=a-k*0.07*(0.3+3*prog(ct,2600,tb)); g.fillStyle='rgba(255,200,110,'+(0.16*(1-k/7))+')'; g.beginPath(); g.arc(cx+Math.cos(b)*RR,cy+Math.sin(b)*RR,sz*0.5,0,TAU); g.fill(); } g.globalCompositeOperation='source-over'; }
+        red(x,y,sz,ap*(1-turn)); gold(x,y,sz,ap*turn,turn); }
+      glow(g,cx,cy,R*(0.05+0.6*Math.pow(prog(ct,4200,tb),2)),'255,236,180',0.5*prog(ct,4200,tb));
+      if(p>0.97) setFlash(ct,tb-80,80,'255,248,225');
+    }else{
+      const t=ct-tb, beat=0.5+0.5*Math.sin(ct*0.005); cam(g,1.02,Math.max(0,14*(1-t/900))); bgSpace(g,ct,0.3); setFlash(ct,tb,1100,'255,246,220');
+      g.globalCompositeOperation='lighter';
+      for(let i=0;i<48;i++){ const a=i/48*TAU+ct*0.0001, L=R*(0.6+1.1*hh(i,17))*eo(prog(t,0,1200)), gr=g.createLinearGradient(cx,cy,cx+Math.cos(a)*L,cy+Math.sin(a)*L); gr.addColorStop(0,'rgba(255,220,140,0.42)'); gr.addColorStop(1,'rgba(255,220,140,0)'); g.strokeStyle=gr; g.lineWidth=1+hh(i,18)*3; g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+Math.cos(a)*L,cy+Math.sin(a)*L); g.stroke(); }
+      for(let k=0;k<5;k++){ const q=((t*0.0003+k/5)%1); g.strokeStyle='rgba(255,214,130,'+(0.5*(1-q))+')'; g.lineWidth=1.5+(1-q)*4; g.beginPath(); g.arc(cx,cy,R*(0.1+1.4*eo(q)),0,TAU); g.stroke(); }
+      /* golden wings: ten feathers each side, one for every life */
+      const wg=eo(prog(t,200,1900)); g.lineCap='round';
+      for(const sd of [-1,1]) for(let k=0;k<10;k++){ const a=-0.45+k*0.2-0.12*wg, L=R*(0.3+0.75*wg)*(1-k*0.03), ex=cx+sd*Math.cos(a*0.6)*L*1.15, ey=cy-Math.sin(a)*L*0.6+L*0.1*k/10, cxp=cx+sd*Math.cos(a)*L*0.5, cyp=cy-Math.sin(a)*L*0.95-L*0.1;
+        g.strokeStyle='rgba(255,'+Math.round(200+k*5)+','+Math.round(120+k*10)+','+(0.7*wg)+')'; g.lineWidth=3.4-k*0.2; g.beginPath(); g.moveTo(cx+sd*hs*0.6,cy-hs*0.2); g.quadraticCurveTo(cxp,cyp,ex,ey); g.stroke();
+        g.strokeStyle='rgba(255,230,160,'+(0.12*wg)+')'; g.lineWidth=12-k*0.6; g.stroke(); }
+      g.globalCompositeOperation='source-over';
+      halo(g,cx,cy-hs*0.1,R*0.42*eo(prog(t,0,1500)),ct,1); halo(g,cx,cy-hs*0.1,R*0.6*eo(prog(t,300,2100)),-ct,0.5);
+      /* crown of light above the heart */
+      const cr=eo(prog(t,600,1800)); if(cr>0){ g.save(); g.globalCompositeOperation='lighter'; g.translate(cx,cy-hs*2.6); g.fillStyle='rgba(255,226,150,'+(0.85*cr)+')';
+        g.beginPath(); const cw=hs*1.5; g.moveTo(-cw,0); for(let k=0;k<=4;k++){ const x=-cw+k*cw/2; g.lineTo(x,-hs*(k%2?0.55:1.05)*cr); if(k<4) g.lineTo(x+cw/4,-hs*0.2*cr); } g.lineTo(cw,0); g.closePath(); g.fill(); glow(g,0,-hs*0.4,hs*2,'255,230,170',0.35*cr); g.restore(); }
+      gold(cx,cy,hs*1.7*(1+0.05*beat),1,0.5+0.5*beat);
+      g.globalCompositeOperation='lighter'; for(let i=0;i<110;i++){ const ph=((ct*0.0001*(0.5+hh(i,1))+hh(i,2))%1), x=w*(0.05+0.9*hh(i,3))+Math.sin(ct*0.001+i)*w*0.02, y=h*(1.05-ph*1.15); g.fillStyle='rgba(255,'+Math.round(200+hh(i,6)*55)+',140,'+(0.8*Math.sin(ph*3.1416))+')'; g.beginPath(); g.arc(x,y,0.8+hh(i,5)*1.8,0,TAU); g.fill(); } g.globalCompositeOperation='source-over';
+    }
+  },
   absolute(g,ct){
     const {cx,cy,R,w}=fx, tb=T_ABS, S=R*0.13;
     if(ct<tb){
@@ -2356,7 +2395,7 @@ function fxDraw(ct){
 
 function playRebirthCut(n,preview,after,trb){
   const sq=[]; for(let i=0;i<6;i++) sq.push([1,1]);
-  playCutscene({odds:1,gain:0,sq:sq,bonus:[],hw:[],hx:[]},[],'rebirth',preview,{rb:trb?10:n,after:after,trb:!!trb});
+  playCutscene({odds:1,gain:0,sq:sq,bonus:[],hw:[],hx:[]},[],trb?'truerebirth':'rebirth',preview,{rb:trb?10:n,after:after,trb:!!trb});
 }
 /* skip: stop the scene and go straight back to the game. Rewards were already given before the scene began. */
 function skipCut(){
@@ -2368,7 +2407,7 @@ function playCutscene(p,outs,kind,preview,extra){
   busy=true; cutOpen=true; cutDone=false; cutCtx={p:p,outs:outs,kind:kind,preview:!!preview,rb:extra&&extra.rb,after:extra&&extra.after,trb:!!(extra&&extra.trb)}; $('cutSkip').hidden=false;
   clearTimeout(timer); clearCutTimers(); cancelAnimationFrame(cutRaf); if(AC) unlock();
   const cut=$('cut'), ti=tierIdx(p.odds,RT), K=CUT_KIND[kind];
-  cut.classList.remove('arrived','k-planetary','k-star','k-impact','k-system','k-blackhole','k-beyond','k-universe','k-multiverse','k-omniverse','k-absolute','k-one','k-determination','k-rebirth','k-secret'); cut.classList.add('k-'+kind);
+  cut.classList.remove('arrived','k-planetary','k-star','k-impact','k-system','k-blackhole','k-beyond','k-universe','k-multiverse','k-omniverse','k-absolute','k-one','k-determination','k-rebirth','k-truerebirth','k-secret'); cut.classList.add('k-'+kind);
   $('cutCard').classList.remove('win');
   $('cutTop').className='cut-top t'+ti;
   $('cutKicker').textContent=K.kick+(preview?' (preview)':'');
@@ -2400,6 +2439,15 @@ function playCutscene(p,outs,kind,preview,extra){
     cutRaf=requestAnimationFrame(fxLoop);
     if(kind==='one') playScore(); else playTheme(kind);
     if(kind==='planetary') startAmb(55,82.41);
+  }
+  if(kind==='truerebirth'){
+    cut.classList.add('arrived');
+    if(!reduce){
+      [[300,'Ten lives'],[2400,'Ten times you started over'],[4600,'Now they become one'],[T_TRB,'TRUE REBIRTH']].forEach(x=>cutT.push(setTimeout(()=>{ $('cutTitle').textContent=x[1]; },x[0])));
+      cutT.push(setTimeout(()=>startAmb(65.41,98),T_TRB+400));
+    }
+    cutT.push(setTimeout(finishCut,reduce?0:10200));
+    return;
   }
   if(kind==='rebirth'){
     const n=cutCtx.rb||1;
@@ -2489,7 +2537,7 @@ function finishCut(){
   if(cutDone||!cutCtx) return;
   clearCutTimers(); cutDone=true;
   const p=cutCtx.p, outs=cutCtx.outs, kind=cutCtx.kind, og={};
-  if(kind==='rebirth'){
+  if(kind==='rebirth'||kind==='truerebirth'){
     const n=cutCtx.rb||1;
     if(cutCtx.trb){
       $('cutTitle').textContent='TRUE REBIRTH';
@@ -2544,7 +2592,7 @@ function initOwner(){
   const tiles=$('ownTiles'); tiles.innerHTML='';
   for(let i=0;i<6;i++){ const d=document.createElement('div'); d.className='own-tile';
     d.innerHTML='<select class="te" aria-label="Tile '+(i+1)+' element">'+elOpts()+'</select><select class="tm" aria-label="Tile '+(i+1)+' mutation">'+muOpts(true)+'</select>'; tiles.appendChild(d); }
-  const FIELDS=[['exp','EXP'],['level','Level (1 to 19)'],['trb','True rebirths (players max 1)'],['rolls','Rolls'],['rebirths','Rebirths (up to 1 billion or inf)'],['luck','Lucky isotopes (up to 1 billion or inf)'],['speed','Quick hands (up to 1 billion or inf)'],['auto','Auto-roller (0 or 1)'],['shards','Shards']];
+  const FIELDS=[['exp','EXP'],['level','Level (1 to 19)'],['rolls','Rolls'],['rebirths','Rebirths (up to 1 billion or inf)'],['luck','Lucky isotopes (up to 1 billion or inf)'],['speed','Quick hands (up to 1 billion or inf)'],['auto','Auto-roller (0 or 1)'],['shards','Shards']];
   const st=$('ownStats'); st.innerHTML=FIELDS.map(f=>'<label class="own-l">'+f[1]+'<input data-f="'+f[0]+'" type="text" autocomplete="off" spellcheck="false" inputmode="decimal" placeholder="number or inf"></label>').join('');
   const set=o=>{ pn.hidden=!o; msg.textContent=''; };
   btn.addEventListener('click',()=>set(pn.hidden));
@@ -2640,7 +2688,7 @@ function renderRebirth(){
   if(!rbArmed) b.textContent=max?'Fully reborn':('Rebirth '+(r+1));
   const t=trbN(), tb=$('trbBtn');
   if(tb){
-    $('trbBadge').textContent=t>TRB_MAX?(t+' (owner gift)'):(t+' / '+TRB_MAX);
+    $('trbBadge').textContent=t>TRB_MAX?String(t):(t+' / '+TRB_MAX);
     $('trbProg').value=Math.min(10,r);
     const can=t<TRB_MAX&&r>=RB_MAX;
     tb.disabled=!can; if(!can) trbArmed=false;

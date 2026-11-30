@@ -156,7 +156,6 @@ Deno.serve(async (req) => {
       if (v.level !== undefined) { const x = num(v.level, 19); if (x === null || x < 1) return j({ error: "Level is 1 to 19." }, 400); D.life = Math.ceil(Math.pow(10, (Math.floor(x) - 1) / 2)); if ((D.exp || 0) > D.life) D.exp = D.life; }
       if (v.rolls !== undefined) { const x = num(v.rolls, LIM); if (x === null) return j({ error: "Bad rolls." }, 400); D.rolls = x; if ((D.tot || 0) < D.rolls) D.tot = D.rolls; }
       if (v.rebirths !== undefined) { const x = num(v.rebirths, RBMAX); if (x === null) return j({ error: "Rebirths are 0 to 1,000,000,000 (or inf)." }, 400); D.rebirths = Math.floor(x); if (D.rebirths >= 3) { D.up.auto = 1; } }
-      if (v.trb !== undefined) { const x = num(v.trb, LIM); if (x === null) return j({ error: "True rebirths are 0 to 1,000,000,000 (or inf)." }, 400); D.trb = Math.floor(x); if (D.trb > 0) { D.up.auto = 1; D.autoOn = true; } }
       if (v.shards !== undefined) { const x = num(v.shards, LIM); if (x === null) return j({ error: "Bad shards." }, 400); D.shards = Math.floor(x); }
       if (v.bestodds !== undefined) {
         const x = num(v.bestodds, LIM); if (x === null || x < 1) return j({ error: "Best roll is 1 or more." }, 400);

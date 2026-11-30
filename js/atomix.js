@@ -154,7 +154,7 @@ const SIG=('Hydrax|Fusion Flare|Fuses with itself into helium and blasts starlig
 +'Actinos|Ray Beam|Name means ray; a beam of blue light.\n'
 +'Thorix|Thunder Hammer|Named after Thor; brings down a thunder hammer.\n'
 +'Protax|Parent Decay|Decays into actinium, summoning it as an ally.\n'
-+'Uranox|Fission|Splits atoms for massive damage.\n'
++'Uranox|Fission Venom|A radioactive cobra; its venom splits atoms on contact.\n'
 +'Neptor|Next Planet|Named after Neptune; deep cold pressure.\n'
 +'Plutor|Core Power|Powers space probes for decades; never runs out.\n'
 +'Libertalon|Freedom Blast|Screams and fires a red, white and blue beam full of stars. Named after the Americas.\n'
@@ -183,10 +183,11 @@ const SIG=('Hydrax|Fusion Flare|Fuses with itself into helium and blasts starlig
 +'Oganix|Final Shell|The last and heaviest element; the end of the table.').split('\n').map(l=>l.split('|'));
 
 /* ---------- custom designs: Seaborgium, Francium, Americium ---------- */
-const CUSTOM={106:'serpent',87:'french',95:'eagle'};
+const CUSTOM={106:'seadragon',87:'rooster',95:'eagle',92:'cobra'};
 const EXTRA={
-  106:{t:'Sea serpent',special:'Abyss Surge',ab:[['Abyss Surge','Summons a tidal wave from the deep. Stronger the longer the battle runs.'],['Scale Plating','Transition-metal scales: takes less damage from every physical hit.']],fl:'Sea-borg, the serpent of the deep. It coils in the trenches where no light reaches, and its metal scales never rust.',st:[90,82,78,64]},
-  87:{t:'French alkali',special:'Baguette Barrage',ab:[['Baguette Barrage','Hurls a volley of fresh baguettes. Crumbs everywhere.'],['Splash de Paris','The most reactive alkali of all: hits water and explodes like fireworks over the Seine.'],['Fresh from the Oven','Eats a baguette to heal, then throws the crust.']],fl:'Francium, the element named after France. It lasts only 22 minutes before it decays, so it lives fast: beret on, baguettes ready.',st:[40,96,26,98]},
+  92:{t:'Cobra',special:'Fission Venom',ab:[['Fission Venom','Spits a glowing ball of uranium venom that splits apart and keeps burning.'],['Radiant Hood','Flares its hood: the glowing radiation sign stuns anyone who looks at it.'],['Half-life','Shrugs off part of every hit; it has outlasted the Earth itself.']],fl:'Uranox, the radioactive cobra. Its scales are black as pitchblende, the ore uranium comes from, and its hood glows uranium-glass green in the dark.',st:[70,92,58,84]},
+  106:{t:'Sea dragon',special:'Abyss Surge',ab:[['Abyss Surge','Breathes a torrent of deep-sea water while geysers burst from the arena floor.'],['Scale Plating','Transition-metal scales: takes less damage from every physical hit.']],fl:'Sea-borg, the serpent of the deep. It coils in the trenches where no light reaches, and its metal scales never rust.',st:[90,82,78,64]},
+  87:{t:'Gallic rooster',special:'Baguette Barrage',ab:[['Baguette Barrage','Hurls a volley of fresh baguettes. Crumbs everywhere.'],['Splash de Paris','The most reactive alkali of all: hits water and explodes like fireworks over the Seine.'],['Fresh from the Oven','Eats a baguette to heal, then throws the crust.']],fl:'Francium, the element named after France. It lasts only 22 minutes before it decays, so it lives fast: beret on, baguettes ready.',st:[40,96,26,98]},
   95:{t:'Bald eagle',special:'Freedom Blast',ab:[['Freedom Blast','Its main move: a screaming red, white and blue beam that bursts into stars.'],['Eagle Eye','Spots every hidden attack from miles away, like the smoke alarms Americium powers.'],['Star-Spangled Wings','Shields allies under its stars-and-stripes wings.']],fl:'Americium, named after the Americas. A bald eagle in stars and stripes that soars over the battlefield and never backs down.',st:[72,94,62,90]}
 };
 const MUT_ORDER=[13,10,9,12,8,7,11,6,4,3,5,2,1];
@@ -198,7 +199,7 @@ function given(z){ const g=G(); const a=g&&g.S&&g.S.atx&&g.S.atx[z]; return Arra
 function mutsOn(z){ const g=G(); if(!g) return []; const out=[]; for(const m of MUT_ORDER){ const mp=g.mutMap(m); if(mp&&mp[z]) out.push([m,mp[z]]); } return out; }
 const unlocked=z=>mutsOn(z).length>0||given(z).length>0;
 function formsOf(z){ const f=[0]; const have=new Set(mutsOn(z).map(x=>x[0]).concat(given(z))); for(const m of [1,2,3,4,5,6,11,7,8,12,9,10,13]) if(have.has(m)) f.push(m); return f; }
-function infoOf(z){ const g=G(), f=famOf(z); return {fam:f,famColor:FAM[f].c,sym:g.SYM[z-1],name:g.NAME[z-1],custom:CUSTOM[z]||null,special:(EXTRA[z]&&EXTRA[z].special)||SIG[z-1][1]}; }
+function infoOf(z){ const g=G(), f=famOf(z); return {fam:f,famColor:FAM[f].c,sym:g.SYM[z-1],name:g.NAME[z-1],custom:CUSTOM[z]||null,special:(EXTRA[z]&&EXTRA[z].special)||SIG[z-1][1],title:SIG[z-1][0],st:statsOf(z)}; }
 function statsOf(z){
   if(EXTRA[z]) return EXTRA[z].st;
   const F=FAM[famOf(z)]; let s=z*31+7; const R=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; const w=z/118;
@@ -218,7 +219,9 @@ function pumpThumbs(){
 }
 
 /* ---------- UI ---------- */
-let sel=0, filt='all', form=0, ult=false;
+let sel=0, filt='all', form=0, ult=false, vmode='battle';
+function hint(){ const h=$('atxHint'); if(h) h.textContent=vmode==='battle'?'Battle: beat the opponent. Hits fill your energy; at 100% press Ultimate (E) to transform.':'Inspect: drag to spin, scroll or pinch to zoom. Try every move and form.'; }
+function onHud(o){ document.querySelectorAll('.atx-moves .mv').forEach(b=>{ const a=b.dataset.a; if(a==='ult'){ b.style.setProperty('--en',(o.mode==='inspect'?100:o.energy)+'%'); b.classList.toggle('ready',!!o.ultReady); b.classList.toggle('on',!!o.ult); b.setAttribute('aria-pressed',String(!!o.ult)); ult=!!o.ult; } else { const c=Math.max(0,Math.min(1,o.cd[a]||0)); b.style.setProperty('--cd',c); b.classList.toggle('cool',c>0||o.busy); } }); }
 function grid(){
   const g=G(); if(!g) return; let h='', n=0; thumbQ=[];
   for(let z=1;z<=118;z++){ const u=unlocked(z); if(u) n++; if(filt==='got'&&!u) continue;
@@ -248,20 +251,20 @@ function view(z){
      +'<button type="button" class="mv" data-a="attack"><b>Attack</b><kbd>Z</kbd></button>'
      +'<button type="button" class="mv" data-a="block"><b>Block</b><kbd>X</kbd></button>'
      +'<button type="button" class="mv mvs" data-a="special"><b>'+inf.special+'</b><kbd>F</kbd></button>'
-     +'<button type="button" class="mv ul'+(ult?' on':'')+'" data-a="ult" aria-pressed="'+ult+'"><b>Ultimate</b><kbd>E</kbd></button>'
-   +'</div><p class="atx-hint">Drag to spin · scroll or pinch to zoom</p></div>'
+     +'<button type="button" class="mv ul'+(ult?' on':'')+'" data-a="ult" aria-pressed="'+ult+'"><b>Ultimate</b><kbd>E</kbd><i class="en"></i></button>'
+   +'</div><p class="atx-hint" id="atxHint"></p></div>'
    +'<div class="atx-h"><h3>'+SIG[z-1][0]+'</h3><span class="sym">'+z+' · '+g.SYM[z-1]+' · '+g.NAME[z-1]+'</span></div>'
-   +'<span class="atx-type" style="--gc:'+F.c+'">'+(Xt?Xt.t+' · ':'')+F.t+'</span>'
+   +'<span class="atx-type" style="--gc:'+F.c+'">'+(Xt?Xt.t:(X3&&X3.TYPE_NAME?X3.TYPE_NAME[X3.kindOf(z,f)]:''))+' · '+F.t+'</span>'
    +'<p class="atx-flavor">'+(Xt?Xt.fl:F.fl)+'</p>'
    +'<div class="atx-stats" style="--gc:'+F.c+'">'+st.map((v,i)=>'<div><span>'+L[i]+'</span><i><b style="width:'+v+'%"></b></i><span>'+v+'</span></div>').join('')+'</div>'
    +'<ul class="atx-ab">'+abs.map(a=>'<li><small>'+a[2]+'</small><b>'+a[0]+'</b>'+a[1]+'</li>').join('')+'</ul>'
    +'<div class="atx-muts">'+ms.map(m=>'<span style="border-color:'+MUT_COL[m[0]]+'">'+mname(m[0])+' ×'+m[1]+'</span>').join('')+(given(z).length?'<span class="gift">Gift from the owner</span>':'')+'</div>';
-  load3d().then(M=>{ if(sel!==z) return; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host); viewer.show(z,inf,form,ult); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
+  load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=M.TYPE_NAME[M.kindOf(z,f)]+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:vmode,infoOf,onHud,onMode:m=>{ vmode=m; hint(); }}); viewer.show(z,inf,form,ult); hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
 }
 let toastT=null;
 function toast(t){ const el=$('atxToast'); if(!el||!t) return; el.textContent=t; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('go'),1400); }
 function doMove(a){
-  if(!viewer) return; const lbl=viewer.act(a);
+  if(!viewer) return; let lbl=viewer.act(a); if(lbl===true) lbl=infoOf(sel).special; if(!lbl) return;
   const b=document.querySelector('.mv[data-a="'+a+'"]'); if(b){ b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
   if(a==='ult'){ ult=viewer.isUlt(); const u=document.querySelector('.mv.ul'); if(u){ u.classList.toggle('on',ult); u.setAttribute('aria-pressed',String(ult)); } }
   toast(lbl);
