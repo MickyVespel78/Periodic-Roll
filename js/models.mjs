@@ -1,0 +1,219 @@
+/* Atomix models: the rigged creatures made in Blender, exported to models/*.json (skinned meshes, bones, materials).
+   Each model is a real skeleton; the animation here is driven by the bone names, so every creature breathes, sways,
+   flaps, lunges and rears with its own bones. The old procedural beasts stay as the fallback while a model loads. */
+import * as THREE from './vendor/three.module.min.js';
+
+const CACHE = {}, LOADING = {};
+const url = k => new URL('../models/' + k + '.json?v=2', import.meta.url).href;
+
+export function modelKeyFor(z, fam) {
+  if (z === 87) return 'rooster';
+  if (z === 95) return 'eagle';
+  if (z === 106) return 'seaborg';
+  if (z === 113 || z === 115 || z === 117) return 'vulture';
+  if (z >= 104) return 'bat';
+  if (fam === 'nm') return (z === 1 || z === 7 || z === 8) ? 'dino' : 'golem';
+  return { alk: 'spider', ae: 'frog', tm: 'mammoth', pt: 'mammoth', md: 'chameleon', hal: 'scorpion', ng: 'tortoise', lan: 'qilin', act: 'cobra' }[fam] || null;
+}
+export const MODEL_NAME = { spider: 'Potassium spider', frog: 'Rock frog', mammoth: 'Metal mammoth', chameleon: 'Metal chameleon', scorpion: 'Lionfish scorpion', tortoise: 'Ancient tortoise', qilin: 'Flame qilin', cobra: 'Three-headed cobra', eagle: 'Bald eagle', rooster: 'Gallic rooster', seaborg: 'Sea serpent', vulture: 'Rotting vulture', bat: 'Zombie bat', golem: 'Moss golem', dino: 'Grass dino' };
+
+export function hasModel(k) { return !!CACHE[k]; }
+export function preload(k) {
+  if (!k) return Promise.resolve(null);
+  if (CACHE[k]) return Promise.resolve(CACHE[k]);
+  return LOADING[k] || (LOADING[k] = fetch(url(k)).then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.json(); }).then(d => { CACHE[k] = prep(d); return CACHE[k]; }).catch(e => { console.warn('model', k, e); delete LOADING[k]; return null; }));
+}
+
+const b64 = (s, T) => { const bin = atob(s), n = bin.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+/* decode once, keep the typed arrays; every beast built from it shares the same vertex buffers */
+function prep(d) {
+  d.parts = d.meshes.map(m => ({
+    name: m.name, nv: m.nv, g: m.g,
+    pos: new THREE.BufferAttribute(b64(m.p, Float32Array), 3), nrm: new THREE.BufferAttribute(b64(m.n, Int8Array), 3, true),
+    si: new THREE.BufferAttribute(b64(m.si, Uint8Array), 4), sw: new THREE.BufferAttribute(b64(m.sw, Uint8Array), 4, true),
+    idx: m.i32 ? b64(m.i, Uint32Array) : b64(m.i, Uint16Array)
+  }));
+  d.meshes = null;
+  return d;
+}
+
+const lin = new THREE.Color();
+function makeMat(m, nameOfMesh) {
+  const c = new THREE.Color().setRGB(m.c[0], m.c[1], m.c[2], THREE.LinearSRGBColorSpace);
+  const glowy = m.role === 'glow' || m.role === 'eye' || m.ei > 0;
+  const thin = /wing|fin|feather|plumage|membrane|grass|flora|spine|crystal|wisp|plate|leaf|mane/i.test(nameOfMesh) || m.role === 'fin';
+  const o = { color: c, roughness: Math.min(1, Math.max(0.15, m.r ?? 0.6)), metalness: Math.min(0.95, m.m || 0), side: thin ? THREE.DoubleSide : THREE.FrontSide };
+  if (glowy) {
+    const e = m.e ? new THREE.Color().setRGB(m.e[0], m.e[1], m.e[2], THREE.LinearSRGBColorSpace) : c.clone();
+    o.emissive = e; o.emissiveIntensity = Math.min(2.4, Math.max(0.7, m.ei || 1));
+  }
+  const mt = new THREE.MeshStandardMaterial(o);
+  if (m.a < 0.98 || m.role === 'fin') { mt.transparent = true; mt.opacity = m.a < 0.98 ? Math.max(0.35, m.a) : 0.7; mt.depthWrite = false; mt.side = THREE.DoubleSide; }
+  mt.userData.role = m.role;
+  void lin;
+  return mt;
+}
+
+/* ---------- bone classes (by name, with the parent chain) ---------- */
+const RX = {
+  head: /^Head/, jaw: /^Jaw/, neck: /^(Neck|Trunk)/, ear: /^Ear/, tongue: /^Tongue/, tusk: /^Tusk/, eye: /^Eye/, lure: /^L\d$/, fin: /^Fin/, sting: /^Sting/,
+  tail: /^(Tail|T\d|TailB)/, spine: /^(Spine|Body|Thorax|Hip|Pelvis|Chest|Abd|Root)/, wingRoot: /^(W1|Wing|Humerus)/,
+  leg: /^(Thigh|Shin|Foot|FU|FL|FH|FT|BU|BL|BH|BT|FA|FF|HA|HF|HT|Leg|UpArm|ForeArm|Hand|Arm|Forearm|FR|BR|Claw|Pinch|Fang|Palp)/
+};
+function classify(bones) {
+  const by = {}; bones.forEach(b => by[b.n] = b);
+  const anc = (b, rx) => { for (let p = b; p; p = p.p ? by[p.p] : null) if (rx.test(p.n)) return true; return false; };
+  bones.forEach((b, i) => {
+    b.i = i; b.side = /_L(\d|_|$)|_L$/.test(b.n) || /_L[A-Z]/.test(b.n) ? 1 : /_R(\d|_|$)|_R$/.test(b.n) || /_R[A-Z]/.test(b.n) ? -1 : 0;
+    if (/^Leg_L|Leg_R/.test(b.n)) b.side = /Leg_L/.test(b.n) ? 1 : -1;
+    let k = 'body';
+    if (anc(b, RX.wingRoot)) k = 'wing';
+    else if (RX.jaw.test(b.n)) k = 'jaw';
+    else if (RX.head.test(b.n)) k = 'head';
+    else if (RX.lure.test(b.n)) k = 'lure';
+    else if (RX.tongue.test(b.n)) k = 'tongue';
+    else if (RX.ear.test(b.n)) k = 'ear';
+    else if (RX.fin.test(b.n)) k = 'fin';
+    else if (RX.tusk.test(b.n)) k = 'tusk';
+    else if (RX.eye.test(b.n)) k = 'eye';
+    else if (RX.neck.test(b.n)) k = /^Trunk/.test(b.n) ? 'trunk' : 'neck';
+    else if (RX.sting.test(b.n) || /^T\d$/.test(b.n) && by.Sting) k = 'tail';
+    else if (RX.tail.test(b.n) || /^Tail_|^Spine_/.test(b.n)) k = 'tail';
+    else if (RX.leg.test(b.n) || anc(b, /^(Thigh|FU|BU|FA|HA|Leg\d|Leg_|FL_Up|FR_Up|BL_Up|BR_Up|UpArm|Arm_|Arm1)/)) k = 'leg';
+    else if (RX.spine.test(b.n)) k = 'spine';
+    b.k = k; b.depth = 0; for (let p = b; p.p; p = by[p.p]) b.depth++;
+  });
+  /* chain index inside each class (distance from the first bone of that chain) */
+  bones.forEach(b => { let n = 0; for (let p = b; p.p && by[p.p].k === b.k; p = by[p.p]) n++; b.ci = n; });
+  return bones;
+}
+
+/* ---------- build ---------- */
+const fitOf = (d) => { const [mn, mx] = d.bbox; const sx = mx[0] - mn[0], sy = mx[1] - mn[1], sz = mx[2] - mn[2]; return Math.max(sy, sz, sx * 0.5); };
+const FLOAT = { bat: 1.1, eagle: 0.5, vulture: 0.35, tortoise: 0.35, qilin: 0, spider: 0 };
+
+export function buildModel(B, key) {
+  const d = CACHE[key]; if (!d) return false;
+  const bones = classify(d.bones.map(b => ({ ...b })));
+  const objs = bones.map(b => { const o = new THREE.Bone(); o.name = b.n; return o; });
+  const idx = {}; bones.forEach((b, i) => idx[b.n] = i);
+  const rig = new THREE.Group(); rig.name = 'rig';
+  bones.forEach((b, i) => { const o = objs[i]; const ph = b.p ? bones[idx[b.p]].h : [0, 0, 0]; o.position.set(b.h[0] - ph[0], b.h[1] - ph[1], b.h[2] - ph[2]); (b.p ? objs[idx[b.p]] : rig).add(o); o.userData.b = b; o.userData.rest = o.position.clone(); });
+  rig.updateMatrixWorld(true);
+  const skel = new THREE.Skeleton(objs, bones.map(b => new THREE.Matrix4().makeTranslation(-b.h[0], -b.h[1], -b.h[2])));
+  const mats = d.mats.map(m => m);
+  const made = {};
+  const holder = new THREE.Group(); holder.name = 'model'; B.inner.add(holder); holder.add(rig);
+  d.parts.forEach(pt => {
+    for (const [st, cnt, mi] of pt.g) {
+      const m = mats[mi]; const mk = pt.name + '|' + mi;
+      const mt = made[m.n] || (made[m.n] = makeMat(m, pt.name));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', pt.pos); g.setAttribute('normal', pt.nrm); g.setAttribute('skinIndex', pt.si); g.setAttribute('skinWeight', pt.sw);
+      g.setIndex(new THREE.BufferAttribute(pt.idx.subarray(st, st + cnt), 1));
+      const sm = new THREE.SkinnedMesh(g, mt); sm.name = pt.name; sm.frustumCulled = false; sm.castShadow = !mt.transparent; sm.receiveShadow = true;
+      sm.userData.role = m.role;
+      holder.add(sm); sm.bind(skel, new THREE.Matrix4()); void mk;
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(...d.bbox[0]), new THREE.Vector3(...d.bbox[1]));
+      g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    }
+  });
+  B.model = { key, bones, objs, idx, skel, holder, rig };
+  B.m = Object.assign(B.m || {}, {});
+  /* anchors that follow bones */
+  const at = (boneName, off) => { const o = new THREE.Group(); (objs[idx[boneName]] || objs[0]).add(o); o.position.set(off[0], off[1], off[2]); return o; };
+  const [mn, mx] = d.bbox, H = mx[1] - mn[1], L = mx[2] - mn[2];
+  const nearBone = (pt, rx) => { let best = 0, bd = 1e9; bones.forEach((b, i) => { if (!rx.test(b.n)) return; const dd = Math.hypot(b.h[0] - pt[0], b.h[1] - pt[1], b.h[2] - pt[2]); if (dd < bd) { bd = dd; best = i; } }); return best; };
+  const place = (pt, rx) => { const bi = nearBone(pt, rx), b = bones[bi]; const o = new THREE.Group(); objs[bi].add(o); o.position.set(pt[0] - b.h[0], pt[1] - b.h[1], pt[2] - b.h[2]); return o; };
+  /* find the top of the body at a few z slices from the bind-pose vertices */
+  const tops = []; const zs = [-0.28, 0, 0.28].map(f => f * L);
+  zs.forEach(z0 => { let top = -1e9, ax = 0; for (const pt of d.parts) { if (/wing|wisp|fin|spine|flora|crystal|grass|plume/i.test(pt.name) && key !== 'rooster') continue; const p = pt.pos.array; for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 2] - z0) < L * 0.06 && Math.abs(p[i]) < Math.max(0.6, (mx[0] - mn[0]) * 0.12) && p[i + 1] > top) { top = p[i + 1]; ax = p[i]; } } if (top > -1e8) tops.push([ax, top, z0]); });
+  const bodyRx = /^(Spine|Body|Thorax|Hip|Pelvis|Chest|Abd|Root|Tail_)/;
+  B.anchors = { back: tops.map(p => place(p, bodyRx)) };
+  const centerPt = [0, H * 0.5, 0];
+  B.anchors.center = place(centerPt, bodyRx); B.anchors.chest = B.anchors.center;
+  const heads = bones.filter(b => b.k === 'head'); B.model.heads = heads.map(b => objs[b.i]);
+  const hb = heads[0];
+  if (hb) {
+    const hv = [hb.t[0] - hb.h[0], hb.t[1] - hb.h[1], hb.t[2] - hb.h[2]]; const hl = Math.hypot(...hv) || 1;
+    B.anchors.head = objs[hb.i]; B.anchors.mouth = at(hb.n, [hv[0] * 1.05, hv[1] * 0.8, Math.max(hv[2], hl * 0.5) * 1.05]);
+    B.anchors.top = at(hb.n, [0, hl * 0.9, hl * 0.15]);
+  } else { B.anchors.top = place([0, H, 0], bodyRx); B.anchors.mouth = B.anchors.center; }
+  B.mouths = [B.anchors.mouth]; B.jaws = []; B.heads = [];
+  B.pose = B.pose || { jaw: 0, lunge: 0, rear: 0, hit: 0 };
+  B.float = FLOAT[key] || 0;
+  /* fit: same footprint as the other beasts so the arena framing works */
+  const eff = fitOf(d), sc = 2.55 / eff;
+  holder.scale.setScalar(1); B.inner.scale.setScalar(sc);
+  B.inner.position.set(0, B.float * 0.35, 0); B.size = new THREE.Vector3((mx[0] - mn[0]) * sc, H * sc, L * sc); B.baseY = B.inner.position.y; B.scale = sc;
+  B.model.sc = sc; B.model.H = H; B.model.L = L;
+  return true;
+}
+
+/* ---------- animation ---------- */
+const sin = Math.sin;
+const tmpE = new THREE.Euler();
+export function animateModel(B, t, dt) {
+  const M = B.model, p = B.pose; if (!M) return;
+  const { bones, objs } = M;
+  const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0;
+  const key = M.key;
+  const wingF = key === 'bat' ? 6.5 : key === 'eagle' ? 2.0 : key === 'vulture' ? 1.6 : key === 'qilin' ? 2.4 : key === 'tortoise' ? 1.2 : key === 'rooster' ? 1.8 : 1.6;
+  const wingA = key === 'bat' ? 0.55 : key === 'eagle' ? 0.22 : key === 'vulture' ? 0.18 : key === 'qilin' ? 0.28 : key === 'tortoise' ? 0.2 : 0.2;
+  for (let i = 0; i < bones.length; i++) {
+    const b = bones[i], o = objs[i]; let rx = 0, ry = 0, rz = 0, py = 0; const ci = b.ci, ph = b.i * 0.37;
+    switch (b.k) {
+      case 'spine':
+        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1; py = sin(t * 1.3) * 0.004 * M.H * 0.1;
+        if (b.n === 'Root') rx = 0;
+        break;
+      case 'neck':
+        ry = sin(t * 0.7 + ci * 0.6 + ph) * 0.07; rx = sin(t * 1.1 + ci * 0.5) * 0.04 + lunge * 0.09 - rear * 0.1;
+        if (key === 'cobra') { const hd = b.n[5]; const pr = hd === 'M' ? 0 : hd === 'L' ? 2.1 : 4.2; ry = sin(t * 0.9 + ci * 0.5 + pr) * 0.13; rx = sin(t * 1.2 + ci * 0.4 + pr) * 0.05 + lunge * 0.12 - rear * 0.06; }
+        if (key === 'seaborg') { ry = sin(t * 1.5 - (b.i) * 0.32) * 0.09; rx = sin(t * 1.1 + ci * 0.3) * 0.03 + lunge * 0.06 - rear * 0.07; }
+        break;
+      case 'trunk': rx = sin(t * 1.1 - ci * 0.55) * 0.1 + lunge * 0.28 - rear * 0.2; ry = sin(t * 0.8 + ci * 0.4) * 0.05; break;
+      case 'head': {
+        const heads = M.heads.length > 1 ? M.heads.indexOf(o) * 2.1 : 0;
+        ry = sin(t * 0.55 + heads) * 0.1 + (key === 'cobra' ? sin(t * 1.4 + heads) * 0.06 : 0); rx = sin(t * 1.1 + heads) * 0.035 + lunge * 0.3 - rear * 0.35;
+        if (key === 'vulture') rz = sin(t * 0.8) * 0.05;
+        break; }
+      case 'jaw': rx = 0.05 + Math.max(0, sin(t * 0.8)) * 0.04 + jaw * 0.7; break;
+      case 'tongue': rx = sin(t * 2 - ci * 0.6) * 0.1 - jaw * 0.35; break;
+      case 'lure': rx = sin(t * 2.1 - ci * 0.8) * 0.14; rz = sin(t * 1.7 - ci * 0.5) * 0.1; break;
+      case 'ear': ry = b.side * (0.05 + sin(t * 1.6 + ph) * 0.06 + rear * 0.2); rz = b.side * sin(t * 1.3 + ph) * 0.04; break;
+      case 'fin': rz = b.side * (0.08 + sin(t * 2.2 + ph) * 0.12); ry = b.side * sin(t * 1.4) * 0.05; break;
+      case 'tusk': rx = 0; break;
+      case 'eye': break;
+      case 'tail': {
+        const nT = key === 'seaborg' ? 0.32 : 0.5;
+        if (key === 'scorpion') { rx = sin(t * 1.2 - ci * 0.5) * 0.04 + lunge * 0.34 - rear * 0.12; ry = sin(t * 0.9 - ci * 0.4) * 0.03; if (b.n === 'Sting') rx += lunge * 0.3; }
+        else if (key === 'seaborg') { ry = sin(t * 1.5 - b.i * nT) * 0.085; rx = sin(t * 1.1 - b.i * 0.25) * 0.02 + lunge * 0.02; }
+        else if (key === 'cobra') { ry = sin(t * 1.3 - b.i * 0.5) * 0.06; rx = sin(t * 0.9 - b.i * 0.4) * 0.025; }
+        else { ry = sin(t * 1.3 - ci * 0.6 + ph * 0.1) * (0.11 + ci * 0.02) + lunge * 0.06; rx = sin(t * 1.0 - ci * 0.5) * 0.04 - lunge * 0.06 + rear * 0.05; }
+        break; }
+      case 'wing': {
+        const lag = ci * 0.55, spread = ci === 0 ? 1 : ci === 1 ? 0.7 : 0.5;
+        const fl = sin(t * wingF - lag) * wingA * spread + (rear * 0.45 - lunge * 0.18) * spread;
+        const idle = key === 'bat' ? 0 : 0;
+        if (key === 'rooster' || key === 'vulture' && false) { rz = b.side * (0.1 + fl * 0.6); }
+        else { rz = b.side * (fl + idle); ry = b.side * (key === 'bat' ? sin(t * wingF - lag) * 0.12 : 0) + b.side * (lunge * 0.12 * (ci === 0 ? 1 : 0)); }
+        if (/^Finger/.test(b.n)) rz += b.side * sin(t * wingF - 1) * 0.1 * ((b.n.charCodeAt(6) - 48) * 0.3);
+        break; }
+      case 'leg': {
+        const front = /^(F|Arm|UpArm|Leg[01]|Leg_[LR][12]|Claw|Pinch|Hand)/.test(b.n);
+        rx = sin(t * 1.3 + ph) * 0.02 + (front ? -lunge * 0.3 + rear * 0.3 : lunge * 0.14 - rear * 0.1);
+        if (key === 'spider') { rz = b.side * (sin(t * 2.4 + ph) * 0.035 + (front ? rear * 0.3 : 0)); rx += sin(t * 3 + ph) * 0.02; }
+        if (key === 'scorpion') { rz = b.side * sin(t * 1.6 + ph) * 0.03; if (/^(Arm|Claw|Pinch)/.test(b.n)) { rx += lunge * -0.25; ry = b.side * -lunge * 0.3; if (/^Pinch/.test(b.n)) rz = b.side * (0.05 + sin(t * 2) * 0.04 + jaw * 0.35); } }
+        if (key === 'golem') { rx += front ? 0 : 0; if (/^(UpArm|ForeArm|Hand)/.test(b.n)) { rx = -lunge * 0.7 + sin(t * 1.1 + b.side) * 0.03 - rear * 0.4; } }
+        break; }
+      default: rx = sin(t * 1.1 + ph) * 0.01;
+    }
+    o.rotation.set(rx, ry, rz);
+    if (py) o.position.y = o.userData.rest.y + py;
+  }
+  if (B.float) B.inner.position.y = B.baseY + sin(t * 1.6) * 0.07 * (M.key === 'bat' ? 1.6 : 1);
+  else B.inner.position.y = B.baseY;
+  B.inner.rotation.x = -rear * 0.12 + lunge * 0.06;
+  if (B.model.sway) B.inner.rotation.z = sin(t * 0.9) * 0.01;
+}

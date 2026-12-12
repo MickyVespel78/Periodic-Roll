@@ -2,6 +2,8 @@
    (segmented scaled bodies, gold bands, spines) and seeded by the atomic number so each one always looks the same.
    No model files: everything is made here in code. */
 import * as THREE from './vendor/three.module.min.js';
+import { modelKeyFor, hasModel, buildModel, animateModel, preload as preloadModel } from './models.mjs';
+export { modelKeyFor, preloadModel };
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const rng = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -610,7 +612,9 @@ function buildRooster(B) {
 /* ---------- build ---------- */
 export function buildBeast(z, info) {
   const S = specOf(z, info), B = beast(S); B.m = mats(S); B.info = info; const k = S.kind;
-  if (k === 'seadragon') buildSeaDragon(B);
+  const mk = modelKeyFor(z, info.fam); const usedModel = !!(mk && hasModel(mk) && buildModel(B, mk)); if (usedModel) S.model = mk;
+  if (usedModel) { /* rigged Blender model */ }
+  else if (k === 'seadragon') buildSeaDragon(B);
   else if (k === 'cobra') buildCobra(B);
   else if (k === 'eagle') buildEagle(B);
   else if (k === 'rooster') buildRooster(B);
@@ -635,11 +639,13 @@ export function buildBeast(z, info) {
   /* fit every beast into the same size so the arena framing works */
   for (const c of B.chains) c.update(0);
   B.root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(B.inner), sz = box.getSize(V());
-  const sc = Math.min(2.1 / Math.max(0.5, sz.y), 2.7 / Math.max(sz.x, sz.z));
-  B.inner.scale.setScalar(sc); B.inner.position.y = -box.min.y * sc + B.float * 0.35;
-  B.inner.position.z = -((box.min.z + box.max.z) / 2) * sc * 0.6;
-  B.size = sz.multiplyScalar(sc); B.baseY = B.inner.position.y; B.scale = sc;
+  if (!usedModel) {
+    const box = new THREE.Box3().setFromObject(B.inner), sz = box.getSize(V());
+    const sc = Math.min(2.1 / Math.max(0.5, sz.y), 2.7 / Math.max(sz.x, sz.z));
+    B.inner.scale.setScalar(sc); B.inner.position.y = -box.min.y * sc + B.float * 0.35;
+    B.inner.position.z = -((box.min.z + box.max.z) / 2) * sc * 0.6;
+    B.size = sz.multiplyScalar(sc); B.baseY = B.inner.position.y; B.scale = sc;
+  }
   Object.defineProperty(B.root.userData, 'beast', { value: B, enumerable: false, configurable: true });
   return B;
 }
@@ -647,6 +653,7 @@ export function buildBeast(z, info) {
 /* idle motion and move poses (jaw, lunge, rear) */
 export function animateBeast(B, t, dt) {
   const p = B.pose;
+  if (B.model) { animateModel(B, t, dt); return; }
   for (const c of B.chains) c.update(t);
   for (const j of B.jaws) j.rotation.x = (B.jawRest || 0.06) + Math.max(0, Math.sin(t * 0.7)) * 0.05 + p.jaw * 0.75;
   for (const h of B.heads) h.rotation.x = 0.1 - p.rear * 0.45 + p.lunge * 0.35 + Math.sin(t * 1.1) * 0.03;

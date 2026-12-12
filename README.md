@@ -31,3 +31,7 @@ Double-click `index.html`. It opens in your browser.
 - Progress saves in each player's own browser (localStorage).
 - The font loads from Google Fonts, so players need an internet connection for the exact look.
 - The leaderboard code talks to Claude's built-in database, which only exists inside the Claude Artifact. On your own website the game still works and the leaderboard shows the player's own records on their device. A shared leaderboard across players needs a small online database (for example Firebase or Supabase); the leaderboard code is in `js/game.js`, in the functions `initBoard`, `renderBoard` and `renderLocalBoard`.
+
+## Atomix models (v2.0)
+
+The creatures in `models/*.json` are exported from Blender (skinned meshes, bones, materials as base64 typed arrays). `js/models.mjs` loads them on demand, builds a `SkinnedMesh` + skeleton, and animates the bones by name (idle, wings, jaws, tails, legs, attack poses). `modelKeyFor(z, fam)` maps each element to a model; the old procedural beasts in `js/atomix-beasts.mjs` stay as the fallback while a model loads. The update log lives in `js/updates.js`: add a new entry at the top of `UPDATES` for each release.

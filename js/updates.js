@@ -1,0 +1,60 @@
+/* Update log: every release, newest first. The newest one opens once for each player; the Updates button in the menu bar opens it any time. */
+(function(){
+'use strict';
+var UPDATES=[
+ {id:'2.0',date:'2026-12-12',title:'The Atomix Awakening',tag:'Biggest update yet',
+  sum:'Every Atomix is now a fully rigged 3D creature with its own skeleton and animations, the Ultimate has its own moveset and a cinematic Finisher, and the whole game got a new look.',
+  sec:[
+   {h:'New creatures',li:['15 hand-built, rigged models replace the old procedural beasts: spider, rock frog, metal mammoth, chameleon, moss golem, grass dino, lionfish scorpion, ancient tortoise, flame qilin, three-headed cobra, bald eagle, Gallic rooster, sea serpent, rotting vulture and zombie bat.','Alkali metals are spiders, alkaline earths frogs, metals mammoths, metalloids chameleons, non-metals golems and dinos, halogens scorpions, noble gases tortoises, lanthanides qilins and actinides cobras.','Superheavy elements 104-118 are zombie bats. Seaborgium keeps its sea serpent, and Nihonium, Moscovium and Tennessine are rotting vultures with an anglerfish lure. Francium is the Gallic rooster and Americium the bald eagle.']},
+   {h:'Animations',li:['Real skeleton animation: breathing, head and neck sway, tails and trunks that wave, jaws that open, wings that flap, legs that shift.','Attacks and specials rear, lunge and strike with the creature’s own bones.','Mutation forms (Planetary, Star, Impact, Solar System, Black Hole and the rest) apply to the new models: tints, auras and attached effects follow every body part.']},
+   {h:'Ultimate',li:['While an Ultimate is active your moves change: Attack becomes Ultimate Combo (three fast hits), Block becomes Aegis Counter (blocks and strikes back), and the special becomes its Ultimate version.','New Finisher (R): the strongest move of every creature. If it connects and you took no damage during the Ultimate, it plays a full model cutscene and deals massive damage.','One Finisher per Ultimate. Take a hit, or have it blocked, and it falls back to a normal heavy strike.']},
+   {h:'Atomix',li:['Atomix now opens in Inspect first. Battle is one tap away.','Thumbnails and the viewer load each model on demand.']},
+   {h:'Look and feel',li:['Renewed interface: glass header, new menu pills, gradient roll button and softer cards.','All mutation and rebirth cutscenes have a new cinematic look with letterbox bars, film grain and a drifting light leak.','This update log, with every earlier update.','The page number on the logo and tab icon is now 0.']}
+  ]},
+ {id:'1.4',date:'2026-11-30',title:'Atomix Battle Arena',
+  sum:'Atomix got a practice battle arena with animal and myth beasts.',
+  sec:[{h:'Added',li:['Battle arena against random opponents with Attack, Block, special and Ultimate.','Animal and myth beasts for every element, a cobra for Uranium and a sea dragon for Seaborgium.','Unique mutation forms, the True Rebirth cutscene, a new tab icon, and login and owner text fixes.','Seaborgium rebuilt with a gold diamond crown and its own water jet.']}]},
+ {id:'1.3',date:'2026-11-28',title:'Redesign and Atomix viewer',
+  sum:'New layout, the first 3D Atomix and True Rebirth.',
+  sec:[{h:'Added',li:['Redesigned layout and shard icon.','Skippable cutscenes and True Rebirth.','3D Atomix viewer with forms, moves and key binds, plus the eagle Americium and a new logo.','Owner can give Atomix and edit levels.']}]},
+ {id:'1.2',date:'2026-11-27',title:'Shards and quests',
+  sum:'Daily, weekly and all-time quests with shards and achievements.',
+  sec:[{h:'Added',li:['Shards, daily, weekly and all-time quests, and achievements.','Quest EXP rewards from 100 million up to 1 trillion.','Owner tools: edit any player, saved player list, queued gift rolls.']}]},
+ {id:'1.1',date:'2026-11-24',title:'Index and owner tools',
+  sum:'The Index, owner tools and a new light theme.',
+  sec:[{h:'Added',li:['Index modal for discoveries and the OWNER title.','Owner custom rolls and stat editing, stricter unique usernames.','Beyond Space renamed to Rift, plus a redesigned light theme.']}]},
+ {id:'1.0',date:'2026-11-23',title:'Launch',
+  sum:'Periodic Roll went live.',
+  sec:[{h:'Added',li:['Six-tile rolling, mutations and rebirth.','Accounts with cloud save and a worldwide leaderboard on Supabase.','Server-side rolling so results can’t be faked, light and dark theme, game icon and web manifest.']}]}
+];
+var KEY='periodic-roll-seen-update';
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function secs(u){ return u.sec.map(function(s){ return '<div class="log-sec"><h3>'+esc(s.h)+'</h3><ul>'+s.li.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ul></div>'; }).join(''); }
+function build(){
+  var L=UPDATES[0], el=document.createElement('div'); el.id='logPanel'; el.className='rar'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','logTitle');
+  el.innerHTML='<div class="rar-card log-card"><button type="button" class="log-x" id="logClose" aria-label="Close update log">×</button>'
+   +'<div class="log-hero"><small>Update '+esc(L.id)+' · '+esc(L.date)+' · '+esc(L.tag)+'</small><h2 id="logTitle">'+esc(L.title)+'</h2><p>'+esc(L.sum)+'</p></div>'
+   +'<div class="log-body">'+secs(L)+'<p class="log-h2">Previous updates</p>'
+   +UPDATES.slice(1).map(function(u){ return '<details class="log-prev"><summary><span class="ver">v'+esc(u.id)+'</span>'+esc(u.title)+'<span class="dt">'+esc(u.date)+'</span></summary><div class="log-in"><p style="margin:0;color:var(--muted);font-size:13.5px">'+esc(u.sum)+'</p>'+secs(u)+'</div></details>'; }).join('')+'</div>'
+   +'<div class="log-foot"><button type="button" class="gbtn" id="logOk">Close</button></div></div>';
+  document.body.appendChild(el); return el;
+}
+var panel, btn, opener=null;
+function seen(){ try{ localStorage.setItem(KEY,UPDATES[0].id); }catch(e){} var d=document.getElementById('logDot'); if(d) d.hidden=true; if(btn) btn.classList.remove('news'); }
+function isNew(){ try{ return localStorage.getItem(KEY)!==UPDATES[0].id; }catch(e){ return true; } }
+function open(o){
+  if(!panel) panel=build(); panel.hidden=!o; if(btn) btn.setAttribute('aria-expanded',String(!!o));
+  if(o){ opener=document.activeElement; var c=document.getElementById('logClose'); if(c) c.focus(); panel.querySelector('.log-card').scrollTop=0; }
+  else { seen(); if(opener&&opener.focus) try{ opener.focus(); }catch(e){} }
+}
+function init(){
+  btn=document.getElementById('logBtn'); if(!btn) return;
+  if(isNew()){ var d=document.getElementById('logDot'); if(d) d.hidden=false; btn.classList.add('news'); }
+  btn.addEventListener('click',function(){ open(!panel||panel.hidden); });
+  document.addEventListener('click',function(e){ if(!panel||panel.hidden) return; if(e.target===panel||e.target.id==='logClose'||e.target.id==='logOk') open(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&panel&&!panel.hidden){ e.stopPropagation(); open(false); } },true);
+  if(isNew()) setTimeout(function(){ var cut=document.getElementById('cut'); if(!cut||cut.hidden) open(true); },900);
+}
+window.PRUpdates={list:UPDATES,open:open};
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();

@@ -29,6 +29,7 @@
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
     <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
     <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><path d="M12 2.5l2.2 5.3 5.8.5-4.4 3.8 1.4 5.6L12 14.6 7 17.7l1.4-5.6L4 8.3l5.8-.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 21h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
@@ -54,6 +55,7 @@
   <nav class="dock" aria-label="Game menus">
     <button type="button" class="dk" id="idxBtn" aria-expanded="false" aria-controls="idxPanel"><svg><use href="#i-book"/></svg>Index</button>
     <button type="button" class="dk" id="atxBtn" aria-expanded="false" aria-controls="atxPanel"><svg><use href="#i-beast"/></svg>Atomix<em class="beta">beta</em></button>
+    <button type="button" class="dk" id="logBtn" aria-expanded="false" aria-controls="logPanel"><svg><use href="#i-news"/></svg>Updates<span class="qdot" id="logDot" hidden></span></button>
     <button type="button" class="dk" id="qBtn" aria-expanded="false" aria-controls="qPanel"><svg><use href="#i-flag"/></svg>Quests<span class="qdot" id="qDot" hidden></span></button>
     <button type="button" class="dk" id="rarBtn" aria-expanded="false" aria-controls="rarPanel"><svg><use href="#i-dice"/></svg>Rarity guide</button>
     <button type="button" class="dk own" id="ownBtn" hidden><svg><use href="#i-crown"/></svg>Owner</button>
@@ -300,6 +302,7 @@
 <script src="js/config.js"></script>
 <script src="js/accounts.js"></script>
 <script src="js/game.js"></script>
+<script src="js/updates.js"></script>
 <script src="js/atomix.js"></script>
 </body>
 </html>

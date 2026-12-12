@@ -2,8 +2,12 @@
    Beasts come from atomix-beasts.mjs. */
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { V, rng, canvasTex, dotTex, F, M, put, geo, OCT, DOD, ICO, buildBeast, animateBeast, TYPE_NAME, kindOf } from './atomix-beasts.mjs';
-export { TYPE_NAME, kindOf };
+import { V, rng, canvasTex, dotTex, F, M, put, geo, OCT, DOD, ICO, buildBeast, animateBeast, TYPE_NAME, kindOf, preloadModel, modelKeyFor } from './atomix-beasts.mjs';
+export { TYPE_NAME, kindOf, modelKeyFor };
+export { MODEL_NAME } from './models.mjs';
+export const preloadFor = (z, inf) => preloadModel(modelKeyFor(z, inf.fam));
+/* names of the strongest move (the Finisher) of every model */
+const FIN_NAME = { spider: 'Silk of Ruin', frog: 'Tremor Leap', mammoth: 'Titan Stampede', chameleon: 'Prismatic Lash', golem: 'Mountain Fall', dino: 'Primal Roar', scorpion: 'Venom Sovereign', tortoise: 'Gaia Collapse', qilin: 'Divine Inferno', cobra: 'Triple Fission', eagle: 'Liberty Dive', rooster: 'Baguette Barrage', seaborg: 'Tidal Crown', vulture: 'Carrion Beacon', bat: 'Midnight Requiem' };
 const TAU = Math.PI * 2;
 const col = c => new THREE.Color(c);
 const ease = k => 1 - Math.pow(1 - k, 3);
@@ -380,12 +384,14 @@ export function createViewer(host, opts = {}) {
   /* HUD */
   const hud = document.createElement('div'); hud.className = 'ab-hud';
   hud.innerHTML = '<div class="ab-side me"><b class="ab-nm"></b><div class="ab-bar hp"><i></i><span></span></div><div class="ab-bar en"><i></i></div></div><div class="ab-mid"><span class="ab-rd"></span></div><div class="ab-side foe"><b class="ab-nm"></b><div class="ab-bar hp"><i></i><span></span></div><div class="ab-bar en"><i></i></div></div>';
-  const modeBar = document.createElement('div'); modeBar.className = 'ab-mode'; modeBar.innerHTML = '<button type="button" data-mode="battle">Battle</button><button type="button" data-mode="inspect">Inspect</button>';
+  const modeBar = document.createElement('div'); modeBar.className = 'ab-mode'; modeBar.innerHTML = '<button type="button" data-mode="inspect">Inspect</button><button type="button" data-mode="battle">Battle</button>';
   const over = document.createElement('div'); over.className = 'ab-over'; over.hidden = true; over.innerHTML = '<div><h4></h4><p></p><button type="button" class="gbtn ab-next"></button></div>';
   const dmgL = document.createElement('div'); dmgL.className = 'ab-dmg';
   const flashEl = document.createElement('div'); flashEl.className = 'ab-flash';
-  host.append(hud, modeBar, over, dmgL, flashEl);
-  let mode = opts.mode || 'battle', me = null, foe = null, arena = null, info = null, running = false, raf = 0, last = 0, T = 0, shakeA = 0, timers = [], wins = 0, round = 1, over_ = false, hudT = 0;
+  const cineEl = document.createElement('div'); cineEl.className = 'ab-cine'; cineEl.innerHTML = '<i class="b1"></i><i class="b2"></i><div class="ct"><small></small><b></b><em></em></div><div class="gr"></div>';
+  host.append(hud, modeBar, over, dmgL, flashEl, cineEl);
+  let cine = null, ts = 1, disposed = false, foeTok = 0, showTok = 0;
+  let mode = opts.mode || 'inspect', me = null, foe = null, arena = null, info = null, running = false, raf = 0, last = 0, T = 0, shakeA = 0, timers = [], wins = 0, round = 1, over_ = false, hudT = 0;
   const statsFrom = (st, lvl = 0) => ({ max: Math.round((260 + st[0] * 3.2) * (1 + lvl * 0.12)), atk: (14 + st[1] * 0.32) * (1 + lvl * 0.1), def: st[2], spd: st[3] });
   function mkFighter(z, inf, form, ult, side) {
     const B = buildBeast(z, inf); applyForm(B, form, ult); scene.add(B.root);
@@ -412,12 +418,14 @@ export function createViewer(host, opts = {}) {
   function newFoe() {
     dropFighter(foe); foe = null; if (!opts.infoOf) return;
     const z = pickFoe(), inf = opts.infoOf(z); const forms = [0, 0, 0, 1, 2, 3, 5, 6, 11, 7, 8, 12, 4, 9, 10, 13]; const fm = wins < 2 ? 0 : forms[Math.min(forms.length - 1, Math.floor(Math.random() * Math.min(forms.length, 3 + wins * 2)))];
-    foe = mkFighter(z, inf, fm, false, 1); foe.think = 2.2;
+    const tok = ++foeTok;
+    preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok !== foeTok || disposed || !me) return; foe = mkFighter(z, inf, fm, false, 1); foe.think = 2.2; if (mode === 'battle') { place(); updHud(true); } else foe.B.root.visible = false; });
   }
-  function show(z, inf, form, ult) {
-    clearTimers(); fx.clear(); over.hidden = true; over_ = false;
+  function show(z, inf, form, ult) { const tok = ++showTok; clearTimers(); preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok === showTok && !disposed) _show(z, inf, form, ult); }); }
+  function _show(z, inf, form, ult) {
+    cine = null; ts = 1; cineEl.classList.remove('on'); ctl.enabled = true; clearTimers(); fx.clear(); over.hidden = true; over_ = false;
     dropFighter(me); info = inf; me = mkFighter(z, inf, form || 0, false, -1);
-    if (ult && mode === 'inspect') { me.ultT = 1e9; applyForm(me.B, me.form, true); }
+    if (ult && mode === 'inspect') { me.ultT = 1e9; me.flawless = true; me.finUsed = false; applyForm(me.B, me.form, true); }
     setArena(me.B);
     if (mode === 'battle' && (!foe || foe.dead)) newFoe(); else if (foe) { foe.hp = foe.st.max; foe.en = 0; }
     me.hp = me.st.max;
@@ -437,10 +445,11 @@ export function createViewer(host, opts = {}) {
   function glitchScreen() { host.classList.remove('ab-glitch'); void host.offsetWidth; host.classList.add('ab-glitch'); }
   function flash(c) { flashEl.style.background = c; flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
   function dmgText(f, n, kind) { const p = wPos(f.B.anchors.top || f.B.anchors.center).project(cam); const w = host.clientWidth, h = host.clientHeight; const el = document.createElement('span'); el.className = 'ab-num ' + (kind || ''); el.textContent = kind === 'block' ? 'Blocked ' + n : n; el.style.left = ((p.x + 1) / 2 * w + (Math.random() - .5) * 30) + 'px'; el.style.top = ((1 - p.y) / 2 * h) + 'px'; dmgL.appendChild(el); setTimeout(() => el.remove(), 900); }
-  function damage(att, def, mult) {
+  function damage(att, def, mult, isCounter) {
     if (!def || mode !== 'battle' || def.dead || over_) return;
     let d = att.st.atk * mult * (att.ultT > 0 ? 1.45 : 1) * (1 - def.st.def / 320) * (0.9 + Math.random() * 0.2);
-    const blocked = def.block > 0; if (blocked) d *= 0.15;
+    const blocked = def.block > 0; if (blocked) d *= 0.15; else if (def.ultT > 0) def.flawless = false;
+    if (blocked && def.counter > 0 && !isCounter) { def.counter = 0; later(0.12, () => { if (!att.dead && !def.dead) { hitSpark(ctxFor(def, att, 1), def.B, wPos(att.B.anchors.center)); damage(def, att, 1.1, true); } }); }
     d = Math.max(1, Math.round(d)); def.hp = Math.max(0, def.hp - d); def.hit = 1;
     def.en = Math.min(100, def.en + (blocked ? 16 : 7)); att.en = Math.min(100, att.en + (blocked ? 3 : mult >= 1 ? 6 : 10 * mult + 4));
     dmgText(def, d, blocked ? 'block' : mult >= 1 ? 'big' : '');
@@ -457,7 +466,7 @@ export function createViewer(host, opts = {}) {
     me.hp = me.st.max; me.en = 0; me.dead = 0; me.B.root.rotation.set(0, me.rotY, 0); me.cd = { attack: 0, block: 0, special: 0 }; me.busy = 0;
     newFoe(); place(); updHud(true); }
   over.querySelector('.ab-next').addEventListener('click', nextRound);
-  function canAct(f) { return f && !f.dead && !over_ && f.busy <= 0; }
+  function canAct(f) { return f && !f.dead && !over_ && !cine && f.busy <= 0; }
   function doAttack(att, def) {
     att.busy = 0.55; att.cd.attack = Math.max(0.5, 0.82 - att.st.spd * 0.003); att.move = { k: 'attack', t: 0, d: 0.55 };
     later(0.24, () => { const c = ctxFor(att, def, 1); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; hitSpark(c, att.B, p); damage(att, def, 0.55); });
@@ -483,19 +492,85 @@ export function createViewer(host, opts = {}) {
   function transform(f, on) {
     const c = f.B.fc || '#ffffff', p = wPos(f.B.anchors.center);
     fx.flash(p, c, 0.3, 3, 0.8, 0.9); fx.ring(V(f.B.root.position.x, 0.05, f.B.root.position.z), c, 0.4, 4, 0.9); fx.pillar(V(f.B.root.position.x, 0, f.B.root.position.z), c, 1.1, 7, 0.9); fx.burst(p, [c, '#ffffff'], 90, 4); shakeA = 0.4; flash(c);
+    if (on) { f.flawless = true; f.finUsed = false; }
     later(0.18, () => applyForm(f.B, f.form, on));
   }
+
+  /* ---- Ultimate moveset: while an Ultimate is active every move changes, and a one-use Finisher unlocks ---- */
+  function doUltAttack(att, def) {
+    att.busy = 0.8; att.cd.attack = 0.95; att.move = { k: 'attack', t: 0, d: 0.7 };
+    for (let i = 0; i < 3; i++) later(0.14 + i * 0.17, () => { const c = ctxFor(att, def, 1.4); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; hitSpark(c, att.B, p); fx.ring(V(p.x, 0.05, p.z), att.B.fc, 0.2, 1.2 + i * 0.3, 0.4); damage(att, def, 0.62); });
+    return 'Ultimate Combo';
+  }
+  function doUltBlock(f) { doBlock(f); f.block = 1.5; f.counter = 1.5; f.cd.block = 2.4; return 'Aegis Counter'; }
+  const finName = f => FIN_NAME[modelKeyFor(f.z, f.info.fam)] || ('Final ' + f.info.special);
+  const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  function rawDamage(att, def, amount) {
+    if (!def || mode !== 'battle' || def.dead || over_) return;
+    def.hp = Math.max(0, def.hp - amount); def.hit = 1; def.en = Math.min(100, def.en + 10); dmgText(def, amount, 'big'); if (def.hp <= 0) ko(def, att);
+  }
+  function doFinisher(f, def) {
+    if (!(f.ultT > 0) || f.finUsed || f.busy > 0 || over_ || cine || f.dead) return null;
+    const demo = mode !== 'battle' || !def; const name = finName(f);
+    f.finUsed = true; f.busy = 6; f.cd.special = Math.max(f.cd.special, 3);
+    const WIND = 1.0; f.move = { k: 'fin', t: 0, d: WIND + 0.9, rel: WIND + 0.12, far: demo ? 1.2 : 3.3, cut: false };
+    const c0 = wPos(f.B.anchors.center); const base = V(f.B.root.position.x, 0, f.B.root.position.z);
+    /* wind-up: the aura gathers, the beast rears */
+    fx.ring(V(base.x, 0.05, base.z), f.B.fc, 3.2, 0.6, WIND); fx.pillar(base, f.B.fc, 0.9, 6, WIND + 0.4); fx.glow(c0, f.B.fc, 0.4, 3, WIND, 0.9);
+    for (let i = 0; i < 26; i++) later(i * (WIND / 26), () => { const a = Math.random() * TAU; fx.p({ pos: c0.clone().add(V(Math.cos(a) * 2.4, (Math.random() - 0.3) * 1.5, Math.sin(a) * 2.4)), pull: c0.clone(), c: i % 2 ? '#ffffff' : f.B.fc, life: 0.55, s0: 0.16, s1: 0.02 }); });
+    shakeA = Math.max(shakeA, 0.18);
+    later(WIND, () => {
+      const landed = demo || (def && !def.dead && !(def.block > 0));
+      const clean = landed && (f.flawless || demo);
+      if (!landed) { dmgText(def, 'Blocked', 'block'); fx.burst(wPos(def.B.anchors.center), ['#9fe8ff', '#ffffff'], 24, 3); toastOut('Finisher blocked'); f.busy = 1.0; return; }
+      if (!clean) { /* it connects, but you were hit during this Ultimate, so no cutscene: a heavy strike instead */
+        const c = ctxFor(f, def, 1.8); const fn = SPECIAL[specialOf(f.B)] || SPECIAL.breath; const hits = fn(c) || [[0.6, 1]]; for (const [t, m] of hits) later(t, () => damage(f, def, m * 4.2));
+        toastOut('Finisher landed. No cutscene: you took damage'); f.busy = 1.6; return; }
+      f.move.cut = true; f.move.d = 3.6; f.move.rel = 1.0 + 1.75; startCine(f, def, name, demo);
+    });
+    return 'Finisher: ' + name;
+  }
+  let toastCb = null; const toastOut = t => { if (opts.onToast) opts.onToast(t); void toastCb; };
+  function startCine(f, def, name, demo) {
+    const keep = { p: cam.position.clone(), t: ctl.target.clone() }; const B = f.B;
+    const root = B.root.position, dir = V(Math.sin(f.rotY), 0, Math.cos(f.rotY)), side = V(dir.z, 0, -dir.x);
+    const hd = () => wPos(B.anchors.head || B.anchors.center), ct = () => wPos(B.anchors.center);
+    cine = { t0: T, dur: 4.6, keep, f: (k, t) => {
+      const c = ct(), h = hd(), S = Math.max(1, B.size.y * B.root.scale.x);
+      let pos, look;
+      if (t < 1.0) { const a = smooth(0, 1, t); pos = c.clone().addScaledVector(dir, 3.6 - 1.0 * a).addScaledVector(side, 1.8 - 0.9 * a).add(V(0, -0.2 + 0.7 * a, 0)); look = h.clone().lerp(c, 0.35); }
+      else if (t < 1.75) { const a = (t - 1.0) / 0.75, ang = Math.atan2(side.z, side.x) + a * 1.9; const r = 3.4 + S * 0.3; pos = c.clone().add(V(Math.cos(ang) * r * 0.9, 0.5 + a * 0.6, Math.sin(ang) * r * 0.9)); look = h.clone().lerp(c, 0.4); }
+      else { const a = smooth(1.75, 3.2, t); const mid = base2(f, def); pos = mid.clone().addScaledVector(side, 5.2 - a * 0.8).add(V(0, 1.1 + a * 0.5, 0)); look = mid.clone().add(V(0, 0.9, 0)); }
+      const bl = smooth(0, 0.35, t); cam.position.lerpVectors(keep.p, pos, bl); const tg = V().lerpVectors(keep.t, look, bl); cam.lookAt(tg); } };
+    const base2 = (a, b) => (b && mode === 'battle' ? V().lerpVectors(a.B.root.position, b.B.root.position, 0.5) : a.B.root.position.clone().addScaledVector(dir, 1.6));
+    host.classList.add('ab-cutting'); cineEl.querySelector('small').textContent = 'ULTIMATE FINISHER · ' + f.info.title; cineEl.querySelector('b').textContent = name; cineEl.querySelector('em').textContent = demo ? 'Demonstration' : 'Perfect timing, no damage taken';
+    cineEl.classList.remove('on'); void cineEl.offsetWidth; cineEl.classList.add('on'); hud.hidden = true; ctl.enabled = false; ctl.autoRotate = false; flash(B.fc);
+    const tg = def && mode === 'battle' ? def : null; const to = () => tg ? wPos(tg.B.anchors.center) : root.clone().addScaledVector(dir, 3.2).add(V(0, 1, 0));
+    /* beat 1 (0 to 1.75): the beast roars, the world bends towards it */
+    for (let i = 0; i < 4; i++) later(0.1 + i * 0.4, () => { fx.ring(V(root.x, 0.05, root.z), i % 2 ? '#ffffff' : B.fc, 0.4, 4.5, 0.9); shakeA = Math.max(shakeA, 0.15); });
+    later(0.2, () => { fx.pillar(V(root.x, 0, root.z), B.fc, 1.3, 9, 1.8); fx.glow(ct(), B.fc, 1, 5, 1.6, 0.8); });
+    for (let i = 0; i < 40; i++) later(i * 0.04, () => { const a = Math.random() * TAU, c = ct(); fx.p({ pos: c.clone().add(V(Math.cos(a) * 2.6, Math.random() * 2 - 0.8, Math.sin(a) * 2.6)), pull: c, c: i % 3 ? B.fc : '#ffffff', life: 0.7, s0: 0.2, s1: 0.02 }); });
+    /* beat 2 (1.75): the strike. The special plays at double size and the world slows for the hit */
+    later(1.75, () => { const c = ctxFor(f, def, 2.4); const fn = SPECIAL[specialOf(B)] || SPECIAL.breath; fn(c); fx.beam(wPos(B.anchors.mouth), to(), B.fc, 0.5, 0.7); flash('#ffffff'); shakeA = 0.5; });
+    later(2.35, () => { const p = to(); explode({ fx, shake: a => { shakeA = Math.max(shakeA, a); } }, p, ['#ffffff', B.fc, '#ffe7a0'], 2.6, 1.4); for (let i = 0; i < 3; i++) fx.ring(V(p.x, 0.06, p.z), i ? B.fc : '#ffffff', 0.3, 7 + i * 2, 0.9 + i * 0.2); fx.pillar(V(p.x, 0, p.z), '#ffffff', 0.8, 12, 0.8); flash('#ffffff'); ts = 0.22; setTimeout(() => { ts = 1; }, 650);
+      if (tg) { const amt = Math.round(tg.st.max * 0.55 + f.st.atk * 5); later(0.05, () => rawDamage(f, tg, amt)); } });
+    later(3.1, () => { cineEl.classList.add('end'); });
+    later(4.4, () => { endCine(); });
+  }
+  function endCine() { if (!cine) return; cam.position.copy(cine.keep.p); ctl.target.copy(cine.keep.t); ctl.enabled = true; cine = null; ts = 1; cineEl.classList.remove('on', 'end'); host.classList.remove('ab-cutting'); updHud(true); }
   function act(a) {
-    if (!me) return null;
+    if (!me || cine) return null;
     if (a === 'ult') return doUlt(me, foe);
+    if (a === 'finisher') return doFinisher(me, foe);
     if (!canAct(me) || me.cd[a] > 0) return null;
-    if (a === 'attack') return doAttack(me, foe);
-    if (a === 'block') return doBlock(me);
-    if (a === 'special') return doSpecial(me, foe, 1, true);
+    const U = me.ultT > 0;
+    if (a === 'attack') return U ? doUltAttack(me, foe) : doAttack(me, foe);
+    if (a === 'block') return U ? doUltBlock(me) : doBlock(me);
+    if (a === 'special') return doSpecial(me, foe, U ? 1.6 : 1, U ? 'Ultimate ' + me.info.special : true);
     return null;
   }
   function ai(dt) {
-    if (mode !== 'battle' || !foe || !canAct(foe) || !me || me.dead) return;
+    if (mode !== 'battle' || !foe || !canAct(foe) || !me || me.dead || cine) return;
     foe.think -= dt; if (foe.think > 0) return;
     foe.think = 0.9 + Math.random() * 0.9 - Math.min(0.4, wins * 0.05);
     if (foe.en >= 100 && foe.ultT <= 0) { doUlt(foe, me); return; }
@@ -509,6 +584,7 @@ export function createViewer(host, opts = {}) {
     p.jaw = 0; p.lunge = 0; p.rear = 0;
     if (mv) { mv.t += dt; const k = mv.t / mv.d;
       if (mv.k === 'attack') { const s = Math.sin(Math.min(1, k) * Math.PI); p.lunge = s; p.jaw = s; f.off = s * (mode === 'battle' ? 1.1 : 0.5); }
+      if (mv.k === 'fin') { const w = mv.rel; const r = mv.t < w ? smooth(0, 0.9, mv.t) : Math.max(0, 1 - (mv.t - w) * 3); p.rear = r; p.jaw = mv.t > 0.35 && mv.t < w + 0.45 ? 1 : 0; const ls = mv.t >= w ? Math.sin(Math.min(1, (mv.t - w) / 0.7) * Math.PI) : 0; p.lunge = ls; f.off = mv.t < w ? -0.25 * r : mv.far * ls; }
       if (mv.k === 'special') { p.rear = k < 0.3 ? k / 0.3 : Math.max(0, 1 - (k - 0.3) * 2); p.jaw = k > 0.2 && k < 0.95 ? 1 : 0; f.off = -p.rear * 0.15; }
       if (k >= 1) { f.move = null; f.off = 0; } }
     f.hit = Math.max(0, f.hit - dt * 4);
@@ -524,20 +600,21 @@ export function createViewer(host, opts = {}) {
     if (f.B.suck && Math.random() < 0.4) { const c = wPos(f.B.anchors.center); const a = Math.random() * TAU; fx.p({ pos: c.clone().add(V(Math.cos(a) * 1.8, (Math.random() - .5) * 1.2, Math.sin(a) * 1.8)), pull: c, c: '#b48cff', life: 0.6, s0: 0.1, s1: 0.02 }); }
   }
   function updHud(force) {
-    hud.hidden = mode !== 'battle'; modeBar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    hud.hidden = mode !== 'battle' || !!cine; modeBar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     if (mode === 'battle' && me && foe) {
       const sides = hud.querySelectorAll('.ab-side');
       [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
       hud.querySelector('.ab-rd').textContent = 'Round ' + round + (wins ? ' · ' + wins + ' win' + (wins > 1 ? 's' : '') : '');
     }
-    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' || (me.en >= 100 && !(me.ultT > 0)), busy: me.busy > 0 || over_ });
+    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' || (me.en >= 100 && !(me.ultT > 0)), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: me.info.special });
   }
   function loop() {
     raf = requestAnimationFrame(loop); if (!host.isConnected) { dispose(); return; }
-    const now = performance.now() / 1000, dt = Math.min(0.05, now - (last || now)); last = now; T += dt;
+    const now = performance.now() / 1000, rdt = Math.min(0.05, now - (last || now)); last = now; const dt = rdt * ts; T += dt;
     timers.sort((a, b) => a.t - b.t); while (timers.length && timers[0].t <= T) timers.shift().fn();
     if (me) poseFighter(me, dt); if (foe && foe.B.root.visible) poseFighter(foe, dt);
     ai(dt);
+    if (cine) { const k = (T - cine.t0) / cine.dur; cine.f(k, T - cine.t0); }
     if (arena) arena.anims.forEach(f => f(T));
     fx.tick(dt);
     if (mode === 'inspect' && !ctl.autoRotate && performance.now() - userMoved > 4000) ctl.autoRotate = true;
@@ -547,10 +624,10 @@ export function createViewer(host, opts = {}) {
     hudT -= dt; if (hudT <= 0) { hudT = 0.08; updHud(); }
   }
   function start() { if (running) return; running = true; last = 0; loop(); }
-  function setMode(m) { if (m === mode) return; mode = m; clearTimers(); fx.clear(); over.hidden = true; over_ = false; if (me) { if (me.ultT > 0) { me.ultT = 0; applyForm(me.B, me.form, false); } me.hp = me.st.max; me.en = 0; me.dead = 0; me.move = null; me.off = 0; }
+  function setMode(m) { if (m === mode) return; endCine(); mode = m; clearTimers(); fx.clear(); over.hidden = true; over_ = false; if (me) { if (me.ultT > 0) { me.ultT = 0; applyForm(me.B, me.form, false); } me.hp = me.st.max; me.en = 0; me.dead = 0; me.move = null; me.off = 0; }
     if (mode === 'battle' && (!foe || foe.dead)) { wins = 0; round = 1; newFoe(); } if (opts.onMode) opts.onMode(mode); place(); updHud(true); }
   modeBar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
-  function dispose() { cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
+  function dispose() { disposed = true; cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
   resize();
   return { show, act, dispose, setMode, mode: () => mode, isUlt: () => !!(me && me.ultT > 0), special: () => me ? specialOf(me.B) : '' };
 }
