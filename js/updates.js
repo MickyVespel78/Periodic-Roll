@@ -2,6 +2,9 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'2.1',date:'2026-12-12',title:'Full screen and a new roll cutscene look',tag:'Polish',
+  sum:'Inspect goes full screen, the roll cutscenes have a new layout, and the sea serpent idles calmly.',
+  sec:[{h:'Changed',li:['Full screen for Atomix: the button in the top right of the 3D view, or press G. Esc exits. Moves, forms and the Finisher all work in full screen.','Every roll cutscene has a new layout: big odds at the top left, six glass reels in the middle and the title as a film subtitle at the bottom. This covers all mutation cutscenes and both rebirths.','Removed the floating star dots from the Atomix arena.','Seaborgium\u2019s sea serpent now idles calmly: the coil stays put and only the neck, head and fins move.']}]},
  {id:'2.0',date:'2026-12-12',title:'The Atomix Awakening',tag:'Biggest update yet',
   sum:'Every Atomix is now a fully rigged 3D creature with its own skeleton and animations, the Ultimate has its own moveset and a cinematic Finisher, and the whole game got a new look.',
   sec:[

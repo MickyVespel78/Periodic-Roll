@@ -249,9 +249,6 @@ function buildArena(B) {
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.7; const gs = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 2.2, 7, 4, true), wm); gs.position.set(Math.cos(a) * 3.6, 1.1, Math.sin(a) * 3.6 - 0.5); g.add(gs); anims.push(t => { gs.scale.y = 0.75 + Math.sin(t * 2.2 + i) * 0.25; gs.position.y = gs.scale.y * 1.1; gs.rotation.y = t; }); }
   }
   if (B.theme === 'toxic') { const cr = new THREE.Mesh(new THREE.CircleGeometry(4.25, 40), new THREE.MeshBasicMaterial({ map: cracksTex(), color: '#7CFF4F', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); cr.rotation.x = -Math.PI / 2; cr.position.y = 0.012; g.add(cr); anims.push(t => { cr.material.opacity = 0.45 + Math.sin(t * 2) * 0.2; }); }
-  /* floating motes */
-  const motes = new THREE.Group(); for (let i = 0; i < 40; i++) { const s = sprite(T.c, 0.06 + Math.random() * 0.08, 0.7); s.userData.p = [Math.random() * TAU, 1 + Math.random() * 4, Math.random() * 3.5, Math.random()]; motes.add(s); } g.add(motes);
-  anims.push(t => motes.children.forEach(s => { const [a, r, y, k] = s.userData.p; const an = a + t * 0.05 * (k + 0.5); s.position.set(Math.cos(an) * r, (y + t * 0.15 * (k + 0.3)) % 3.8, Math.sin(an) * r); }));
   return { g, anims, fog: T.fog, T };
 }
 function envMap(renderer) {
@@ -388,8 +385,25 @@ export function createViewer(host, opts = {}) {
   const over = document.createElement('div'); over.className = 'ab-over'; over.hidden = true; over.innerHTML = '<div><h4></h4><p></p><button type="button" class="gbtn ab-next"></button></div>';
   const dmgL = document.createElement('div'); dmgL.className = 'ab-dmg';
   const flashEl = document.createElement('div'); flashEl.className = 'ab-flash';
+  const fsBtn = document.createElement('button'); fsBtn.type = 'button'; fsBtn.className = 'ab-fs'; fsBtn.setAttribute('aria-label', 'Full screen'); fsBtn.title = 'Full screen (G)';
+  fsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="e" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="x" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  const fsTarget = () => host.closest('.atx-stage') || host;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement) && fsTarget() === (document.fullscreenElement || document.webkitFullscreenElement) || fsTarget().classList.contains('fs-fake');
+  function toggleFs() {
+    const el = fsTarget();
+    if (isFs()) { if (el.classList.contains('fs-fake')) { el.classList.remove('fs-fake'); document.documentElement.classList.remove('atx-fs'); syncFs(); } else (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (rq) { try { const r = rq.call(el); if (r && r.catch) r.catch(() => { el.classList.add('fs-fake'); document.documentElement.classList.add('atx-fs'); syncFs(); }); } catch (e) { el.classList.add('fs-fake'); document.documentElement.classList.add('atx-fs'); syncFs(); } }
+    else { el.classList.add('fs-fake'); document.documentElement.classList.add('atx-fs'); syncFs(); }
+  }
+  function syncFs() { fsBtn.classList.toggle('on', isFs()); fsBtn.setAttribute('aria-label', isFs() ? 'Exit full screen' : 'Full screen'); setTimeout(resize, 60); setTimeout(resize, 300); }
+  fsBtn.addEventListener('click', toggleFs);
+  const onFsChange = () => { syncFs(); if (!isFs()) fsTarget().classList.remove('fs-fake'); };
+  document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
+  const onKey = e => { if (e.key && e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { toggleFs(); } else if (e.key === 'Escape' && fsTarget().classList.contains('fs-fake')) { toggleFs(); e.stopPropagation(); } };
+  document.addEventListener('keydown', onKey, true);
   const cineEl = document.createElement('div'); cineEl.className = 'ab-cine'; cineEl.innerHTML = '<i class="b1"></i><i class="b2"></i><div class="ct"><small></small><b></b><em></em></div><div class="gr"></div>';
-  host.append(hud, modeBar, over, dmgL, flashEl, cineEl);
+  host.append(hud, modeBar, over, dmgL, flashEl, cineEl, fsBtn);
   let cine = null, ts = 1, disposed = false, foeTok = 0, showTok = 0;
   let mode = opts.mode || 'inspect', me = null, foe = null, arena = null, info = null, running = false, raf = 0, last = 0, T = 0, shakeA = 0, timers = [], wins = 0, round = 1, over_ = false, hudT = 0;
   const statsFrom = (st, lvl = 0) => ({ max: Math.round((260 + st[0] * 3.2) * (1 + lvl * 0.12)), atk: (14 + st[1] * 0.32) * (1 + lvl * 0.1), def: st[2], spd: st[3] });
@@ -627,7 +641,7 @@ export function createViewer(host, opts = {}) {
   function setMode(m) { if (m === mode) return; endCine(); mode = m; clearTimers(); fx.clear(); over.hidden = true; over_ = false; if (me) { if (me.ultT > 0) { me.ultT = 0; applyForm(me.B, me.form, false); } me.hp = me.st.max; me.en = 0; me.dead = 0; me.move = null; me.off = 0; }
     if (mode === 'battle' && (!foe || foe.dead)) { wins = 0; round = 1; newFoe(); } if (opts.onMode) opts.onMode(mode); place(); updHud(true); }
   modeBar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
-  function dispose() { disposed = true; cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
+  function dispose() { disposed = true; document.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('webkitfullscreenchange', onFsChange); if (isFs()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } fsTarget().classList.remove('fs-fake'); document.documentElement.classList.remove('atx-fs'); cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
   resize();
   return { show, act, dispose, setMode, mode: () => mode, isUlt: () => !!(me && me.ultT > 0), special: () => me ? specialOf(me.B) : '' };
 }

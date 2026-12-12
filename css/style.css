@@ -1049,3 +1049,51 @@ body{background:
 .cab{border-radius:20px;box-shadow:0 0 70px color-mix(in srgb,var(--ou-p) 35%,transparent),0 30px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25)}
 .cbtn{border-radius:999px;letter-spacing:.28em;padding-inline:26px;background:linear-gradient(135deg,color-mix(in srgb,var(--ou-p) 40%,transparent),color-mix(in srgb,var(--ou-q) 40%,transparent));border-color:rgba(255,255,255,.55)}
 @media (prefers-reduced-motion:reduce){.bar::after,.roll::after,.cut::before,.cut::after,.mv.fin,.log-hero::before,.dk.news .qdot{animation:none}}
+
+/* --- full screen inspect --- */
+.ab-fs{position:absolute;right:10px;top:10px;z-index:7;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(8,10,18,.55);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
+.ab-fs:hover{background:rgba(255,255,255,.2);transform:scale(1.06)}
+.ab-fs .x{display:none}.ab-fs.on .e{display:none}.ab-fs.on .x{display:inline}
+.atx-stage:fullscreen,.atx-stage.fs-fake{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh;border-radius:0;max-width:none;background:radial-gradient(120% 90% at 50% 20%,color-mix(in srgb,var(--gc) 35%,#1a2030),#0b0e16 75%)}
+.atx-stage:-webkit-full-screen{display:flex;flex-direction:column;width:100vw;height:100vh;border-radius:0}
+.atx-stage.fs-fake{position:fixed;inset:0;z-index:300}
+.atx-stage:fullscreen .atx-3d,.atx-stage.fs-fake .atx-3d{flex:1 1 auto;height:auto;min-height:0}
+.atx-stage:-webkit-full-screen .atx-3d{flex:1 1 auto;height:auto;min-height:0}
+.atx-stage:fullscreen .atx-moves,.atx-stage.fs-fake .atx-moves{padding:12px max(16px,calc(50% - 360px));background:rgba(0,0,0,.45)}
+.atx-stage:fullscreen .atx-forms,.atx-stage.fs-fake .atx-forms{max-width:calc(100% - 70px)}
+.atx-stage:fullscreen .atx-hint,.atx-stage.fs-fake .atx-hint{display:block}
+html.atx-fs{overflow:hidden}
+
+/* --- roll cutscenes: new composition. Big odds top left, six glass slabs in the middle, the title as a film subtitle --- */
+.cut-card{position:fixed;inset:0;max-width:none;width:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;padding:calc(clamp(28px,9vh,86px) + 18px) clamp(18px,6vw,84px) calc(clamp(28px,9vh,86px) + 18px);text-align:left;align-items:start;pointer-events:none;animation:none}
+.cut-card>*{pointer-events:auto}
+.cut-top{grid-column:1/-1;grid-row:1;justify-items:start;text-align:left;border-left:3px solid var(--ou-p);padding-left:16px;position:relative;animation:slideIn .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes slideIn{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
+.cut-top .cut-kicker{justify-content:flex-start;font-size:11px;letter-spacing:.42em}
+.cut-top .cut-kicker::before{display:none}
+.cut-top .cut-odds{font-size:clamp(2.6rem,9vw,5.6rem);line-height:.95;letter-spacing:-.05em}
+.cut-top .cut-odds span{font-size:.9rem;letter-spacing:.2em;margin-right:10px}
+.cut-top .cut-tier{display:inline-block;padding:3px 12px;border:1px solid currentColor;border-radius:999px;font-size:11px;letter-spacing:.32em;margin-top:6px}
+.cut .cab{grid-column:1/-1;grid-row:2;align-self:center;justify-self:center;width:min(760px,100%);background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none;padding:0!important}
+.cut .lights{display:none}
+.cut .reels{gap:10px}
+.cut .reels::after{left:-18px;right:-18px;height:1px;background:linear-gradient(90deg,transparent,var(--ou-cy) 12%,var(--ou-cy) 88%,transparent);filter:drop-shadow(0 0 8px var(--ou-cy));opacity:.8}
+.cut .reel{height:clamp(170px,30vh,230px);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.26);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3);backdrop-filter:blur(8px)}
+.cut .reel::before{background:linear-gradient(rgba(0,0,0,.55),transparent 32%,transparent 68%,rgba(0,0,0,.55))}
+.cut .it b{font-family:var(--f-display);font-weight:800;color:#fff;letter-spacing:-.02em}
+.cut .reel.landed{box-shadow:0 0 0 1px var(--ou-cy),0 0 24px color-mix(in srgb,var(--ou-cy) 55%,transparent),0 18px 40px rgba(0,0,0,.45)}
+.cut .reel.hit.landed{background:linear-gradient(180deg,color-mix(in srgb,var(--ou-p) 55%,transparent),color-mix(in srgb,var(--ou-q) 30%,transparent));box-shadow:0 0 0 2px #fff,0 0 44px var(--ou-p),0 0 90px color-mix(in srgb,var(--ou-p) 55%,transparent);transform:translateY(-8px) scale(1.04);transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
+.cut .cut-title{grid-column:1;grid-row:3;align-self:end;text-align:left;font-size:clamp(1.5rem,4.6vw,2.8rem);max-width:20ch;line-height:1.04;border-left:3px solid var(--ou-q);padding-left:16px}
+.cut .cut-sub{grid-column:1;grid-row:4;align-self:start;margin:8px 0 0;min-height:0;text-align:left;max-width:64ch;padding-left:19px}
+.cut .cut-actions{grid-column:2;grid-row:3/5;align-self:end;justify-content:flex-end;min-height:0}
+.cut-title{filter:drop-shadow(0 2px 14px color-mix(in srgb,var(--ou-p) 60%,#000))}
+@media (max-width:700px){
+  .cut-card{grid-template-columns:minmax(0,1fr);gap:0}
+  .cut .cut-title{grid-column:1;max-width:none;font-size:1.35rem}
+  .cut .cut-actions{grid-column:1;grid-row:4;justify-content:flex-start;margin-top:10px}
+  .cut-card{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+  .cut .cut-sub{grid-row:4;grid-column:1}
+  .cut .cut-title{grid-row:3}
+  .cut .cut-actions{grid-row:5}
+  .cut .reel{height:150px}
+}

@@ -170,10 +170,11 @@ export function animateModel(B, t, dt) {
       case 'neck':
         ry = sin(t * 0.7 + ci * 0.6 + ph) * 0.07; rx = sin(t * 1.1 + ci * 0.5) * 0.04 + lunge * 0.09 - rear * 0.1;
         if (key === 'cobra') { const hd = b.n[5]; const pr = hd === 'M' ? 0 : hd === 'L' ? 2.1 : 4.2; ry = sin(t * 0.9 + ci * 0.5 + pr) * 0.13; rx = sin(t * 1.2 + ci * 0.4 + pr) * 0.05 + lunge * 0.12 - rear * 0.06; }
-        if (key === 'seaborg') { ry = sin(t * 1.5 - (b.i) * 0.32) * 0.09; rx = sin(t * 1.1 + ci * 0.3) * 0.03 + lunge * 0.06 - rear * 0.07; }
+        if (key === 'seaborg') { ry = sin(t * 0.55 + ci * 0.45) * 0.045; rx = sin(t * 0.8 + ci * 0.35) * 0.022 + lunge * 0.05 - rear * 0.06; }
         break;
       case 'trunk': rx = sin(t * 1.1 - ci * 0.55) * 0.1 + lunge * 0.28 - rear * 0.2; ry = sin(t * 0.8 + ci * 0.4) * 0.05; break;
       case 'head': {
+        if (key === 'seaborg') { ry = sin(t * 0.5) * 0.07; rx = sin(t * 0.8) * 0.025 + lunge * 0.25 - rear * 0.3; break; }
         const heads = M.heads.length > 1 ? M.heads.indexOf(o) * 2.1 : 0;
         ry = sin(t * 0.55 + heads) * 0.1 + (key === 'cobra' ? sin(t * 1.4 + heads) * 0.06 : 0); rx = sin(t * 1.1 + heads) * 0.035 + lunge * 0.3 - rear * 0.35;
         if (key === 'vulture') rz = sin(t * 0.8) * 0.05;
@@ -182,13 +183,14 @@ export function animateModel(B, t, dt) {
       case 'tongue': rx = sin(t * 2 - ci * 0.6) * 0.1 - jaw * 0.35; break;
       case 'lure': rx = sin(t * 2.1 - ci * 0.8) * 0.14; rz = sin(t * 1.7 - ci * 0.5) * 0.1; break;
       case 'ear': ry = b.side * (0.05 + sin(t * 1.6 + ph) * 0.06 + rear * 0.2); rz = b.side * sin(t * 1.3 + ph) * 0.04; break;
-      case 'fin': rz = b.side * (0.08 + sin(t * 2.2 + ph) * 0.12); ry = b.side * sin(t * 1.4) * 0.05; break;
+      case 'fin': rz = b.side * (0.08 + sin(t * 1.6 + ph) * (key === 'seaborg' ? 0.05 : 0.12)); ry = b.side * sin(t * 1.1) * 0.03; break;
       case 'tusk': rx = 0; break;
       case 'eye': break;
       case 'tail': {
         const nT = key === 'seaborg' ? 0.32 : 0.5;
         if (key === 'scorpion') { rx = sin(t * 1.2 - ci * 0.5) * 0.04 + lunge * 0.34 - rear * 0.12; ry = sin(t * 0.9 - ci * 0.4) * 0.03; if (b.n === 'Sting') rx += lunge * 0.3; }
-        else if (key === 'seaborg') { ry = sin(t * 1.5 - b.i * nT) * 0.085; rx = sin(t * 1.1 - b.i * 0.25) * 0.02 + lunge * 0.02; }
+        else if (key === 'seaborg') { /* the skeleton starts at the tail tip, so every turn here carries the whole coil: keep it almost still and let the head and neck do the living */
+          if (/^Tail_/.test(b.n)) { ry = sin(t * 0.7 - b.i * 0.2) * 0.0035; rx = 0; } else { ry = sin(t * 0.6 - b.i * 0.5) * 0.012; rx = sin(t * 0.5 - b.i * 0.4) * 0.006 + lunge * 0.015; } }
         else if (key === 'cobra') { ry = sin(t * 1.3 - b.i * 0.5) * 0.06; rx = sin(t * 0.9 - b.i * 0.4) * 0.025; }
         else { ry = sin(t * 1.3 - ci * 0.6 + ph * 0.1) * (0.11 + ci * 0.02) + lunge * 0.06; rx = sin(t * 1.0 - ci * 0.5) * 0.04 - lunge * 0.06 + rear * 0.05; }
         break; }
