@@ -158,6 +158,8 @@ export function animateModel(B, t, dt) {
   const { bones, objs } = M;
   const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0;
   const key = M.key;
+  if (key === 'seaborg' && !lunge && !rear && !jaw) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
+  M.still = 0;
   const wingF = key === 'bat' ? 6.5 : key === 'eagle' ? 2.0 : key === 'vulture' ? 1.6 : key === 'qilin' ? 2.4 : key === 'tortoise' ? 1.2 : key === 'rooster' ? 1.8 : 1.6;
   const wingA = key === 'bat' ? 0.55 : key === 'eagle' ? 0.22 : key === 'vulture' ? 0.18 : key === 'qilin' ? 0.28 : key === 'tortoise' ? 0.2 : 0.2;
   for (let i = 0; i < bones.length; i++) {
