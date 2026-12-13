@@ -160,17 +160,21 @@ export function animateModel(B, t, dt) {
   const key = M.key;
   if (key === 'seaborg' && !lunge && !rear && !jaw) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
   M.still = 0;
+  const hit = p.hit || 0;
+  /* idle gestures: a slow look-around, a yawn and a stretch, each on its own long cycle */
+  const cy = (per, len, off) => { const c = ((t + off) % per) / len; return c < 1 ? Math.sin(c * Math.PI) : 0; };
+  const gLook = cy(7.3, 2.0, 0), gYawn = cy(11.1, 1.8, 3), gStretch = cy(9.7, 1.7, 6), gFlick = cy(5.3, 1.1, 1);
   const wingF = key === 'bat' ? 6.5 : key === 'eagle' ? 2.0 : key === 'vulture' ? 1.6 : key === 'qilin' ? 2.4 : key === 'tortoise' ? 1.2 : key === 'rooster' ? 1.8 : 1.6;
   const wingA = key === 'bat' ? 0.55 : key === 'eagle' ? 0.22 : key === 'vulture' ? 0.18 : key === 'qilin' ? 0.28 : key === 'tortoise' ? 0.2 : 0.2;
   for (let i = 0; i < bones.length; i++) {
     const b = bones[i], o = objs[i]; let rx = 0, ry = 0, rz = 0, py = 0; const ci = b.ci, ph = b.i * 0.37;
     switch (b.k) {
       case 'spine':
-        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1; py = sin(t * 1.3) * 0.004 * M.H * 0.1;
+        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1 - hit * 0.1; py = sin(t * 1.3) * 0.004 * M.H * 0.1;
         if (b.n === 'Root') rx = 0;
         break;
       case 'neck':
-        ry = sin(t * 0.7 + ci * 0.6 + ph) * 0.07; rx = sin(t * 1.1 + ci * 0.5) * 0.04 + lunge * 0.09 - rear * 0.1;
+        ry = sin(t * 0.7 + ci * 0.6 + ph) * 0.07; rx = sin(t * 1.1 + ci * 0.5) * 0.04 + lunge * 0.09 - rear * 0.1 - hit * 0.08; ry += gLook * 0.1 * Math.sin(t * 1.6);
         if (key === 'cobra') { const hd = b.n[5]; const pr = hd === 'M' ? 0 : hd === 'L' ? 2.1 : 4.2; ry = sin(t * 0.9 + ci * 0.5 + pr) * 0.13; rx = sin(t * 1.2 + ci * 0.4 + pr) * 0.05 + lunge * 0.12 - rear * 0.06; }
         if (key === 'seaborg') { ry = sin(t * 0.55 + ci * 0.45) * 0.045; rx = sin(t * 0.8 + ci * 0.35) * 0.022 + lunge * 0.05 - rear * 0.06; }
         break;
@@ -178,10 +182,10 @@ export function animateModel(B, t, dt) {
       case 'head': {
         if (key === 'seaborg') { ry = sin(t * 0.5) * 0.07; rx = sin(t * 0.8) * 0.025 + lunge * 0.25 - rear * 0.3; break; }
         const heads = M.heads.length > 1 ? M.heads.indexOf(o) * 2.1 : 0;
-        ry = sin(t * 0.55 + heads) * 0.1 + (key === 'cobra' ? sin(t * 1.4 + heads) * 0.06 : 0); rx = sin(t * 1.1 + heads) * 0.035 + lunge * 0.3 - rear * 0.35;
+        ry = sin(t * 0.55 + heads) * 0.1 + (key === 'cobra' ? sin(t * 1.4 + heads) * 0.06 : 0); rx = sin(t * 1.1 + heads) * 0.035 + lunge * 0.3 - rear * 0.35 - hit * 0.3; ry += gLook * 0.3 * Math.sin(t * 1.9);
         if (key === 'vulture') rz = sin(t * 0.8) * 0.05;
         break; }
-      case 'jaw': rx = 0.05 + Math.max(0, sin(t * 0.8)) * 0.04 + jaw * 0.7; break;
+      case 'jaw': rx = 0.05 + Math.max(0, sin(t * 0.8)) * 0.04 + jaw * 0.7 + gYawn * 0.32 + hit * 0.25; break;
       case 'tongue': rx = sin(t * 2 - ci * 0.6) * 0.1 - jaw * 0.35; break;
       case 'lure': rx = sin(t * 2.1 - ci * 0.8) * 0.14; rz = sin(t * 1.7 - ci * 0.5) * 0.1; break;
       case 'ear': ry = b.side * (0.05 + sin(t * 1.6 + ph) * 0.06 + rear * 0.2); rz = b.side * sin(t * 1.3 + ph) * 0.04; break;
@@ -194,11 +198,11 @@ export function animateModel(B, t, dt) {
         else if (key === 'seaborg') { /* the skeleton starts at the tail tip, so every turn here carries the whole coil: keep it almost still and let the head and neck do the living */
           if (/^Tail_/.test(b.n)) { ry = sin(t * 0.7 - b.i * 0.2) * 0.0035; rx = 0; } else { ry = sin(t * 0.6 - b.i * 0.5) * 0.012; rx = sin(t * 0.5 - b.i * 0.4) * 0.006 + lunge * 0.015; } }
         else if (key === 'cobra') { ry = sin(t * 1.3 - b.i * 0.5) * 0.06; rx = sin(t * 0.9 - b.i * 0.4) * 0.025; }
-        else { ry = sin(t * 1.3 - ci * 0.6 + ph * 0.1) * (0.11 + ci * 0.02) + lunge * 0.06; rx = sin(t * 1.0 - ci * 0.5) * 0.04 - lunge * 0.06 + rear * 0.05; }
+        else { ry = sin(t * 1.3 - ci * 0.6 + ph * 0.1) * (0.11 + ci * 0.02) + lunge * 0.06 + gFlick * 0.22 * Math.sin(t * 7 - ci * 0.9) * (0.4 + ci * 0.15); rx = sin(t * 1.0 - ci * 0.5) * 0.04 - lunge * 0.06 + rear * 0.05; }
         break; }
       case 'wing': {
         const lag = ci * 0.55, spread = ci === 0 ? 1 : ci === 1 ? 0.7 : 0.5;
-        const fl = sin(t * wingF - lag) * wingA * spread + (rear * 0.45 - lunge * 0.18) * spread;
+        const fl = sin(t * wingF - lag) * wingA * spread + (rear * 0.45 - lunge * 0.18) * spread + gStretch * 0.3 * spread;
         const idle = key === 'bat' ? 0 : 0;
         if (key === 'rooster' || key === 'vulture' && false) { rz = b.side * (0.1 + fl * 0.6); }
         else { rz = b.side * (fl + idle); ry = b.side * (key === 'bat' ? sin(t * wingF - lag) * 0.12 : 0) + b.side * (lunge * 0.12 * (ci === 0 ? 1 : 0)); }
@@ -218,6 +222,9 @@ export function animateModel(B, t, dt) {
   }
   if (B.float) B.inner.position.y = B.baseY + sin(t * 1.6) * 0.07 * (M.key === 'bat' ? 1.6 : 1);
   else B.inner.position.y = B.baseY;
-  B.inner.rotation.x = -rear * 0.12 + lunge * 0.06;
-  if (B.model.sway) B.inner.rotation.z = sin(t * 0.9) * 0.01;
+  B.inner.rotation.x = -rear * 0.12 + lunge * 0.06 - hit * 0.1;
+  /* breathing and a slow weight shift */
+  const br = 1 + sin(t * 1.7) * 0.007 + rear * 0.015; B.inner.scale.set(B.inner.userData.s0x || (B.inner.userData.s0x = B.inner.scale.x), 1, 1); const s0 = B.inner.userData.s0x; B.inner.scale.set(s0 * (1 + (br - 1) * 0.5), s0 * br, s0 * (1 + (br - 1) * 0.5));
+  B.inner.rotation.z = sin(t * 0.55) * 0.012 + (hit > 0.3 ? Math.sin(t * 60) * 0.03 * hit : 0);
+  B.inner.rotation.y = sin(t * 0.38) * 0.02 * (B.float ? 0 : 1);
 }

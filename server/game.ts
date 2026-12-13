@@ -16,8 +16,8 @@ const DEFS: Record<string, { max: number; cost: (l: number) => number }> = {
   speed: { max: 10, cost: (l) => Math.round(40000 * Math.pow(2, l)) },
   luck: { max: 20, cost: (l) => Math.round(150 * Math.pow(1.9, l)) },
 };
-const fresh = (): any => ({ exp: 0, life: 0, rolls: 0, tot: 0, up: { auto: 0, speed: 0, luck: 0 }, autoOn: false, found: {}, words: {}, rx: {}, best: null, top: [], recent: [], last: null, rebirths: 0, atx: {}, trb: 0, shards: 0, ach: {}, qs: {}, dets: {}, secs: {}, outers: {}, stars: {}, impacts: {}, systems: {}, holes: {}, beyonds: {}, multis: {}, unis: {}, omnis: {}, absolutes: {}, ones: {} });
-const KEEP = ["atx", "trb", "shards", "ach", "qs", "rolls", "found", "words", "rx", "top", "recent", "secs", "dets", "tot", "life", "best", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
+const fresh = (): any => ({ exp: 0, life: 0, rolls: 0, tot: 0, up: { auto: 0, speed: 0, luck: 0 }, autoOn: false, found: {}, words: {}, rx: {}, best: null, top: [], recent: [], last: null, rebirths: 0, atx: {}, trb: 0, shards: 0, ach: {}, qs: {}, dets: {}, secs: {}, chess: {}, outers: {}, stars: {}, impacts: {}, systems: {}, holes: {}, beyonds: {}, multis: {}, unis: {}, omnis: {}, absolutes: {}, ones: {} });
+const KEEP = ["atx", "trb", "shards", "ach", "qs", "rolls", "found", "words", "rx", "top", "recent", "secs", "dets", "chess", "tot", "life", "best", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
 function merge(S: any, d: any) {
   if (!d || typeof d !== "object") return;
   for (const k of Object.keys(S)) {
@@ -33,7 +33,7 @@ const trbN = (S: any) => S.trb || 0;
 const effRb = (S: any) => S.rebirths + 10 * trbN(S);
 const expMult = (S: any) => (1 + 0.5 * S.rebirths) * (1 + (TRB_EXP - 1) * trbN(S));
 const effL = (S: any, bu: number, now: number) => S.up.luck + 0.5 * S.rebirths + TRB_LUCK * trbN(S) + MS_LUCK * msCount(S) + (now < bu ? BOOST_LUCK : 0);
-const mutMap = (S: any, m: number) => m === 1 ? S.outers : m === 2 ? S.stars : m === 3 ? S.impacts : m === 4 ? S.systems : m === 5 ? S.holes : m === 6 ? S.beyonds : m === 7 ? S.multis : m === 11 ? S.unis : m === 12 ? S.dets : m === 13 ? S.secs : m === 8 ? S.omnis : m === 9 ? S.absolutes : S.ones;
+const mutMap = (S: any, m: number) => m === 1 ? S.outers : m === 2 ? S.stars : m === 3 ? S.impacts : m === 4 ? S.systems : m === 5 ? S.holes : m === 6 ? S.beyonds : m === 7 ? S.multis : m === 11 ? S.unis : m === 12 ? S.dets : m === 13 ? S.secs : m === 14 ? S.chess : m === 8 ? S.omnis : m === 9 ? S.absolutes : S.ones;
 
 // ---- Achievements (pay shards, unlock by themselves) and quests (pay EXP, press Claim) ----
 // metric keys: tot found words rx rb mutk mutn best level det sec luck auto
@@ -56,7 +56,7 @@ const QD: Record<string, [string, string, string, number][]> = {
   a: [["a_t1", "Roll 5,000 times", "tot", 5000], ["a_t2", "Roll 50,000 times", "tot", 50000], ["a_t3", "Roll 500,000 times", "tot", 500000], ["a_e", "Find 100 elements", "found", 100], ["a_w", "Find 40 different words or names", "words", 40],
       ["a_k", "Find 4 different mutations", "mutk", 4], ["a_r1", "Rebirth once", "rb", 1], ["a_r5", "Reach 5 rebirths", "rb", 5], ["a_b", "Best roll of 1 in 1e15", "best", 1e15]],
 };
-const MKEYS = ["outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones", "dets", "secs"];
+const MKEYS = ["outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones", "dets", "secs", "chess"];
 const cnt = (o: any) => Object.keys(o || {}).length;
 const metric = (k: string, S: any): number => {
   switch (k) {
@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
       const notes: string[] = [], outs: any[] = [];
       for (const s of r.sq) if (s.m) {
         outs.push({ z: s.z, m: s.m });
-        const mp = mutMap(S, s.m); mp[s.z] = (mp[s.z] || 0) + 1;
+        S.chess = S.chess || {}; const mp = mutMap(S, s.m); mp[s.z] = (mp[s.z] || 0) + 1;
         const nm = G.MUTN[s.m].toUpperCase() + " " + G.NAME[s.z - 1];
         if (notes.indexOf(nm) < 0) notes.push(nm);
       }

@@ -386,7 +386,7 @@ export function createViewer(host, opts = {}) {
   const dmgL = document.createElement('div'); dmgL.className = 'ab-dmg';
   const flashEl = document.createElement('div'); flashEl.className = 'ab-flash';
   const fsBtn = document.createElement('button'); fsBtn.type = 'button'; fsBtn.className = 'ab-fs'; fsBtn.setAttribute('aria-label', 'Full screen'); fsBtn.title = 'Full screen (G)';
-  fsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="e" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="x" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  fsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="e" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="x" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="fl">Full screen</span>';
   const fsTarget = () => host.closest('.atx-stage') || host;
   const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement) && fsTarget() === (document.fullscreenElement || document.webkitFullscreenElement) || fsTarget().classList.contains('fs-fake');
   function toggleFs() {
@@ -396,7 +396,7 @@ export function createViewer(host, opts = {}) {
     if (rq) { try { const r = rq.call(el); if (r && r.catch) r.catch(() => { el.classList.add('fs-fake'); document.documentElement.classList.add('atx-fs'); syncFs(); }); } catch (e) { el.classList.add('fs-fake'); document.documentElement.classList.add('atx-fs'); syncFs(); } }
     else { el.classList.add('fs-fake'); document.documentElement.classList.add('atx-fs'); syncFs(); }
   }
-  function syncFs() { fsBtn.classList.toggle('on', isFs()); fsBtn.setAttribute('aria-label', isFs() ? 'Exit full screen' : 'Full screen'); setTimeout(resize, 60); setTimeout(resize, 300); }
+  function syncFs() { fsBtn.classList.toggle('on', isFs()); fsBtn.setAttribute('aria-label', isFs() ? 'Exit full screen' : 'Full screen'); const fl = fsBtn.querySelector('.fl'); if (fl) fl.textContent = isFs() ? 'Exit' : 'Full screen'; setTimeout(resize, 60); setTimeout(resize, 300); }
   fsBtn.addEventListener('click', toggleFs);
   const onFsChange = () => { syncFs(); if (!isFs()) fsTarget().classList.remove('fs-fake'); };
   document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
@@ -422,7 +422,7 @@ export function createViewer(host, opts = {}) {
   function frame(reset) {
     const w = host.clientWidth || 300, h = host.clientHeight || 300, asp = w / h;
     if (mode === 'battle') { const d = Math.max(6.6, 4.1 / (Math.tan(THREE.MathUtils.degToRad(20)) * asp)); if (reset) { cam.position.set(0, 2.5 + d * 0.12, d); ctl.target.set(0, 1.0, 0); } ctl.autoRotate = false; }
-    else { if (reset) { cam.position.set(2.3, 1.95, 4.3); ctl.target.set(0, 1.05, 0); } ctl.autoRotate = true; ctl.autoRotateSpeed = 0.9; }
+    else { if (reset) { cam.position.set(2.3, 1.95, 4.3); ctl.target.set(0, 1.05, 0); } ctl.autoRotate = !(me && isSea(me)); ctl.autoRotateSpeed = 0.9; }
     ctl.update();
   }
   function resize() { const w = host.clientWidth || 300, h = host.clientHeight || 300; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); frame(false); }
@@ -593,19 +593,21 @@ export function createViewer(host, opts = {}) {
     if (foe.cd.attack <= 0) doAttack(foe, me);
   }
   /* ---- loop ---- */
+  const isSea = f => !!(f && f.B && f.B.S && f.B.S.kind === 'seadragon');
+  const isStill = f => isSea(f) && !f.move && !(f.hit > 0) && !(f.ultT > 0) && !f.dead && !cine;
   function poseFighter(f, dt) {
     const B = f.B, p = B.pose, mv = f.move;
     p.jaw = 0; p.lunge = 0; p.rear = 0;
     if (mv) { mv.t += dt; const k = mv.t / mv.d;
-      if (mv.k === 'attack') { const s = Math.sin(Math.min(1, k) * Math.PI); p.lunge = s; p.jaw = s; f.off = s * (mode === 'battle' ? 1.1 : 0.5); }
+      if (mv.k === 'attack') { /* wind up, strike, recover */ const kk = Math.min(1, k); const s = kk < 0.28 ? -0.35 * Math.sin(kk / 0.28 * Math.PI / 2) : kk < 0.5 ? -0.35 + 1.35 * smooth(0, 1, (kk - 0.28) / 0.22) : Math.max(0, 1 - ease((kk - 0.5) / 0.5)); p.lunge = Math.max(0, s); p.rear = Math.max(0, -s); p.jaw = kk > 0.34 && kk < 0.75 ? 1 : 0; f.off = s * (mode === 'battle' ? 1.1 : 0.5); }
       if (mv.k === 'fin') { const w = mv.rel; const r = mv.t < w ? smooth(0, 0.9, mv.t) : Math.max(0, 1 - (mv.t - w) * 3); p.rear = r; p.jaw = mv.t > 0.35 && mv.t < w + 0.45 ? 1 : 0; const ls = mv.t >= w ? Math.sin(Math.min(1, (mv.t - w) / 0.7) * Math.PI) : 0; p.lunge = ls; f.off = mv.t < w ? -0.25 * r : mv.far * ls; }
       if (mv.k === 'special') { p.rear = k < 0.3 ? k / 0.3 : Math.max(0, 1 - (k - 0.3) * 2); p.jaw = k > 0.2 && k < 0.95 ? 1 : 0; f.off = -p.rear * 0.15; }
       if (k >= 1) { f.move = null; f.off = 0; } }
-    f.hit = Math.max(0, f.hit - dt * 4);
+    f.hit = Math.max(0, f.hit - dt * 4); p.hit = f.hit;
     const dir = V(Math.sin(f.rotY), 0, Math.cos(f.rotY));
     B.root.position.copy(f.home).addScaledVector(dir, f.off - f.hit * 0.25);
     if (f.dead) { f.dead = Math.min(1, f.dead + dt * 1.2); B.root.rotation.set(0, f.rotY, f.side * ease(f.dead) * 1.3); B.root.position.y = -ease(f.dead) * 0.2; }
-    animateBeast(B, T + f.side * 3, dt); tickForm(B, T);
+    const still = isStill(f); if (!still || B.model) animateBeast(B, T + f.side * 3, dt); if (!still) tickForm(B, T);
     if (f.hit > 0.5) { B.inner.position.x = (Math.random() - 0.5) * 0.06; }
     for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt);
     f.busy = Math.max(0, f.busy - dt); f.block = Math.max(0, f.block - dt);
@@ -629,9 +631,9 @@ export function createViewer(host, opts = {}) {
     if (me) poseFighter(me, dt); if (foe && foe.B.root.visible) poseFighter(foe, dt);
     ai(dt);
     if (cine) { const k = (T - cine.t0) / cine.dur; cine.f(k, T - cine.t0); }
-    if (arena) arena.anims.forEach(f => f(T));
+    if (arena && !(me && isSea(me))) arena.anims.forEach(f => f(T));
     fx.tick(dt);
-    if (mode === 'inspect' && !ctl.autoRotate && performance.now() - userMoved > 4000) ctl.autoRotate = true;
+    if (me && isSea(me)) ctl.autoRotate = false; else if (mode === 'inspect' && !ctl.autoRotate && performance.now() - userMoved > 4000) ctl.autoRotate = true;
     ctl.update();
     const sh = shakeA; shakeA = Math.max(0, shakeA - dt * 1.4); const off = V((Math.random() - .5) * sh * 0.3, (Math.random() - .5) * sh * 0.3, 0); cam.position.add(off);
     renderer.render(scene, cam); cam.position.sub(off);

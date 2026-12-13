@@ -5,7 +5,7 @@ import * as G from "./engine.js";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const j = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st, headers: CORS });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const MAPS: Record<number, string> = { 1: "outers", 2: "stars", 3: "impacts", 4: "systems", 5: "holes", 6: "beyonds", 7: "multis", 8: "omnis", 9: "absolutes", 10: "ones", 11: "unis", 12: "dets", 13: "secs" };
+const MAPS: Record<number, string> = { 1: "outers", 2: "stars", 3: "impacts", 4: "systems", 5: "holes", 6: "beyonds", 7: "multis", 8: "omnis", 9: "absolutes", 10: "ones", 11: "unis", 12: "dets", 13: "secs", 14: "chess" };
 const levelOf = (life: number) => Math.floor(2 * Math.log10(life + 1)) + 1;
 // Owner limits are far beyond anything a normal player can reach (players: 10 rebirths, luck 20, speed 10).
 // "inf" means the limit (1 billion); real infinity cannot be stored in a save.
@@ -14,7 +14,7 @@ const UPMAX: Record<string, number> = { auto: 1, speed: LIM, luck: LIM };
 const RBMAX = LIM;
 const clean = (D: any) => { const S: any = { ...D }; delete S._t; delete S._bu; delete S._pb; return S; };
 const num = (v: unknown, max: number) => { if (typeof v === "string" && /^\s*(inf|infinity|∞)\s*$/i.test(v)) return max; const x = Number(v); return Number.isFinite(x) && x >= 0 && x <= max ? x : null; };
-const KEYS = ["found", "words", "rx", "dets", "secs", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
+const KEYS = ["found", "words", "rx", "dets", "secs", "chess", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
 const stats = (D: any, pending: number) => ({ exp: D.exp || 0, life: D.life || 0, rolls: D.rolls || 0, rebirths: D.rebirths || 0, trb: D.trb || 0, level: levelOf(D.life || 0), shards: D.shards || 0, luck: D.up?.luck || 0, speed: D.up?.speed || 0, auto: D.up?.auto || 0, best: D.best ? D.best.odds : 0, pending });
 
 async function write(uid: string, D: any) {

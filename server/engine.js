@@ -39,7 +39,7 @@ const PAT_N={ABABAB:3e6,AABBCC:3e5,AAABBB:3e6,ABCABC:3e5};
 const PAL_N=5000;
 const PLAN_M=250000, STAR_M=100000, IMP_M=1e9, SYS_M=1e13, BH_M=1.5e6, BEY_M=1e18, UNI_M=1e21, MULTI_M=1e24, OMNI_M=1e32, ABS_M=1e40, ONE_M=1e45, DET_M=2e32, SEC_M=1e50;
 const PLAN_P=2e-4, STAR_P=1e-4, RIP_P=0.14, BH_P=0.3, GRAV_P=0.4, SYS_P=0.25, UNI_P=0.6, MULTI_P=0.7, OMNI_P=0.3, ABS_P=0.35, ASC_P=0.6;
-let mutBoost=1, detP=0;
+let mutBoost=1, detP=0; const CHESS_P=0.01;
 /* Determination: only after a rebirth. 0.0001% a roll at Rebirth 1, 0.001% at 2, 0.01% at 5, 0.1% at 10, smooth in between */
 const DET_ANCH=[[1,1e-6],[2,1e-5],[5,1e-4],[10,1e-3]];
 function detChance(rb){
@@ -75,13 +75,15 @@ function mutate(L,R){
   /* Determination outranks everything up to Omniverse: every mutated tile becomes it, or one random tile if none mutated. Absolute and The One are never touched. */
   if(detP>0&&R.bern(detP)){
     if(m.every(x=>x===10)){ for(let i=0;i<6;i++) m[i]=13; return m; }
-    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=12; any=true; }
-    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=12;
+    /* a 1% perfect roll: the joke Chess mutation takes Determination's place */
+    const tag=R.bern(CHESS_P)?14:12;
+    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
+    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
   }
   return m;
 }
 
-const MUTN={1:'Planetary',2:'Star',3:'Impact',4:'Solar System',5:'Black Hole',6:'Beyond Space',7:'Multiverse',8:'Omniverse',9:'Absolute',10:'The One Before All',11:'Universe',12:'Determination',13:'???'}, MUTB={1:'PLANETARY',2:'STAR',3:'IMPACT',4:'SOLAR',5:'HOLE',6:'BEYOND',7:'MULTI',8:'OMNI',9:'ABSOLUTE',10:'THE ONE',11:'UNIVERSE',12:'DETERMINED',13:'???'}, MUTC={1:'pl',2:'st',3:'im',4:'so',5:'bh',6:'by',7:'mv',8:'ov',9:'ab',10:'on',11:'un',12:'de',13:'se'}, MUTK={1:'planet',2:'star',3:'impact',4:'system',5:'hole',6:'beyond',7:'multi',8:'omni',9:'abs',10:'one',11:'uni',12:'det',13:'sec'}, MUTM={1:PLAN_M,2:STAR_M,3:IMP_M,4:SYS_M,5:BH_M,6:BEY_M,7:MULTI_M,8:OMNI_M,9:ABS_M,10:ONE_M,11:UNI_M,12:DET_M,13:SEC_M};
+const MUTN={1:'Planetary',2:'Star',3:'Impact',4:'Solar System',5:'Black Hole',6:'Beyond Space',7:'Multiverse',8:'Omniverse',9:'Absolute',10:'The One Before All',11:'Universe',12:'Determination',13:'???',14:'Chess'}, MUTB={1:'PLANETARY',2:'STAR',3:'IMPACT',4:'SOLAR',5:'HOLE',6:'BEYOND',7:'MULTI',8:'OMNI',9:'ABSOLUTE',10:'THE ONE',11:'UNIVERSE',12:'DETERMINED',13:'???',14:'BRILLIANT'}, MUTC={1:'pl',2:'st',3:'im',4:'so',5:'bh',6:'by',7:'mv',8:'ov',9:'ab',10:'on',11:'un',12:'de',13:'se',14:'ch'}, MUTK={1:'planet',2:'star',3:'impact',4:'system',5:'hole',6:'beyond',7:'multi',8:'omni',9:'abs',10:'one',11:'uni',12:'det',13:'sec',14:'chess'}, MUTM={1:PLAN_M,2:STAR_M,3:IMP_M,4:SYS_M,5:BH_M,6:BEY_M,7:MULTI_M,8:OMNI_M,9:ABS_M,10:ONE_M,11:UNI_M,12:DET_M,13:SEC_M,14:ABS_M};
 /* exact chance that a roll ends with at least one tile of each mutation, at base luck (every random outcome enumerated, checked by simulation) */
 const ODDS={1:0.0009770913,2:0.0003215018,3:0.0002710323,4:0.0000903441,5:0.0002996517,6:0.0000369306,11:0.0000285662,7:0.0000199400,8:0.0000060180,9:0.0000028276,10:0.00000043964};
 const pctOf=p=>{const x=p*100, d=Math.min(8,Math.max(0,2-Math.floor(Math.log10(x)))); let t=x.toFixed(d); if(t.indexOf('.')>=0) t=t.replace(/0+$/,'').replace(/\.$/,''); return t+'%';};

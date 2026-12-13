@@ -2,6 +2,13 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'2.2',date:'2026-12-13',title:'Cutscenes reborn, and a very brilliant joke',tag:'Big update',
+  sum:'Roll cutscenes now play out in full before the reels arrive, the new Chess mutation joins the game, Seaborgium finally stands still, and Atomix moves better.',
+  sec:[
+   {h:'New',li:['Chess, a joke mutation: whenever Determination triggers there is a 1% perfect roll. A queen is sacrificed, so is your time, and the move is brilliant. It pays the same as Absolute per tile. The cutscene cannot be skipped.','Chess tiles appear in the Rolls guide, the payout list and your mutation collection.']},
+   {h:'Cutscenes',li:['Every roll cutscene now plays the whole scene clean first, with only a quiet caption at the bottom. The odds and the reels arrive after it finishes.','New wording across all of them, and a dimmed glass console for the reels so the numbers stay readable.','The ??? cutscene keeps its music and gets a slower, brighter title.']},
+   {h:'Atomix',li:['A labeled Full screen button sits at the top right of every Atomix view and fills the entire page. G and Esc still work.','Better animation: attacks now wind up, strike and recover, creatures breathe and shift their weight, and now and then they look around, yawn, flick their tails or stretch their wings. Hits make them recoil.','Seaborgium now stays completely still when idle: the camera, the arena and the creature all hold.']}
+  ]},
  {id:'2.1',date:'2026-12-12',title:'Full screen and a better roll cutscene look',tag:'Polish',
   sum:'Inspect goes full screen, the roll cutscenes look better, and Seaborgium stands still.',
   sec:[{h:'Changed',li:['Full screen for Atomix: the button in the top right of the 3D view, or press G. Esc exits. Moves, forms and the Finisher all work in full screen.','Every roll cutscene keeps its layout and size with a new look: a glowing cabinet with a turning rim, glossy reels, brighter winning tiles and a shimmering title. This covers all mutation cutscenes and both rebirths.','Removed the floating star dots from the Atomix arena.','Seaborgium\u2019s sea serpent now stays perfectly still when idle. It only moves when it attacks.']}]},

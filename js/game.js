@@ -41,7 +41,7 @@ const PAT_N={ABABAB:3e6,AABBCC:3e5,AAABBB:3e6,ABCABC:3e5};
 const PAL_N=5000;
 const PLAN_M=250000, STAR_M=100000, IMP_M=1e9, SYS_M=1e13, BH_M=1.5e6, BEY_M=1e18, UNI_M=1e21, MULTI_M=1e24, OMNI_M=1e32, ABS_M=1e40, ONE_M=1e45, DET_M=2e32, SEC_M=1e50;
 const PLAN_P=2e-4, STAR_P=1e-4, RIP_P=0.14, BH_P=0.3, GRAV_P=0.4, SYS_P=0.25, UNI_P=0.6, MULTI_P=0.7, OMNI_P=0.3, ABS_P=0.35, ASC_P=0.6;
-let mutBoost=1, detP=0;
+let mutBoost=1, detP=0; const CHESS_P=0.01;
 /* Determination: only after a rebirth. 0.0001% a roll at Rebirth 1, 0.001% at 2, 0.01% at 5, 0.1% at 10, smooth in between */
 const DET_ANCH=[[1,1e-6],[2,1e-5],[5,1e-4],[10,1e-3]];
 function detChance(rb){
@@ -77,13 +77,15 @@ function mutate(L,R){
   /* Determination outranks everything up to Omniverse: every mutated tile becomes it, or one random tile if none mutated. Absolute and The One are never touched. */
   if(detP>0&&R.bern(detP)){
     if(m.every(x=>x===10)){ for(let i=0;i<6;i++) m[i]=13; return m; }
-    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=12; any=true; }
-    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=12;
+    /* a 1% perfect roll: the joke Chess mutation takes Determination's place */
+    const tag=R.bern(CHESS_P)?14:12;
+    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
+    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
   }
   return m;
 }
 
-const MUTN={1:'Planetary',2:'Star',3:'Impact',4:'Solar System',5:'Black Hole',6:'Rift',7:'Multiverse',8:'Omniverse',9:'Absolute',10:'The One Before All',11:'Universe',12:'Determination',13:'???'}, MUTB={1:'PLANETARY',2:'STAR',3:'IMPACT',4:'SOLAR',5:'HOLE',6:'RIFT',7:'MULTI',8:'OMNI',9:'ABSOLUTE',10:'THE ONE',11:'UNIVERSE',12:'DETERMINED',13:'???'}, MUTC={1:'pl',2:'st',3:'im',4:'so',5:'bh',6:'by',7:'mv',8:'ov',9:'ab',10:'on',11:'un',12:'de',13:'se'}, MUTK={1:'planet',2:'star',3:'impact',4:'system',5:'hole',6:'beyond',7:'multi',8:'omni',9:'abs',10:'one',11:'uni',12:'det',13:'sec'}, MUTM={1:PLAN_M,2:STAR_M,3:IMP_M,4:SYS_M,5:BH_M,6:BEY_M,7:MULTI_M,8:OMNI_M,9:ABS_M,10:ONE_M,11:UNI_M,12:DET_M,13:SEC_M};
+const MUTN={1:'Planetary',2:'Star',3:'Impact',4:'Solar System',5:'Black Hole',6:'Rift',7:'Multiverse',8:'Omniverse',9:'Absolute',10:'The One Before All',11:'Universe',12:'Determination',13:'???',14:'Chess'}, MUTB={1:'PLANETARY',2:'STAR',3:'IMPACT',4:'SOLAR',5:'HOLE',6:'RIFT',7:'MULTI',8:'OMNI',9:'ABSOLUTE',10:'THE ONE',11:'UNIVERSE',12:'DETERMINED',13:'???',14:'BRILLIANT'}, MUTC={1:'pl',2:'st',3:'im',4:'so',5:'bh',6:'by',7:'mv',8:'ov',9:'ab',10:'on',11:'un',12:'de',13:'se',14:'ch'}, MUTK={1:'planet',2:'star',3:'impact',4:'system',5:'hole',6:'beyond',7:'multi',8:'omni',9:'abs',10:'one',11:'uni',12:'det',13:'sec',14:'chess'}, MUTM={1:PLAN_M,2:STAR_M,3:IMP_M,4:SYS_M,5:BH_M,6:BEY_M,7:MULTI_M,8:OMNI_M,9:ABS_M,10:ONE_M,11:UNI_M,12:DET_M,13:SEC_M,14:ABS_M};
 /* exact chance that a roll ends with at least one tile of each mutation, at base luck (every random outcome enumerated, checked by simulation) */
 const ODDS={1:0.0009770913,2:0.0003215018,3:0.0002710323,4:0.0000903441,5:0.0002996517,6:0.0000369306,11:0.0000285662,7:0.0000199400,8:0.0000060180,9:0.0000028276,10:0.00000043964};
 const pctOf=p=>{const x=p*100, d=Math.min(8,Math.max(0,2-Math.floor(Math.log10(x)))); let t=x.toFixed(d); if(t.indexOf('.')>=0) t=t.replace(/0+$/,'').replace(/\.$/,''); return t+'%';};
@@ -302,9 +304,9 @@ const DEFS=[
   {k:'luck',name:'Lucky isotopes',max:20,cost:l=>Math.round(150*Math.pow(1.9,l)),desc:l=>l?('Rarer elements favoured, '+(l*0.4).toFixed(1)+'% forced resonance'):'Base element odds'}
 ];
 
-const fresh=()=>({exp:0,life:0,rolls:0,tot:0,up:{auto:0,speed:0,luck:0},autoOn:false,found:{},words:{},rx:{},best:null,top:[],recent:[],last:null,rebirths:0,trb:0,atx:{},dets:{},secs:{},outers:{},stars:{},impacts:{},systems:{},holes:{},beyonds:{},multis:{},unis:{},omnis:{},absolutes:{},ones:{}});
+const fresh=()=>({exp:0,life:0,rolls:0,tot:0,up:{auto:0,speed:0,luck:0},autoOn:false,found:{},words:{},rx:{},best:null,top:[],recent:[],last:null,rebirths:0,trb:0,atx:{},dets:{},secs:{},chess:{},outers:{},stars:{},impacts:{},systems:{},holes:{},beyonds:{},multis:{},unis:{},omnis:{},absolutes:{},ones:{}});
 const S=fresh();
-const mutMap=m=>m===1?S.outers:m===2?S.stars:m===3?S.impacts:m===4?S.systems:m===5?S.holes:m===6?S.beyonds:m===7?S.multis:m===11?S.unis:m===12?S.dets:m===13?S.secs:m===8?S.omnis:m===9?S.absolutes:S.ones;
+const mutMap=m=>m===1?S.outers:m===2?S.stars:m===3?S.impacts:m===4?S.systems:m===5?S.holes:m===6?S.beyonds:m===7?S.multis:m===11?S.unis:m===12?S.dets:m===13?S.secs:m===14?S.chess:m===8?S.omnis:m===9?S.absolutes:S.ones;
 function merge(d){
   if(!d||typeof d!=='object') return;
   for(const k of Object.keys(S)){
@@ -539,8 +541,8 @@ function renderDisc(){
   $('wordList').innerHTML=ws.length?ws.map(w=>'<li>'+w+'<small>×'+S.words[w]+'</small></li>').join(''):'<li style="border:0;background:none;padding:0;color:var(--muted)">None yet. Tiles read left to right, so Ba + Y spells bay.</li>';
   $('rxList').innerHTML=rs.length?rs.map(r=>'<li>'+sub(r.f)+' '+r.name+'<small>×'+S.rx[r.name]+'</small></li>').join(''):'<li style="border:0;background:none;padding:0;color:var(--muted)">None yet. Roll two H and an O to make water.</li>';
   const mk=[];
-  for(const m of [1,2,3,4,5,6,11,7,8,12,9,10,13]){
-    const map=mutMap(m);
+  for(const m of [1,2,3,4,5,6,11,7,8,12,14,9,10,13]){
+    const map=mutMap(m)||{};
     Object.keys(map).map(Number).sort((a,b)=>a-b).forEach(z=>mk.push('<li class="mk'+m+'">'+MUTN[m]+' '+NAME[z-1]+'<small>×'+map[z]+'</small></li>'));
   }
   const G=[
@@ -556,8 +558,9 @@ function renderDisc(){
     [12,'Needs at least one rebirth. Every roll has a small chance, higher with each rebirth. All mutated tiles in the roll become Determination (one random tile if none were mutated), and it outranks Omniverse. Never part of The One Before All.',DET_M],
     [9,'2 Omniverse tiles in one roll. Each pair has a 7 in 20 chance to collide into an Absolute.',ABS_M],
     [10,'Once an Absolute forms, every other tile has a 3 in 5 chance to be pulled into it. All six tiles Absolute makes The One Before All.',ONE_M],
+    [14,'A joke. When Determination triggers, there is a 1% perfect roll. A queen is sacrificed, so is your time, and the move is brilliant. Pays like Absolute.',ABS_M],
     [13,'Determination and The One Before All in the same roll. It came from you, and so did the other. Together it clicks.',SEC_M]];
-  $('mutGuide').innerHTML=G.map(r=>{const sec=r[0]===13, found=sec&&Object.keys(S.secs).length>0; if(sec&&!found) return '<li><b>???</b> A secret. Nobody told you how. Find it.</li>'; const p=r[0]===12?detChance(effRb()):sec?ODDS[10]*detChance(Math.max(1,effRb())):ODDS[r[0]]; return '<li'+(Object.keys(mutMap(r[0])).length?' class="got"':'')+'><b>'+MUTN[r[0]]+'</b> '+r[1]+'<span class="mgp">'+(sec?('<strong>about 1 in '+fmt(Math.round(1/p))+' rolls at your rebirth level</strong> · pays'):r[0]===12?('<strong>'+(p?pctOf(p)+' per roll now':'Locked until Rebirth 1')+'</strong> (Rebirth 1: 0.0001%, 2: 0.001%, 5: 0.01%, 10: 0.1%) · pays'):('<strong>'+pctOf(p)+' per roll</strong>, about 1 in '+fmt(Math.round(1/p))+' rolls · pays'))+' ×'+fmt(r[2])+' per tile</span></li>';}).join('')
+  $('mutGuide').innerHTML=G.map(r=>{const sec=r[0]===13, found=sec&&Object.keys(S.secs).length>0; if(sec&&!found) return '<li><b>???</b> A secret. Nobody told you how. Find it.</li>'; const p=r[0]===12?detChance(effRb()):r[0]===14?detChance(effRb())*CHESS_P:sec?ODDS[10]*detChance(Math.max(1,effRb())):ODDS[r[0]]; return '<li'+(Object.keys(mutMap(r[0])).length?' class="got"':'')+'><b>'+MUTN[r[0]]+'</b> '+r[1]+'<span class="mgp">'+(r[0]===14?('<strong>'+(p?pctOf(p)+' per roll now':'Locked until Rebirth 1')+'</strong> (a 1% perfect roll whenever Determination triggers) · pays'):sec?('<strong>about 1 in '+fmt(Math.round(1/p))+' rolls at your rebirth level</strong> · pays'):r[0]===12?('<strong>'+(p?pctOf(p)+' per roll now':'Locked until Rebirth 1')+'</strong> (Rebirth 1: 0.0001%, 2: 0.001%, 5: 0.01%, 10: 0.1%) · pays'):('<strong>'+pctOf(p)+' per roll</strong>, about 1 in '+fmt(Math.round(1/p))+' rolls · pays'))+' ×'+fmt(r[2])+' per tile</span></li>';}).join('')
     +'<li class="note">Chances are per roll at base luck. Luck, rebirths and spin milestones all raise them.</li>';
   $('outList').innerHTML=mk.length?mk.join(''):'<li style="border:0;background:none;padding:0;color:var(--muted)">None yet. Any tile can turn Planetary (1 in 5,000) or Star (1 in 10,000), and one mutation can ripple onto the other tiles. A Planetary and a Star in one roll collide into an Impact, and one collision in four forms a Solar System. 3 in 10 Stars collapse into a Black Hole, and all three together become Rift.</li>';
 }
@@ -576,7 +579,7 @@ function doRoll(auto){
   const notes=[], outs=[];
   for(const s of r.sq) if(s.m){
     outs.push({z:s.z,m:s.m});
-    const mp=mutMap(s.m); mp[s.z]=(mp[s.z]||0)+1;
+    S.chess=S.chess||{}; const mp=mutMap(s.m); mp[s.z]=(mp[s.z]||0)+1;
     const nm=MUTN[s.m].toUpperCase()+' '+NAME[s.z-1];
     if(notes.indexOf(nm)<0) notes.push(nm);
   }
@@ -613,7 +616,7 @@ function present(p,notes,outs,rec,auto){
   p.sq.forEach(s=>paintCell(s[0]));
   renderWallet(); renderLists(); renderDisc(); updateUps(); save();
   markDirty();
-  if(outs.length) playCutscene(p,outs,outs.some(o=>o.m===13)?'secret':outs.some(o=>o.m===10)?'one':outs.some(o=>o.m===9)?'absolute':outs.some(o=>o.m===12)?'determination':outs.some(o=>o.m===8)?'omniverse':outs.some(o=>o.m===7)?'multiverse':outs.some(o=>o.m===11)?'universe':outs.some(o=>o.m===6)?'beyond':outs.some(o=>o.m===4)?'system':outs.some(o=>o.m===3)?'impact':outs.some(o=>o.m===5)?'blackhole':outs.some(o=>o.m===2)?'star':'planetary',false);
+  if(outs.length) playCutscene(p,outs,outs.some(o=>o.m===13)?'secret':outs.some(o=>o.m===14)?'chess':outs.some(o=>o.m===10)?'one':outs.some(o=>o.m===9)?'absolute':outs.some(o=>o.m===12)?'determination':outs.some(o=>o.m===8)?'omniverse':outs.some(o=>o.m===7)?'multiverse':outs.some(o=>o.m===11)?'universe':outs.some(o=>o.m===6)?'beyond':outs.some(o=>o.m===4)?'system':outs.some(o=>o.m===3)?'impact':outs.some(o=>o.m===5)?'blackhole':outs.some(o=>o.m===2)?'star':'planetary',false);
   if(rec){ if(outs.length) pendingBoost=true; else startBoost(); }
 }
 
@@ -656,6 +659,7 @@ function buildSheet(){
   rows.push(['Multiverse tile (2 Universe tiles merge, 7 in 10 chance per pair), each','×'+fmt(MULTI_M)]);
   rows.push(['Omniverse tile (2 Multiverse tiles fuse, 3 in 10 chance per pair), each','×'+fmt(OMNI_M)]);
   rows.push(['Determination tile (after a rebirth: 0.0001% a roll at Rebirth 1 up to 0.1% at Rebirth 10; outranks Omniverse), each','×'+fmt(DET_M)]);
+  rows.push(['Chess tile (a 1% perfect roll whenever Determination triggers), each','×'+fmt(ABS_M)]);
   if(Object.keys(S.secs).length) rows.push(['??? tile (Determination and The One Before All in one roll), each','×'+fmt(SEC_M)]);
   rows.push(['Absolute tile (2 Omniverse tiles collide, 7 in 20 chance per pair), each','×'+fmt(ABS_M)]);
   rows.push(['The One Before All tile (all six tiles end up Absolute), each','×'+fmt(ONE_M)]);
@@ -1202,6 +1206,7 @@ function playThemeInner(kind){
     determination:{r:8,tb:9,tbs:[4.2,9],len:22,reps:5,root:146.83,mode:'phr',bpm:92,lead:'choir',prog:[0,6,5,4],m:[[0,.5],[1,.5],[0,.5],[4,1],[3,.5],[4,.5],[7,1.5],[8,.5],[7,.5],[4,1],[0,2.5]]},
     truerebirth:{r:8,tb:6.2,root:130.81,mode:'lyd',bpm:76,lead:'choir',prog:[0,4,5,3],m:[[0,1],[2,1],[4,1],[6,1],[7,1.5],[9,.5],[11,1],[14,3]]},
     rebirth:{r:7,tb:4.4,root:98,mode:'dor',bpm:72,lead:'strings',prog:[0,3,4,0],m:[[0,1.5],[4,1],[7,1.5],[9,.5],[7,1],[4,1],[7,2.5]]},
+    chess:{r:2,tb:5.6,root:261.63,mode:'maj',bpm:84,lead:'pluck',prog:[0,3,4,0],m:[[0,1],[2,.5],[4,.5],[2,1],[0,1],[4,.5],[5,.5],[4,2]]},
     absolute:{r:8,tb:4.4,root:73.42,mode:'min',bpm:66,lead:'choir',prog:[0,5,2,6],m:[[0,2],[4,1],[7,1],[9,2],[8,1],[7,1],[4,2],[7,4]]}
   };
   const th=TH[kind]; if(th){
@@ -1300,22 +1305,23 @@ function tickBoost(){
 
 /* mutation cutscenes. Planetary: a warp to a planet. Star: a star goes supernova. Impact: a planet and a star collide. None can be skipped. */
 let cutT=[], cutTick=null, cutOpen=false, cutDone=false, cutRaf=0, cutCtx=null, cutStart=0, starCx=null, stars=[], starLast=0, fx=null, cutCd=null;
-const REEL_H=72, REEL_SPIN=22, T_BOOM=1950, T_HIT=2050, T_SYS=4500, T_BH=2300, T_BEY=3300, T_UNI=3800, T_MULTI=4200, T_OMNI=4600, T_ABS=4400, T_ONE=7600, T_DET=9000, T_REB=4400, T_TRB=6200, T_SEC=30500, OFF_SEC=29500;
+const REEL_H=72, REEL_SPIN=22, T_BOOM=1950, T_HIT=2050, T_SYS=4500, T_BH=2300, T_BEY=3300, T_UNI=3800, T_MULTI=4200, T_OMNI=4600, T_ABS=4400, T_ONE=7600, T_DET=9000, T_REB=4400, T_TRB=6200, T_SEC=30500, OFF_SEC=29500, T_CHESS=6200, DWELL=1700;
 const CUT_KIND={
-  planetary:{kick:'Planetary roll',first:'Travelling to a Planetary world',arrive:1700},
-  star:{kick:'Star roll',first:'A star is collapsing',arrive:3300},
-  impact:{kick:'Impact roll',first:'A planet and a star are on a collision course',arrive:3800},
-  system:{kick:'Solar System roll',first:'A planet and a star are on a collision course',arrive:5600},
-  blackhole:{kick:'Black Hole roll',first:'A dying star begins to collapse',arrive:4500},
-  beyond:{kick:'Rift roll',first:'A planet, a star and a black hole are aligned',arrive:6700},
-  universe:{kick:'Universe roll',first:'Zooming out from a single world',arrive:6300},
-  multiverse:{kick:'Multiverse roll',first:'One universe splits into many',arrive:6000},
-  omniverse:{kick:'Omniverse roll',first:'Every universe branches',arrive:6700},
+  planetary:{kick:'Planetary roll',first:'Course set for a distant world',arrive:1700},
+  star:{kick:'Star roll',first:'A star is running out of time',arrive:3300},
+  impact:{kick:'Impact roll',first:'Two bodies, one path',arrive:3800},
+  system:{kick:'Solar System roll',first:'Gravity gathers what is left',arrive:5600},
+  blackhole:{kick:'Black Hole roll',first:'Where the light stops',arrive:4500},
+  beyond:{kick:'Rift roll',first:'Three signals, perfectly aligned',arrive:6700},
+  universe:{kick:'Universe roll',first:'The view keeps widening',arrive:6300},
+  multiverse:{kick:'Multiverse roll',first:'One reality becomes many',arrive:6000},
+  omniverse:{kick:'Omniverse roll',first:'Every branch, all at once',arrive:6700},
   determination:{kick:'Determination roll',first:'It was not created by The One Before All',arrive:11800},
   secret:{kick:'???',first:'Before the stars',arrive:62800},
   rebirth:{kick:'Rebirth',first:'Everything you built falls away',arrive:8000},
   truerebirth:{kick:'True Rebirth',first:'Ten lives',arrive:10000},
-  absolute:{kick:'Absolute roll',first:'Two omniverses are on a collision course',arrive:6500},
+  absolute:{kick:'Absolute roll',first:'Two infinities, closing in',arrive:6500},
+  chess:{kick:'Perfect roll',first:'Black to move',arrive:7900},
   one:{kick:'The One Before All roll',first:'Before every mutation, there was one',arrive:10800}
 };
 function clearCutTimers(){ cutT.forEach(clearTimeout); cutT=[]; clearInterval(cutTick); cutTick=null; clearInterval(cutCd); cutCd=null; }
@@ -1353,8 +1359,8 @@ function tex(key,size,seed,fn){
   x.putImageData(id,0,0); return TEXC[key]=c;
 }
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-const NEB={planetary:'60,110,220',star:'255,90,40',impact:'230,80,160',system:'60,200,200',blackhole:'140,80,255',beyond:'200,90,255',multiverse:'70,220,170',omniverse:'255,190,80',absolute:'255,255,255',one:'255,200,120',determination:'210,16,28',rebirth:'200,30,30',truerebirth:'230,170,60',secret:'255,150,70'};
-const DEEP={planetary:'4,9,26',star:'18,5,3',impact:'16,5,14',system:'3,14,20',blackhole:'8,4,18',beyond:'10,4,24',multiverse:'3,16,16',omniverse:'18,12,4',absolute:'0,0,0',one:'6,4,2',determination:'16,0,2',rebirth:'12,2,2',truerebirth:'14,9,2',secret:'14,2,2'};
+const NEB={planetary:'60,110,220',star:'255,90,40',impact:'230,80,160',system:'60,200,200',blackhole:'140,80,255',beyond:'200,90,255',multiverse:'70,220,170',omniverse:'255,190,80',absolute:'255,255,255',one:'255,200,120',determination:'210,16,28',rebirth:'200,30,30',truerebirth:'230,170,60',secret:'255,150,70',chess:'38,194,163'};
+const DEEP={planetary:'4,9,26',star:'18,5,3',impact:'16,5,14',system:'3,14,20',blackhole:'8,4,18',beyond:'10,4,24',multiverse:'3,16,16',omniverse:'18,12,4',absolute:'0,0,0',one:'6,4,2',determination:'16,0,2',rebirth:'12,2,2',truerebirth:'14,9,2',secret:'14,2,2',chess:'8,16,12'};
 function buildTex(kind){
   tex('earth',192,11,(n,u,v)=>{ const pole=Math.abs(v-0.5)*2; if(n<0.5) return mix([6,24,70],[28,96,170],n*2).concat(255); const l=(n-0.5)*2; const c=l<0.35?mix([60,110,50],[40,80,40],l/0.35):mix([120,100,70],[225,215,200],(l-0.35)/0.65); return pole>0.88?[240,246,255,255]:c.concat(255); });
   tex('cloud',192,23,(n)=>[255,255,255,Math.max(0,Math.min(255,(n-0.52)*900))]);
@@ -1537,7 +1543,7 @@ function post(g,ct){
     if(fx.rng()<0.07){ g.fillStyle='rgba(255,255,255,0.18)'; g.beginPath(); g.arc(fx.rng()*w,fx.rng()*h,1+fx.rng()*2,0,TAU); g.fill(); }
   }
   if(fx.flash>0.01){ g.fillStyle='rgba('+fx.flashCol+','+Math.min(1,fx.flash)+')'; g.fillRect(0,0,w,h); }
-  const bar=h*0.075*ease(prog(ct,0,900)); g.fillStyle='#000'; g.fillRect(0,0,w,bar); g.fillRect(0,h-bar,w,bar);
+  /* no letterbox: the whole scene stays visible */
   const fi=1-prog(ct,0,600); if(fi>0){ g.fillStyle='rgba(0,0,0,'+fi+')'; g.fillRect(0,0,w,h); }
 }
 /* ---- fractal trees: the branching omniverse ---- */
@@ -2294,6 +2300,51 @@ const SCENE={
       g.globalCompositeOperation='lighter'; for(let i=0;i<110;i++){ const ph=((ct*0.0001*(0.5+hh(i,1))+hh(i,2))%1), x=w*(0.05+0.9*hh(i,3))+Math.sin(ct*0.001+i)*w*0.02, y=h*(1.05-ph*1.15); g.fillStyle='rgba(255,'+Math.round(200+hh(i,6)*55)+',140,'+(0.8*Math.sin(ph*3.1416))+')'; g.beginPath(); g.arc(x,y,0.8+hh(i,5)*1.8,0,TAU); g.fill(); } g.globalCompositeOperation='source-over';
     }
   },
+  chess(g,ct){
+    const {cx,R,w,h}=fx, cy=h*0.43, TB=T_CHESS;
+    g.fillStyle='#0a100d'; g.fillRect(-60,-60,w+120,h+120);
+    const bgr=g.createRadialGradient(cx,cy,R*0.1,cx,cy,Math.max(w,h)*0.7); bgr.addColorStop(0,'rgba(38,194,163,0.16)'); bgr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=bgr; g.fillRect(0,0,w,h);
+    const bs=Math.min(R*0.64,w*0.8), q=bs/8, x0=cx-bs/2, y0=cy-bs/2, ap=ease(prog(ct,0,900));
+    const sx=c=>x0+(c+0.5)*q, sy=r=>y0+(r+0.5)*q;
+    g.save(); g.globalAlpha=ap; g.translate(0,(1-ap)*28);
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++){ g.fillStyle=(r+c)%2?'#769656':'#eeeed2'; g.fillRect(x0+c*q,y0+r*q,q+0.5,q+0.5); }
+    g.strokeStyle='rgba(255,255,255,0.25)'; g.lineWidth=2; g.strokeRect(x0,y0,bs,bs);
+    g.textAlign='center'; g.textBaseline='middle'; g.font=Math.floor(q*0.82)+'px "Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif';
+    const piece=(ch,x,y,white,a,sc)=>{ g.save(); g.globalAlpha=ap*(a==null?1:a); g.translate(x,y); g.scale(sc||1,sc||1); g.lineWidth=q*0.05; g.strokeStyle=white?'#2b2b2b':'#e8e8e8'; g.fillStyle=white?'#fafafa':'#1e1e1e'; g.strokeText(ch,0,0); g.fillText(ch,0,0); g.restore(); };
+    const black=[['♜',0,0],['♞',0,1],['♝',0,2],['♚',0,4],['♝',0,5],['♞',0,6],['♜',0,7],['♟',1,0],['♟',1,1],['♟',1,5],['♟',1,6],['♟',1,7]];
+    const white=[['♜',7,0],['♞',7,1],['♝',7,2],['♚',7,4],['♝',7,5],['♞',7,6],['♜',7,7],['♟',6,0],['♟',6,1],['♟',6,2],['♟',6,4],['♟',6,5],['♟',6,6],['♟',6,7]];
+    black.forEach(b=>piece(b[0],sx(b[2]),sy(b[1]),false));
+    white.forEach(b=>piece(b[0],sx(b[2]),sy(b[1]),true));
+    /* the black pawn that will take the queen */
+    const cap=prog(ct,4300,4950), dest={x:sx(4),y:sy(3)};
+    const px=lerp(sx(3),dest.x,ease(cap)), py=lerp(sy(1),dest.y,ease(cap));
+    if(cap<1||true) piece('♟',sx(2),sy(1),false);
+    /* the queen: slides in, is offered, is taken */
+    const mv=ease(prog(ct,2300,3900)), qx=lerp(sx(3),dest.x,mv), qy=lerp(sy(7),dest.y,mv), qa=cap>0?1-ease(prog(ct,4850,5400)):1, qs=1+0.08*Math.sin(prog(ct,2300,3900)*Math.PI);
+    if(mv<1||qa>0){ g.save(); g.globalAlpha=ap; g.fillStyle='rgba(255,230,90,0.45)'; if(mv>0){ g.fillRect(x0+3*q,y0+7*q,q,q); g.fillRect(x0+4*q,y0+3*q,q,q); } g.restore(); piece('♛',qx,qy,true,qa,qs); }
+    piece('♟',px,py,false);
+    g.restore();
+    g.save(); g.globalAlpha=ap;
+    /* eval bar */
+    const ev=ct<3900?0.55:ct<5400?lerp(0.55,0.07,ease(prog(ct,4300,5400))):0.07;
+    const ex=x0-q*0.42, ew=q*0.22; g.fillStyle='#222'; g.fillRect(ex,y0,ew,bs); g.fillStyle='#f4f4f4'; g.fillRect(ex,y0+bs*(1-ev),ew,bs*ev);
+    /* clocks */
+    const left=Math.max(0,11-Math.max(0,ct-2300)/450), cw=q*2.6, ch2=q*0.7, cxx=x0+bs-cw;
+    const clock=(txt,y,hot,dim)=>{ g.fillStyle=hot?'#c33':'#262421'; g.fillRect(cxx,y,cw,ch2); g.fillStyle=dim?'rgba(255,255,255,.55)':'#fff'; g.font='700 '+Math.floor(ch2*0.6)+'px "DejaVu Sans Mono",monospace'; g.fillText(txt,cxx+cw/2,y+ch2/2+1); };
+    const sec=Math.floor(left); clock('9:48',y0-ch2-8,false,true); clock('0:'+(sec<10?'0':'')+sec,y0+bs+8,sec<=4,false);
+    g.restore();
+    /* the dim, then the badge */
+    if(ct>=TB-500){ g.fillStyle='rgba(0,0,0,'+0.55*ease(prog(ct,TB-500,TB+300))+')'; g.fillRect(-60,-60,w+120,h+120); }
+    if(ct>=TB){
+      const t=ct-TB, p=ease(prog(t,0,520)), over=p>=1?1+0.05*Math.sin((t-520)/260):1+0.28*Math.sin(p*Math.PI)*0.5+p*0-0.0, r=R*0.14*p*over;
+      setFlash(ct,TB,500);
+      g.strokeStyle='rgba(38,194,163,'+(0.7-0.7*prog(t%1400,0,1400))+')'; g.lineWidth=4; g.beginPath(); g.arc(cx,cy,R*0.14+prog(t%1400,0,1400)*R*0.35,0,TAU); g.stroke();
+      glow(g,cx,cy,R*0.55*p,'38,194,163',0.5);
+      g.fillStyle='#26c2a3'; g.beginPath(); g.arc(cx,cy,r,0,TAU); g.fill(); g.lineWidth=r*0.07; g.strokeStyle='rgba(255,255,255,0.9)'; g.stroke();
+      g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.font='900 '+Math.floor(r*1.15)+'px "DejaVu Sans",Arial,sans-serif'; g.fillText('!!',cx,cy+r*0.06);
+      for(let i=0;i<14;i++){ const a=i/14*TAU+0.3, d=R*0.2+eo(prog(t,0,1100))*R*(0.25+0.22*((i*7)%5)/5); const al=1-prog(t,300,1500); if(al>0){ g.fillStyle='rgba(180,255,240,'+al+')'; g.beginPath(); g.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,2.5+(i%3),0,TAU); g.fill(); } }
+    }
+  },
   absolute(g,ct){
     const {cx,cy,R,w}=fx, tb=T_ABS, S=R*0.13;
     if(ct<tb){
@@ -2407,7 +2458,7 @@ function playCutscene(p,outs,kind,preview,extra){
   busy=true; cutOpen=true; cutDone=false; cutCtx={p:p,outs:outs,kind:kind,preview:!!preview,rb:extra&&extra.rb,after:extra&&extra.after,trb:!!(extra&&extra.trb)}; $('cutSkip').hidden=false;
   clearTimeout(timer); clearCutTimers(); cancelAnimationFrame(cutRaf); if(AC) unlock();
   const cut=$('cut'), ti=tierIdx(p.odds,RT), K=CUT_KIND[kind];
-  cut.classList.remove('arrived','k-planetary','k-star','k-impact','k-system','k-blackhole','k-beyond','k-universe','k-multiverse','k-omniverse','k-absolute','k-one','k-determination','k-rebirth','k-truerebirth','k-secret'); cut.classList.add('k-'+kind);
+  cut.classList.remove('arrived','k-planetary','k-star','k-impact','k-system','k-blackhole','k-beyond','k-universe','k-multiverse','k-omniverse','k-absolute','k-one','k-determination','k-rebirth','k-truerebirth','k-secret','k-chess'); cut.classList.add('k-'+kind);
   $('cutCard').classList.remove('win');
   $('cutTop').className='cut-top t'+ti;
   $('cutKicker').textContent=K.kick+(preview?' (preview)':'');
@@ -2470,10 +2521,10 @@ function playCutscene(p,outs,kind,preview,extra){
     cutT.push(setTimeout(()=>{ startAmb(36.71,55); sndCrash(); },T_SEC+OFF_SEC));
   }
   const endY=-(REEL_SPIN-1)*REEL_H;
-  const t0=reduce?0:K.arrive, spinAt=t0+200;
-  cutT.push(setTimeout(()=>{ cut.classList.add('arrived'); $('cutTitle').textContent='Six reels, one roll'; },t0));
+  const t0=reduce?0:K.arrive+(kind==='secret'?0:DWELL), spinAt=t0+200;
+  cutT.push(setTimeout(()=>{ cut.classList.add('arrived'); $('cutTitle').textContent=kind==='chess'?'Six tiles. One brilliant move.':'The reels decide'; },t0));
   if(!reduce&&kind==='star'){
-    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Supernova'; },T_BOOM));
+    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='The star lets go'; },T_BOOM));
     cutT.push(setTimeout(()=>startAmb(65.41,98),T_BOOM+350));
   }
   if(!reduce&&(kind==='impact'||kind==='system')){
@@ -2485,29 +2536,34 @@ function playCutscene(p,outs,kind,preview,extra){
     cutT.push(setTimeout(()=>startAmb(41.2,61.74),T_BH+400));
   }
   if(!reduce&&kind==='beyond'){
-    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Everything is falling in'; },1400));
+    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Space is coming apart'; },1400));
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='RIFT'; },T_BEY));
     cutT.push(setTimeout(()=>startAmb(36.71,55),T_BEY+400));
   }
   if(!reduce&&kind==='universe'){
-    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Past the stars'; },1800));
+    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Past the last star'; },1800));
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='UNIVERSE'; },T_UNI));
     cutT.push(setTimeout(()=>startAmb(65.41,98),T_UNI+400));
   }
   if(!reduce&&kind==='multiverse'){
-    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Parallel worlds'; },2000));
+    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Worlds beside worlds'; },2000));
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='MULTIVERSE'; },T_MULTI));
     cutT.push(setTimeout(()=>startAmb(73.42,110),T_MULTI+400));
   }
   if(!reduce&&kind==='omniverse'){
-    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Branches of branches'; },2400));
+    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Branches of branches of branches'; },2400));
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='OMNIVERSE'; },T_OMNI));
     cutT.push(setTimeout(()=>startAmb(55,82.41),T_OMNI+400));
   }
   if(!reduce&&kind==='absolute'){
-    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='They will not stop'; },2600));
+    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Neither will yield'; },2600));
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='ABSOLUTE'; },T_ABS));
     cutT.push(setTimeout(()=>startAmb(65.41,98),T_ABS+500));
+  }
+  if(kind==='chess'){ $('cutSkip').hidden=true; }
+  if(!reduce&&kind==='chess'){
+    [[300,'Your move.'],[2200,'A queen, offered for nothing.'],[4500,'Your time goes with it.'],[T_CHESS,'BRILLIANT  !!']].forEach(x=>cutT.push(setTimeout(()=>{ $('cutTitle').textContent=x[1]; },x[0])));
+    cutT.push(setTimeout(()=>{ echoPing(1318.51,0,0.9,0.07); echoPing(1760,0.14,0.9,0.06); echoPing(2349.32,0.28,1.2,0.05); startAmb(65.41,98); },T_CHESS));
   }
   if(!reduce&&kind==='one'){
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='Each one gave itself up'; },3000));
@@ -2516,7 +2572,7 @@ function playCutscene(p,outs,kind,preview,extra){
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='THE ONE BEFORE ALL'; sndCrash(); setTimeout(sndCrash,220); },T_ONE));
   }
   if(!reduce&&kind==='system'){
-    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='The debris is pulling together'; },3000));
+    cutT.push(setTimeout(()=>{ $('cutTitle').textContent='The wreckage pulls together'; },3000));
     cutT.push(setTimeout(()=>{ $('cutTitle').textContent='SOLAR SYSTEM'; },T_SYS));
     cutT.push(setTimeout(()=>startAmb(65.41,98),T_SYS+400));
   }
@@ -2580,7 +2636,7 @@ function closeCut(){
   if(pendingBoost){ pendingBoost=false; startBoost(); }
 }
 /* owner tools: the server checks the owners list, the page only asks */
-const MKIND={1:'planetary',2:'star',3:'impact',4:'system',5:'blackhole',6:'beyond',7:'multiverse',8:'omniverse',9:'absolute',10:'one',11:'universe',12:'determination',13:'secret'};
+const MKIND={1:'planetary',2:'star',3:'impact',4:'system',5:'blackhole',6:'beyond',7:'multiverse',8:'omniverse',9:'absolute',10:'one',11:'universe',12:'determination',13:'secret',14:'chess'};
 const renameRift=o=>JSON.parse(JSON.stringify(o).replace(/Beyond Space/g,'Rift').replace(/BEYOND SPACE/g,'RIFT'));
 function initOwner(){
   const A=window.PRAuth; if(!A||!A.owner) return;
@@ -2667,7 +2723,7 @@ function previewCut(kind){
   if(kind==='truerebirth'){ playRebirthCut(10,true,null,true); return; }
   const sq=[];
   for(let i=0;i<6;i++) sq.push({z:pickZ(0),n:1+Math.floor(Math.random()*N),m:0});
-  const pl=kind==='planetary'?[1]:kind==='star'?[2]:kind==='system'?[4,4]:kind==='blackhole'?[5]:kind==='beyond'?[6,6,6]:kind==='universe'?[11,6,6]:kind==='multiverse'?[7,7,6]:kind==='omniverse'?[8,8,6]:kind==='secret'?[13,13,13,13,13,13]:kind==='determination'?[12,12,12]:kind==='absolute'?[9,9,6]:kind==='one'?[10,10,10,10,10,10]:[3,3];
+  const pl=kind==='planetary'?[1]:kind==='star'?[2]:kind==='system'?[4,4]:kind==='blackhole'?[5]:kind==='beyond'?[6,6,6]:kind==='universe'?[11,6,6]:kind==='multiverse'?[7,7,6]:kind==='omniverse'?[8,8,6]:kind==='secret'?[13,13,13,13,13,13]:kind==='chess'?[14,14,14]:kind==='determination'?[12,12,12]:kind==='absolute'?[9,9,6]:kind==='one'?[10,10,10,10,10,10]:[3,3];
   [1,4,2,0,3,5].slice(0,pl.length).forEach((idx,i)=>{ sq[idx].m=pl[i]; });
   const ev=evaluate(sq);
   const p={odds:ev.odds,gain:Math.max(1,Math.round(Math.pow(ev.odds,0.7)*expMult())),sq:sq.map(s=>s.m?[s.z,s.n,s.m]:[s.z,s.n]),bonus:ev.bonus,hw:ev.hw,hx:ev.hx};
@@ -2709,11 +2765,11 @@ function doRebirth(){
     PRAuth.call('rebirth').then(res=>{ applyRemote(res); rolling=false; afterRebirth(); },e=>{ rolling=false; netNote(e.message); schedule(); });
     return;
   }
-  const keep={atx:S.atx,rolls:S.rolls,found:S.found,words:S.words,rx:S.rx,top:S.top,recent:S.recent,secs:S.secs,dets:S.dets,tot:S.tot,life:S.life,best:S.best,outers:S.outers,stars:S.stars,impacts:S.impacts,systems:S.systems,holes:S.holes,beyonds:S.beyonds,multis:S.multis,unis:S.unis,omnis:S.omnis,absolutes:S.absolutes,ones:S.ones,trb:S.trb||0};
+  const keep={atx:S.atx,rolls:S.rolls,found:S.found,words:S.words,rx:S.rx,top:S.top,recent:S.recent,secs:S.secs,dets:S.dets,chess:S.chess||{},tot:S.tot,life:S.life,best:S.best,outers:S.outers,stars:S.stars,impacts:S.impacts,systems:S.systems,holes:S.holes,beyonds:S.beyonds,multis:S.multis,unis:S.unis,omnis:S.omnis,absolutes:S.absolutes,ones:S.ones,trb:S.trb||0};
   clearTimeout(timer);
   Object.assign(S,fresh());
   S.atx=keep.atx||{}; S.rolls=keep.rolls; S.found=keep.found; S.words=keep.words; S.rx=keep.rx; S.top=keep.top; S.recent=keep.recent;
-  S.tot=keep.tot; S.life=keep.life; S.best=keep.best; S.outers=keep.outers; S.stars=keep.stars; S.impacts=keep.impacts; S.systems=keep.systems; S.holes=keep.holes; S.beyonds=keep.beyonds; S.multis=keep.multis; S.unis=keep.unis; S.omnis=keep.omnis; S.absolutes=keep.absolutes; S.ones=keep.ones; S.dets=keep.dets; S.secs=keep.secs; S.rebirths=r+1; S.trb=keep.trb;
+  S.tot=keep.tot; S.life=keep.life; S.best=keep.best; S.outers=keep.outers; S.stars=keep.stars; S.impacts=keep.impacts; S.systems=keep.systems; S.holes=keep.holes; S.beyonds=keep.beyonds; S.multis=keep.multis; S.unis=keep.unis; S.omnis=keep.omnis; S.absolutes=keep.absolutes; S.ones=keep.ones; S.dets=keep.dets; S.chess=keep.chess||{}; S.secs=keep.secs; S.rebirths=r+1; S.trb=keep.trb;
   if(S.rebirths>=3||trbN()>0){ S.up.auto=1; S.autoOn=true; }
   paintAll(); renderWallet(); renderLists(); renderDisc(); updateUps(); syncAuto();
   save(); markDirty();
@@ -2731,7 +2787,7 @@ function doTrueRebirth(){
     return;
   }
   clearTimeout(timer);
-  const keep={}; for(const k of ['rolls','found','words','rx','top','recent','secs','dets','tot','life','best','outers','stars','impacts','systems','holes','beyonds','multis','unis','omnis','absolutes','ones']) keep[k]=S[k];
+  const keep={}; for(const k of ['rolls','found','words','rx','top','recent','secs','dets','chess','tot','life','best','outers','stars','impacts','systems','holes','beyonds','multis','unis','omnis','absolutes','ones']) keep[k]=S[k];
   const t=trbN();
   Object.assign(S,fresh(),keep); S.rebirths=0; S.trb=t+1;
   done();
