@@ -104,6 +104,11 @@ Deno.serve(async (req) => {
 
     if (act === "lookup") return j({ target: tlabel, me: !other, stats: stats(D, await pendingCount(tuid)) });
 
+    if (act === "giveatx" && body.all) {
+      D.atx = (D.atx && typeof D.atx === "object") ? D.atx : {};
+      for (let z = 1; z <= 118; z++) D.atx[z] = [0, ...Object.keys(MAPS).map(Number)];
+      return done();
+    }
     if (act === "giveatx") {
       const z = Math.floor(Number(body.z)), m = Math.floor(Number(body.m) || 0);
       if (!(z >= 1 && z <= 118) || (m !== 0 && !MAPS[m])) return j({ error: "Bad Atomix or form." }, 400);

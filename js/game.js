@@ -322,6 +322,7 @@ function applyRemote(res){
   if(res.bl>0) boostUntil=Date.now()+res.bl;
   if(res.Q){ Q=res.Q; try{ renderShards(); renderQuests(); }catch(e){} }
   else if(res.stats&&typeof res.stats.shards==='number'&&Q){ Q.shards=res.stats.shards; try{ renderShards(); }catch(e){} }
+  if(res.shGain) setTimeout(()=>toastQ('Rare roll  +'+fmt(res.shGain)+' shards'),600);
   if(res.newAch&&res.newAch.length) res.newAch.forEach((a,i)=>setTimeout(()=>toastQ('Achievement: '+a.name+'  +'+a.shards+' shards'),i*2600));
 }
 /* quests, achievements, shards: all numbers come from the server */
@@ -2301,42 +2302,64 @@ const SCENE={
     }
   },
   chess(g,ct){
-    const {cx,R,w,h}=fx, cy=h*0.43, TB=T_CHESS;
+    /* Morphy vs the Duke of Brunswick and Count Isouard, Paris 1858 (the Opera Game): 16.Qb8+!! Nxb8 17.Rd8# */
+    const {cx,R,w,h}=fx, cy=h*0.40, TB=T_CHESS;
     g.fillStyle='#0a100d'; g.fillRect(-60,-60,w+120,h+120);
     const bgr=g.createRadialGradient(cx,cy,R*0.1,cx,cy,Math.max(w,h)*0.7); bgr.addColorStop(0,'rgba(38,194,163,0.16)'); bgr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=bgr; g.fillRect(0,0,w,h);
-    const bs=Math.min(R*0.64,w*0.8), q=bs/8, x0=cx-bs/2, y0=cy-bs/2, ap=ease(prog(ct,0,900));
+    const bs=Math.min(R*0.58,w*0.8), q=bs/8, x0=cx-bs/2, y0=cy-bs/2, ap=ease(prog(ct,0,900));
     const sx=c=>x0+(c+0.5)*q, sy=r=>y0+(r+0.5)*q;
+    const A1=1900,A2=3000, B1=3500,B2=4150, C1=4700,C2=5500;
+    const mQ=ease(prog(ct,A1,A2)), mN=ease(prog(ct,B1,B2)), mR=ease(prog(ct,C1,C2));
     g.save(); g.globalAlpha=ap; g.translate(0,(1-ap)*28);
     for(let r=0;r<8;r++) for(let c=0;c<8;c++){ g.fillStyle=(r+c)%2?'#769656':'#eeeed2'; g.fillRect(x0+c*q,y0+r*q,q+0.5,q+0.5); }
+    /* last-move highlights */
+    const hl=(c,r,a,col)=>{ g.fillStyle=col||'rgba(255,230,90,'+a+')'; g.fillRect(x0+c*q,y0+r*q,q,q); };
+    if(ct>=A1&&ct<B1){ hl(1,5,0.4); hl(1,0,0.4*mQ); }
+    if(ct>=B1&&ct<C1){ hl(3,1,0.4); hl(1,0,0.4); }
+    if(ct>=C1){ hl(3,7,0.4); hl(3,0,0.4*mR); }
+    /* the king in check, then in mate */
+    if(ct>=A2&&ct<B1){ const a=0.55*(0.6+0.4*Math.sin(ct/120)); const gr=g.createRadialGradient(sx(4),sy(0),0,sx(4),sy(0),q*0.7); gr.addColorStop(0,'rgba(255,40,40,'+a+')'); gr.addColorStop(1,'rgba(255,40,40,0)'); g.fillStyle=gr; g.fillRect(x0+3.4*q,y0-0.3*q,1.2*q,1.6*q); }
+    if(ct>=C2){ const a=0.85; const gr=g.createRadialGradient(sx(4),sy(0),0,sx(4),sy(0),q*0.8); gr.addColorStop(0,'rgba(255,30,30,'+a+')'); gr.addColorStop(1,'rgba(255,30,30,0)'); g.fillStyle=gr; g.fillRect(x0+3.3*q,y0-0.4*q,1.4*q,1.8*q); }
     g.strokeStyle='rgba(255,255,255,0.25)'; g.lineWidth=2; g.strokeRect(x0,y0,bs,bs);
     g.textAlign='center'; g.textBaseline='middle'; g.font=Math.floor(q*0.82)+'px "Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif';
     const piece=(ch,x,y,white,a,sc)=>{ g.save(); g.globalAlpha=ap*(a==null?1:a); g.translate(x,y); g.scale(sc||1,sc||1); g.lineWidth=q*0.05; g.strokeStyle=white?'#2b2b2b':'#e8e8e8'; g.fillStyle=white?'#fafafa':'#1e1e1e'; g.strokeText(ch,0,0); g.fillText(ch,0,0); g.restore(); };
-    const black=[['♜',0,0],['♞',0,1],['♝',0,2],['♚',0,4],['♝',0,5],['♞',0,6],['♜',0,7],['♟',1,0],['♟',1,1],['♟',1,5],['♟',1,6],['♟',1,7]];
-    const white=[['♜',7,0],['♞',7,1],['♝',7,2],['♚',7,4],['♝',7,5],['♞',7,6],['♜',7,7],['♟',6,0],['♟',6,1],['♟',6,2],['♟',6,4],['♟',6,5],['♟',6,6],['♟',6,7]];
+    /* the position before 16.Qb8+ */
+    const black=[['♚',0,4],['♛',2,4],['♝',0,5],['♜',0,7],['♟',1,0],['♟',3,4],['♟',1,5],['♟',1,6],['♟',1,7]];
+    const white=[['♚',7,2],['♜',7,3],['♝',3,6],['♟',6,0],['♟',6,1],['♟',6,2],['♟',4,4],['♟',6,5],['♟',6,6],['♟',6,7]];
     black.forEach(b=>piece(b[0],sx(b[2]),sy(b[1]),false));
-    white.forEach(b=>piece(b[0],sx(b[2]),sy(b[1]),true));
-    /* the black pawn that will take the queen */
-    const cap=prog(ct,4300,4950), dest={x:sx(4),y:sy(3)};
-    const px=lerp(sx(3),dest.x,ease(cap)), py=lerp(sy(1),dest.y,ease(cap));
-    if(cap<1||true) piece('♟',sx(2),sy(1),false);
-    /* the queen: slides in, is offered, is taken */
-    const mv=ease(prog(ct,2300,3900)), qx=lerp(sx(3),dest.x,mv), qy=lerp(sy(7),dest.y,mv), qa=cap>0?1-ease(prog(ct,4850,5400)):1, qs=1+0.08*Math.sin(prog(ct,2300,3900)*Math.PI);
-    if(mv<1||qa>0){ g.save(); g.globalAlpha=ap; g.fillStyle='rgba(255,230,90,0.45)'; if(mv>0){ g.fillRect(x0+3*q,y0+7*q,q,q); g.fillRect(x0+4*q,y0+3*q,q,q); } g.restore(); piece('♛',qx,qy,true,qa,qs); }
-    piece('♟',px,py,false);
+    white.forEach(b=>{ if(b[0]==='♜'){ return; } piece(b[0],sx(b[2]),sy(b[1]),true); });
+    /* white rook d1 -> d8 */
+    piece('♜',sx(3),lerp(sy(7),sy(0),mR),true,1,1+0.07*Math.sin(prog(ct,C1,C2)*Math.PI));
+    /* black knight d7 -> b8, taking the queen */
+    piece('♞',lerp(sx(3),sx(1),mN),lerp(sy(1),sy(0),mN),false,1,1+0.08*Math.sin(prog(ct,B1,B2)*Math.PI));
+    /* the queen: b3 -> b8, then taken */
+    const qa=ct>=B2?1-ease(prog(ct,B2,B2+450)):1;
+    if(qa>0.01) piece('♛',sx(1),lerp(sy(5),sy(0),mQ),true,qa,1+0.1*Math.sin(prog(ct,A1,A2)*Math.PI));
+    /* queen's path */
+    if(ct>=A1&&ct<B2){ g.strokeStyle='rgba(38,194,163,'+(0.55*(1-prog(ct,B1,B2)))+')'; g.lineWidth=q*0.12; g.lineCap='round'; g.beginPath(); g.moveTo(sx(1),sy(5)); g.lineTo(sx(1),lerp(sy(5),sy(0),mQ)); g.stroke(); }
+    /* the small "!!" on b8 */
+    const mk=ease(prog(ct,A2,A2+300)); if(mk>0&&ct<C2){ const rr=q*0.24*mk, bx=x0+1*q+q*0.86, by=y0+q*0.14; g.fillStyle='#26c2a3'; g.beginPath(); g.arc(bx,by,rr,0,TAU); g.fill(); g.fillStyle='#fff'; g.font='900 '+Math.floor(rr*1.2)+'px "DejaVu Sans",Arial,sans-serif'; g.fillText('!!',bx,by+rr*0.05); }
+    /* mate mark */
+    const mm=ease(prog(ct,C2,C2+300)); if(mm>0){ const rr=q*0.24*mm, bx=x0+4*q+q*0.86, by=y0+q*0.14; g.fillStyle='#e03030'; g.beginPath(); g.arc(bx,by,rr,0,TAU); g.fill(); g.fillStyle='#fff'; g.font='900 '+Math.floor(rr*1.3)+'px "DejaVu Sans",Arial,sans-serif'; g.fillText('#',bx,by+rr*0.05); }
     g.restore();
     g.save(); g.globalAlpha=ap;
-    /* eval bar */
-    const ev=ct<3900?0.55:ct<5400?lerp(0.55,0.07,ease(prog(ct,4300,5400))):0.07;
+    /* eval bar: white is winning the whole time, and the queen sacrifice does not change that */
+    const ev=ct<C1?0.78:lerp(0.78,0.99,ease(prog(ct,C1,C2)));
     const ex=x0-q*0.42, ew=q*0.22; g.fillStyle='#222'; g.fillRect(ex,y0,ew,bs); g.fillStyle='#f4f4f4'; g.fillRect(ex,y0+bs*(1-ev),ew,bs*ev);
-    /* clocks */
-    const left=Math.max(0,11-Math.max(0,ct-2300)/450), cw=q*2.6, ch2=q*0.7, cxx=x0+bs-cw;
+    /* clocks: the time is the price of the joke */
+    const left=Math.max(0,11-Math.max(0,ct-A1)/450), cw=q*2.6, ch2=q*0.7, cxx=x0+bs-cw;
     const clock=(txt,y,hot,dim)=>{ g.fillStyle=hot?'#c33':'#262421'; g.fillRect(cxx,y,cw,ch2); g.fillStyle=dim?'rgba(255,255,255,.55)':'#fff'; g.font='700 '+Math.floor(ch2*0.6)+'px "DejaVu Sans Mono",monospace'; g.fillText(txt,cxx+cw/2,y+ch2/2+1); };
     const sec=Math.floor(left); clock('9:48',y0-ch2-8,false,true); clock('0:'+(sec<10?'0':'')+sec,y0+bs+8,sec<=4,false);
+    /* move list */
+    const mv=[[A2,'16. Qb8+!!'],[B2,'Nxb8'],[C2,'17. Rd8#']]; let line=''; mv.forEach(m=>{ if(ct>=m[0]-300) line+=(line?'   ':'')+m[1]; });
+    g.textAlign='left'; g.fillStyle='rgba(255,255,255,.88)'; g.font='700 '+Math.floor(ch2*0.62)+'px "DejaVu Sans Mono",monospace'; g.fillText(line,x0,y0-ch2/2-8+1);
+    /* who and where */
+    const who=prog(ct,500,1200)*(1-prog(ct,A1-100,A1+400)); if(who>0){ g.globalAlpha=who; g.textAlign='center'; g.fillStyle='rgba(255,255,255,.9)'; g.font='700 '+Math.floor(q*0.3)+'px "DejaVu Sans",Arial,sans-serif'; g.fillText('Morphy  vs  Duke of Brunswick & Count Isouard',cx,y0-ch2-q*0.5); g.fillStyle='rgba(38,194,163,.95)'; g.fillText('Paris Opera  ·  1858',cx,y0-ch2-q*0.05); }
     g.restore();
     /* the dim, then the badge */
     if(ct>=TB-500){ g.fillStyle='rgba(0,0,0,'+0.55*ease(prog(ct,TB-500,TB+300))+')'; g.fillRect(-60,-60,w+120,h+120); }
     if(ct>=TB){
-      const t=ct-TB, p=ease(prog(t,0,520)), over=p>=1?1+0.05*Math.sin((t-520)/260):1+0.28*Math.sin(p*Math.PI)*0.5+p*0-0.0, r=R*0.14*p*over;
+      const t=ct-TB, p=ease(prog(t,0,520)), over=p>=1?1+0.05*Math.sin((t-520)/260):1+0.28*Math.sin(p*Math.PI)*0.5, r=R*0.14*p*over;
       setFlash(ct,TB,500);
       g.strokeStyle='rgba(38,194,163,'+(0.7-0.7*prog(t%1400,0,1400))+')'; g.lineWidth=4; g.beginPath(); g.arc(cx,cy,R*0.14+prog(t%1400,0,1400)*R*0.35,0,TAU); g.stroke();
       glow(g,cx,cy,R*0.55*p,'38,194,163',0.5);
@@ -2562,7 +2585,7 @@ function playCutscene(p,outs,kind,preview,extra){
   }
   if(kind==='chess'){ $('cutSkip').hidden=true; }
   if(!reduce&&kind==='chess'){
-    [[300,'Your move.'],[2200,'A queen, offered for nothing.'],[4500,'Your time goes with it.'],[T_CHESS,'BRILLIANT  !!']].forEach(x=>cutT.push(setTimeout(()=>{ $('cutTitle').textContent=x[1]; },x[0])));
+    [[300,'Paris, 1858.'],[1900,'Morphy gives up his queen.'],[3500,'Black has to take it.'],[4700,'And then it is over.'],[T_CHESS,'BRILLIANT  !!']].forEach(x=>cutT.push(setTimeout(()=>{ $('cutTitle').textContent=x[1]; },x[0])));
     cutT.push(setTimeout(()=>{ echoPing(1318.51,0,0.9,0.07); echoPing(1760,0.14,0.9,0.06); echoPing(2349.32,0.28,1.2,0.05); startAmb(65.41,98); },T_CHESS));
   }
   if(!reduce&&kind==='one'){
@@ -2690,6 +2713,10 @@ function initOwner(){
       if(target){ showStats(d.stats,d.target); msg.textContent='Gave the '+NAME[z-1]+' Atomix ('+(m?MUTN[m].replace('Beyond Space','Rift'):'Normal')+' form) to '+d.target+'. They see it in Atomix on their next roll or reload.'; return; }
       applyRemote(d); repaint(); msg.textContent='The '+NAME[z-1]+' Atomix ('+(m?MUTN[m].replace('Beyond Space','Rift'):'Normal')+' form) is in your Atomix now.';
     })); } }
+  { const ab=$('ownAtxAll'); if(ab){ ab.textContent=target?'Unlock every Atomix for player':'Unlock every Atomix';
+    ab.addEventListener('click',()=>run(async()=>{ const d=await call({action:'giveatx',all:true});
+      if(target){ showStats(d.stats,d.target); msg.textContent='Every Atomix, in every form, is unlocked for '+d.target+'.'; return; }
+      applyRemote(d); repaint(); msg.textContent='Every Atomix, in every form, is unlocked for you.'; })); } }
   $('ownGo').addEventListener('click',()=>run(async()=>{
     const z=+$('ownEl').value, m=+$('ownMut').value;
     const d=await call({action:'give',z,m});
@@ -2905,5 +2932,6 @@ try{
   if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.ready(start);
   else{ const d=window.claude&&window.claude.hot?window.claude.hot.data:null; if(window.PRAuth&&window.PRAuth.enabled) window.PRAuth.boot().then(()=>start(d),()=>start(d)); else start(d); }
 }catch(e){try{console.error(e&&e.stack?e.stack:e);}catch(_){} init();}
-window.PRGame={S:S,SYM:SYM,NAME:NAME,MUTN:MUTN,mutMap:mutMap,busy:()=>busy};
+window.PRGame={S:S,SYM:SYM,NAME:NAME,MUTN:MUTN,mutMap:mutMap,busy:()=>busy,remote:()=>REMOTE(),shards:()=>(Q?Q.shards:0),atxLevel:z=>((Q&&Q.atxl&&Q.atxl[z])||0),
+  upgradeAtx:z=>PRAuth.call('atxup',{z}).then(res=>{ applyRemote(res); return res; })};
 })();

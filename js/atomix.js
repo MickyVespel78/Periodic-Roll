@@ -244,6 +244,20 @@ function grid(){
   if(thumbQ.length) load3d().then(pumpThumbs,()=>{});
 }
 const KEYS={attack:'Z',block:'X',special:'F',ult:'E',finisher:'R'};
+/* shard upgrades: 10 upgrades (1M to 250M shards), then AWAKENING (1B) */
+const UPN=10, AWC=1e9, upCost=l=>l>=UPN?AWC:Math.round(1e6*Math.pow(250,l/(UPN-1)));
+const fmtS=n=>n>=1e9?(n/1e9).toFixed(n%1e9?2:0).replace(/\.?0+$/,'')+'B':n>=1e6?(n/1e6).toFixed(n%1e6?1:0).replace(/\.0$/,'')+'M':n>=1e3?Math.round(n/1e3)+'K':String(n);
+function lvOf(z){ const g=G(); return g&&g.atxLevel?g.atxLevel(z):0; }
+function upBlock(z){
+  const g=G(), l=lvOf(z), aw=l>=UPN+1, can=g&&g.remote&&g.remote();
+  let pips=''; for(let i=0;i<UPN;i++) pips+='<i class="'+(i<l?'on':'')+'"></i>'; pips+='<i class="aw'+(aw?' on':'')+'"></i>';
+  let btn;
+  if(!can) btn='<button type="button" class="atx-upbtn" disabled>Log in to upgrade</button>';
+  else if(aw) btn='<button type="button" class="atx-upbtn done" disabled>Awakened</button>';
+  else { const c=upCost(l), have=g.shards(); btn='<button type="button" class="atx-upbtn'+(l>=UPN?' awk':'')+'" data-z="'+z+'"'+(have<c?' disabled':'')+'>'+(l>=UPN?'AWAKENING':'Upgrade '+(l+1)+' of '+UPN)+' · '+fmtS(c)+' shards</button>'; }
+  return '<div class="atx-up"><div class="atx-up-h"><b>Upgrades</b><span>'+(aw?'Awakened':'Level '+l+' / '+UPN)+'</span></div><div class="atx-pips">'+pips+'</div>'+btn
+   +'<small>'+(can?'You have '+fmtS(g.shards())+' shards. ':'')+'Each upgrade adds 10% damage, 12% health and 5% defence. After ten, AWAKENING evolves it: a golden aura, a bigger body, +50% damage and +60% health.</small></div>';
+}
 function view(z){
   const g=G(), box=$('atxView');
   if(viewer){ viewer.dispose(); viewer=null; }
@@ -266,10 +280,11 @@ function view(z){
    +'<div class="atx-h"><h3>'+SIG[z-1][0]+'</h3><span class="sym">'+z+' · '+g.SYM[z-1]+' · '+g.NAME[z-1]+'</span></div>'
    +'<span class="atx-type" style="--gc:'+F.c+'">'+(Xt?Xt.t:(X3?tname(X3,z,f):''))+' · '+F.t+'</span>'
    +'<p class="atx-flavor">'+(Xt?Xt.fl:F.fl)+'</p>'
+   +upBlock(z)
    +'<div class="atx-stats" style="--gc:'+F.c+'">'+st.map((v,i)=>'<div><span>'+L[i]+'</span><i><b style="width:'+v+'%"></b></i><span>'+v+'</span></div>').join('')+'</div>'
    +'<ul class="atx-ab">'+abs.map(a=>'<li><small>'+a[2]+'</small><b>'+a[0]+'</b>'+a[1]+'</li>').join('')+'</ul>'
    +'<div class="atx-muts">'+ms.map(m=>'<span style="border-color:'+MUT_COL[m[0]]+'">'+mname(m[0])+' ×'+m[1]+'</span>').join('')+(given(z).length?'<span class="gift">Gift from the owner</span>':'')+'</div>';
-  load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=tname(M,z,f)+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:vmode,infoOf,onHud,onMode:m=>{ vmode=m; hint(); }}); viewer.show(z,inf,form,ult); hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
+  load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=tname(M,z,f)+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:vmode,infoOf,onHud,onMode:m=>{ vmode=m; hint(); }}); viewer.show(z,inf,form,ult,lvOf(z)); hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
 }
 let toastT=null;
 function toast(t){ const el=$('atxToast'); if(!el||!t) return; el.textContent=t; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('go'),1400); }
@@ -300,8 +315,9 @@ function init(){
   $('atxGrid').addEventListener('click',e=>{ const b=e.target.closest('.ax'); if(!b||b.classList.contains('lock')) return; const z=+b.dataset.z; if(z!==sel){ sel=z; form=0; ult=false; } document.querySelectorAll('.ax.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); view(sel);
     if(window.matchMedia('(max-width:859px)').matches) $('atxView').scrollIntoView({behavior:'smooth',block:'start'}); });
   $('atxView').addEventListener('click',e=>{
-    const f=e.target.closest('.af'); if(f&&viewer){ form=+f.dataset.m; document.querySelectorAll('.af').forEach(x=>x.classList.toggle('on',x===f)); viewer.show(sel,infoOf(sel),form,ult); toast(form?mname(form)+' form':'Normal form'); return; }
+    const f=e.target.closest('.af'); if(f&&viewer){ form=+f.dataset.m; document.querySelectorAll('.af').forEach(x=>x.classList.toggle('on',x===f)); viewer.show(sel,infoOf(sel),form,ult,lvOf(sel)); toast(form?mname(form)+' form':'Normal form'); return; }
     const m=e.target.closest('.mv'); if(m) doMove(m.dataset.a);
+    const ub=e.target.closest('.atx-upbtn'); if(ub&&!ub.disabled){ ub.disabled=true; const z=+ub.dataset.z; G().upgradeAtx(z).then(()=>{ view(sel); toast(lvOf(z)>=UPN+1?'AWAKENED':'Upgraded to level '+lvOf(z)); },err=>{ ub.disabled=false; toast(err&&err.message||'Could not upgrade'); }); }
   });
 }
 window.PRAtomix={SIG,famOf,unlocked,formsOf,open};

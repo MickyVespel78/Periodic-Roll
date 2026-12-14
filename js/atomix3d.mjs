@@ -410,7 +410,19 @@ export function createViewer(host, opts = {}) {
   function mkFighter(z, inf, form, ult, side) {
     const B = buildBeast(z, inf); applyForm(B, form, ult); scene.add(B.root);
     const st = statsFrom(inf.st || [60, 60, 60, 60], side > 0 ? wins : 0);
-    return { B, z, info: inf, side, form, st, hp: st.max, en: 0, ultT: 0, cd: { attack: 0, block: 0, special: 0 }, busy: 0, block: 0, move: null, off: 0, dead: 0, hit: 0, home: V(), rotY: 0, think: 1.5 };
+    /* shard upgrades: every level adds damage, health and defence; AWAKENING (level 11) evolves the Atomix */
+    const up = side < 0 ? Math.min(10, lvl) : 0, aw = side < 0 && lvl >= 11;
+    if (up || aw) { st.atk *= 1 + 0.1 * up + (aw ? 0.5 : 0); st.max = Math.round(st.max * (1 + 0.12 * up + (aw ? 0.6 : 0))); st.def *= 1 + 0.05 * up + (aw ? 0.25 : 0); }
+    if (aw) {
+      B.root.scale.multiplyScalar(1.14);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.045, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.85, depthWrite: false }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.08; B.root.add(ring);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0x7df9ff, transparent: true, opacity: 0.7, depthWrite: false }));
+      ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.14; B.root.add(ring2);
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(1.9, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.BackSide })); halo.position.y = 1.2; B.root.add(halo);
+      B.awake = { ring, ring2, halo };
+    }
+    return { B, z, info: inf, side, form, aw, st, hp: st.max, en: 0, ultT: 0, cd: { attack: 0, block: 0, special: 0 }, busy: 0, block: 0, move: null, off: 0, dead: 0, hit: 0, home: V(), rotY: 0, think: 1.5 };
   }
   function dropFighter(f) { if (!f) return; scene.remove(f.B.root); disposeObj(f.B.root); }
   function place() {
@@ -435,7 +447,8 @@ export function createViewer(host, opts = {}) {
     const tok = ++foeTok;
     preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok !== foeTok || disposed || !me) return; foe = mkFighter(z, inf, fm, false, 1); foe.think = 2.2; if (mode === 'battle') { place(); updHud(true); } else foe.B.root.visible = false; });
   }
-  function show(z, inf, form, ult) { const tok = ++showTok; clearTimers(); preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok === showTok && !disposed) _show(z, inf, form, ult); }); }
+  let lvl = 0;
+  function show(z, inf, form, ult, lv) { lvl = lv | 0; const tok = ++showTok; clearTimers(); preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok === showTok && !disposed) _show(z, inf, form, ult); }); }
   function _show(z, inf, form, ult) {
     cine = null; ts = 1; cineEl.classList.remove('on'); ctl.enabled = true; clearTimers(); fx.clear(); over.hidden = true; over_ = false;
     dropFighter(me); info = inf; me = mkFighter(z, inf, form || 0, false, -1);
@@ -607,7 +620,8 @@ export function createViewer(host, opts = {}) {
     const dir = V(Math.sin(f.rotY), 0, Math.cos(f.rotY));
     B.root.position.copy(f.home).addScaledVector(dir, f.off - f.hit * 0.25);
     if (f.dead) { f.dead = Math.min(1, f.dead + dt * 1.2); B.root.rotation.set(0, f.rotY, f.side * ease(f.dead) * 1.3); B.root.position.y = -ease(f.dead) * 0.2; }
-    const still = isStill(f); if (!still || B.model) animateBeast(B, T + f.side * 3, dt); if (!still) tickForm(B, T);
+    if (B.awake) { const a = B.awake, tt = T; a.ring.rotation.z = tt * 0.9; a.ring2.rotation.z = -tt * 1.4; a.ring.scale.setScalar(1 + Math.sin(tt * 2) * 0.05); a.halo.material.opacity = 0.08 + Math.sin(tt * 1.6) * 0.03; }
+      const still = isStill(f); if (!still || B.model) animateBeast(B, T + f.side * 3, dt); if (!still) tickForm(B, T);
     if (f.hit > 0.5) { B.inner.position.x = (Math.random() - 0.5) * 0.06; }
     for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt);
     f.busy = Math.max(0, f.busy - dt); f.block = Math.max(0, f.block - dt);
@@ -619,7 +633,7 @@ export function createViewer(host, opts = {}) {
     hud.hidden = mode !== 'battle' || !!cine; modeBar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     if (mode === 'battle' && me && foe) {
       const sides = hud.querySelectorAll('.ab-side');
-      [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
+      [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = (f.aw ? 'Awakened ' : '') + f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
       hud.querySelector('.ab-rd').textContent = 'Round ' + round + (wins ? ' · ' + wins + ' win' + (wins > 1 ? 's' : '') : '');
     }
     if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' || (me.en >= 100 && !(me.ultT > 0)), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: me.info.special });

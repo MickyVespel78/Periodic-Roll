@@ -2,6 +2,14 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'2.3',date:'2026-12-13',title:'Upgrades, Awakening and a real brilliant move',tag:'Update',
+  sum:'Spend shards to upgrade any Atomix, awaken it at the top, earn far more shards, and a Chess cutscene built on a real brilliant move.',
+  sec:[
+   {h:'Atomix upgrades',li:['Shards now upgrade your Atomix. Ten upgrades cost from 1 million shards up to 250 million, and each one adds damage, health and defence.','After ten upgrades you can pay 1 billion shards for AWAKENING: the Atomix evolves with a golden aura, a bigger body, +50% damage and +60% health.','A new dragon icon for Atomix.']},
+   {h:'Shards',li:['Every achievement now pays 500,000 shards.','Rolls with a mutation pay shards too, from 10,000 up to 1,000,000 depending on how rare the roll is.']},
+   {h:'Chess',li:['The Chess cutscene now replays a real brilliant move: the queen sacrifice from Morphy\'s Opera Game, Paris 1858, ending in checkmate.']},
+   {h:'Fixes',li:['Seaborgium\'s head is solid again.']}
+  ]},
  {id:'2.2',date:'2026-12-13',title:'Cutscenes reborn, and a very brilliant joke',tag:'Big update',
   sum:'Roll cutscenes now play out in full before the reels arrive, the new Chess mutation joins the game, Seaborgium finally stands still, and Atomix moves better.',
   sec:[
@@ -23,16 +31,16 @@ var UPDATES=[
   ]},
  {id:'1.4',date:'2026-11-30',title:'Atomix Battle Arena',
   sum:'Atomix got a practice battle arena with animal and myth beasts.',
-  sec:[{h:'Added',li:['Battle arena against random opponents with Attack, Block, special and Ultimate.','Animal and myth beasts for every element, a cobra for Uranium and a sea dragon for Seaborgium.','Unique mutation forms, the True Rebirth cutscene, a new tab icon, and login and owner text fixes.','Seaborgium rebuilt with a gold diamond crown and its own water jet.']}]},
+  sec:[{h:'Added',li:['Battle arena against random opponents with Attack, Block, special and Ultimate.','Animal and myth beasts for every element, a cobra for Uranium and a sea dragon for Seaborgium.','Unique mutation forms, the True Rebirth cutscene, a new tab icon, and login text fixes.','Seaborgium rebuilt with a gold diamond crown and its own water jet.']}]},
  {id:'1.3',date:'2026-11-28',title:'Redesign and Atomix viewer',
   sum:'New layout, the first 3D Atomix and True Rebirth.',
-  sec:[{h:'Added',li:['Redesigned layout and shard icon.','Skippable cutscenes and True Rebirth.','3D Atomix viewer with forms, moves and key binds, plus the eagle Americium and a new logo.','Owner can give Atomix and edit levels.']}]},
+  sec:[{h:'Added',li:['Redesigned layout and shard icon.','Skippable cutscenes and True Rebirth.','3D Atomix viewer with forms, moves and key binds, plus the eagle Americium and a new logo.']}]},
  {id:'1.2',date:'2026-11-27',title:'Shards and quests',
   sum:'Daily, weekly and all-time quests with shards and achievements.',
-  sec:[{h:'Added',li:['Shards, daily, weekly and all-time quests, and achievements.','Quest EXP rewards from 100 million up to 1 trillion.','Owner tools: edit any player, saved player list, queued gift rolls.']}]},
- {id:'1.1',date:'2026-11-24',title:'Index and owner tools',
-  sum:'The Index, owner tools and a new light theme.',
-  sec:[{h:'Added',li:['Index modal for discoveries and the OWNER title.','Owner custom rolls and stat editing, stricter unique usernames.','Beyond Space renamed to Rift, plus a redesigned light theme.']}]},
+  sec:[{h:'Added',li:['Shards, daily, weekly and all-time quests, and achievements.','Quest EXP rewards from 100 million up to 1 trillion.']}]},
+ {id:'1.1',date:'2026-11-24',title:'The Index',
+  sum:'The Index and a new light theme.',
+  sec:[{h:'Added',li:['Index modal for discoveries.','Stricter unique usernames.','Beyond Space renamed to Rift, plus a redesigned light theme.']}]},
  {id:'1.0',date:'2026-11-23',title:'Launch',
   sum:'Periodic Roll went live.',
   sec:[{h:'Added',li:['Six-tile rolling, mutations and rebirth.','Accounts with cloud save and a worldwide leaderboard on Supabase.','Server-side rolling so results can’t be faked, light and dark theme, game icon and web manifest.']}]}

@@ -1116,3 +1116,18 @@ html.atx-fs{overflow:hidden}
 @media (max-width:520px){.cut:not(.arrived)>.cut-card .cut-title{letter-spacing:.18em}}
 @media (prefers-reduced-motion:reduce){.cut.arrived .cab,.cut.arrived .cut-top,.cut.arrived>.cut-card::before{animation:none}}
 .dchips.m li.mk14{border-color:#26c2a3}
+
+/* ===== v2.3 Atomix upgrades and Awakening ===== */
+.atx-up{margin:12px 0;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--gc,#7df9ff) 40%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--gc,#7df9ff) 12%,transparent),transparent 70%)}
+.atx-up-h{display:flex;justify-content:space-between;align-items:baseline;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+.atx-up-h span{opacity:.75}
+.atx-pips{display:flex;gap:5px;margin:10px 0}
+.atx-pips i{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.12)}
+.atx-pips i.on{background:linear-gradient(90deg,var(--gc,#7df9ff),#fff);box-shadow:0 0 10px var(--gc,#7df9ff)}
+.atx-pips i.aw{flex:1.6;border:1px solid rgba(255,211,106,.6);background:transparent}
+.atx-pips i.aw.on{background:linear-gradient(90deg,#ffd36a,#fff2c0);box-shadow:0 0 14px #ffd36a}
+.atx-upbtn{width:100%;padding:11px 14px;border-radius:12px;border:0;font:700 .86rem/1 system-ui,sans-serif;color:#06101a;background:linear-gradient(135deg,#7df9ff,#a98bff);cursor:pointer;letter-spacing:.03em}
+.atx-upbtn:disabled{opacity:.45;cursor:not-allowed}
+.atx-upbtn.awk{background:linear-gradient(135deg,#ffd36a,#ff8a5c);box-shadow:0 0 22px rgba(255,190,90,.55)}
+.atx-upbtn.done{background:linear-gradient(135deg,#ffe9a8,#ffd36a);opacity:1}
+.atx-up small{display:block;margin-top:8px;opacity:.7;font-size:.74rem;line-height:1.4}

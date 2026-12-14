@@ -48,7 +48,9 @@ function makeMat(m, nameOfMesh) {
     o.emissive = e; o.emissiveIntensity = Math.min(2.4, Math.max(0.7, m.ei || 1));
   }
   const mt = new THREE.MeshStandardMaterial(o);
-  if (m.a < 0.98 || m.role === 'fin') { mt.transparent = true; mt.opacity = m.a < 0.98 ? Math.max(0.35, m.a) : 0.7; mt.depthWrite = false; mt.side = THREE.DoubleSide; }
+  const sea = /^Seaborgium_/.test(nameOfMesh); /* Seaborgium's fins stay solid so the head never looks see-through */
+  if (sea && m.role === 'fin') { mt.side = THREE.DoubleSide; }
+  else if (m.a < 0.98 || m.role === 'fin') { mt.transparent = true; mt.opacity = m.a < 0.98 ? Math.max(0.35, m.a) : 0.7; mt.depthWrite = false; mt.side = THREE.DoubleSide; }
   mt.userData.role = m.role;
   void lin;
   return mt;

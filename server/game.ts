@@ -7,6 +7,12 @@ const j = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const interval = (l: number) => Math.round(3000 * Math.pow(1 / 3, Math.min(10, Math.max(0, l)) / 10));
+// Atomix upgrades cost shards: ten upgrades from 1 million up to 250 million, then AWAKENING for 1 billion.
+const ATX_UP = 10, AWAKEN_COST = 1e9;
+const atxCost = (l: number) => l >= ATX_UP ? AWAKEN_COST : Math.round(1e6 * Math.pow(250, l / (ATX_UP - 1)));
+const ACH_SHARDS = 500000;
+// A rare roll with a mutation pays 10,000 shards, up to 1,000,000 for the rarest.
+const rollShards = (odds: number) => Math.round(1e4 * Math.pow(100, Math.min(1, Math.max(0, (Math.log10(Math.max(1, odds)) - 3) / 37))));
 const levelOf = (life: number) => Math.floor(2 * Math.log10(life + 1)) + 1;
 const RB_MAX = 10, BOOST_LUCK = 5, BOOST_MS = 10000, REC_MIN = 300, MIN_GAP = 150;
 const rbCost = (r: number) => 2.5e10 * Math.pow(6, r);
@@ -16,8 +22,8 @@ const DEFS: Record<string, { max: number; cost: (l: number) => number }> = {
   speed: { max: 10, cost: (l) => Math.round(40000 * Math.pow(2, l)) },
   luck: { max: 20, cost: (l) => Math.round(150 * Math.pow(1.9, l)) },
 };
-const fresh = (): any => ({ exp: 0, life: 0, rolls: 0, tot: 0, up: { auto: 0, speed: 0, luck: 0 }, autoOn: false, found: {}, words: {}, rx: {}, best: null, top: [], recent: [], last: null, rebirths: 0, atx: {}, trb: 0, shards: 0, ach: {}, qs: {}, dets: {}, secs: {}, chess: {}, outers: {}, stars: {}, impacts: {}, systems: {}, holes: {}, beyonds: {}, multis: {}, unis: {}, omnis: {}, absolutes: {}, ones: {} });
-const KEEP = ["atx", "trb", "shards", "ach", "qs", "rolls", "found", "words", "rx", "top", "recent", "secs", "dets", "chess", "tot", "life", "best", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
+const fresh = (): any => ({ exp: 0, life: 0, rolls: 0, tot: 0, up: { auto: 0, speed: 0, luck: 0 }, autoOn: false, found: {}, words: {}, rx: {}, best: null, top: [], recent: [], last: null, rebirths: 0, atx: {}, atxl: {}, trb: 0, shards: 0, ach: {}, qs: {}, dets: {}, secs: {}, chess: {}, outers: {}, stars: {}, impacts: {}, systems: {}, holes: {}, beyonds: {}, multis: {}, unis: {}, omnis: {}, absolutes: {}, ones: {} });
+const KEEP = ["atx", "atxl", "trb", "shards", "ach", "qs", "rolls", "found", "words", "rx", "top", "recent", "secs", "dets", "chess", "tot", "life", "best", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
 function merge(S: any, d: any) {
   if (!d || typeof d !== "object") return;
   for (const k of Object.keys(S)) {
@@ -26,6 +32,7 @@ function merge(S: any, d: any) {
     else S[k] = d[k];
   }
 }
+const atxUnlocked = (S: any, z: number) => (Array.isArray(S.atx?.[z]) && S.atx[z].length > 0) || MKEYS.some((k) => S[k] && S[k][z]);
 const msCount = (S: any) => MS.filter((t) => (S.tot || 0) >= t).length;
 // True Rebirth: needs 10 rebirths; EXP x3 and +3 luck each; players can earn 1, the owner can give more.
 const TRB_MAX = 1, TRB_EXP = 3, TRB_LUCK = 3;
@@ -78,7 +85,7 @@ function syncQ(S: any, now: number) {
 function bump(S: any, ev: Record<string, number>) { for (const sc of ["d", "w"]) for (const k in ev) S.qs[sc].p[k] = (S.qs[sc].p[k] || 0) + ev[k]; }
 function checkAch(S: any, now: number) {
   const got: any[] = [];
-  for (const [id, name, , key, goal, sh] of ACH) if (!S.ach[id] && metric(key, S) >= goal) { S.ach[id] = now; S.shards += sh; got.push({ name, shards: sh }); }
+  for (const [id, name, , key, goal, sh] of ACH) if (!S.ach[id] && metric(key, S) >= goal) { S.ach[id] = now; S.shards += ACH_SHARDS; got.push({ name, shards: ACH_SHARDS }); }
   return got;
 }
 const QR: Record<string, number> = { d_n: 1e8, d_x: 1.5e8, d_w: 2e8, d_o: 3e8, w_n: 1e9, w_x: 1.5e9, w_o: 3e9, w_m: 5e9,
@@ -88,8 +95,8 @@ const qprog = (sc: string, key: string, S: any) => sc === "a" ? metric(key, S) :
 function view(S: any, now: number) {
   const q: any = {};
   for (const sc of ["d", "w", "a"]) q[sc] = QD[sc].map(([id, title, key, goal]) => { const pr = qprog(sc, key, S); return { id, title, prog: Math.min(pr, goal), goal, done: pr >= goal, claimed: !!S.qs[sc].c[id], reward: reward(id) }; });
-  const ach = ACH.map(([id, name, desc, key, goal, sh]) => ({ id, name, desc, prog: Math.min(metric(key, S), goal), goal, shards: sh, done: !!S.ach[id] }));
-  return { shards: S.shards, q, ach, resetD: (dayId(now) + 1) * 864e5 - now, resetW: (weekId(now) * 7 - 3 + 7) * 864e5 - now };
+  const ach = ACH.map(([id, name, desc, key, goal, sh]) => ({ id, name, desc, prog: Math.min(metric(key, S), goal), goal, shards: ACH_SHARDS, done: !!S.ach[id] }));
+  return { shards: S.shards, atxl: S.atxl || {}, q, ach, resetD: (dayId(now) + 1) * 864e5 - now, resetW: (weekId(now) * 7 - 3 + 7) * 864e5 - now };
 }
 
 Deno.serve(async (req) => {
@@ -146,6 +153,7 @@ Deno.serve(async (req) => {
       S.last = p;
       if (typeof body.autoOn === "boolean" && S.up.auto > 0) S.autoOn = body.autoOn;
       bump(S, { n: 1, rx: r.rx.length, wd: r.word ? 1 : 0, o5k: p.odds >= 5000 ? 1 : 0, o1e5: p.odds >= 1e5 ? 1 : 0, mut: outs.length });
+      if (outs.length) { const sg = rollShards(p.odds); S.shards = (S.shards || 0) + sg; out.shGain = sg; }
       Object.assign(out, { p, notes, outs, rec });
     }
     else if (act === "boost") { if (pb) { pb = false; bu = now + BOOST_MS; } }
@@ -173,6 +181,15 @@ Deno.serve(async (req) => {
       S.rebirths = 0; S.trb = trbN(S) + 1; bu = 0; pb = false;
       S.up.auto = 1; S.autoOn = true;
     }
+    else if (act === "atxup") {
+      const z = Math.floor(Number(body.z));
+      if (!(z >= 1 && z <= 118) || !atxUnlocked(S, z)) return j({ error: "That Atomix is locked." }, 400);
+      S.atxl = S.atxl && typeof S.atxl === "object" ? S.atxl : {};
+      const l = S.atxl[z] || 0;
+      if (l >= ATX_UP + 1) return j({ error: "Already awakened." }, 400);
+      const c = atxCost(l); if ((S.shards || 0) < c) return j({ error: "Not enough shards." }, 400);
+      S.shards -= c; S.atxl[z] = l + 1;
+    }
     else if (act === "claim") {
       const id = String(body.q || ""); const sc = id.charAt(0);
       const def = (QD[sc] || []).find((d) => d[0] === id);
@@ -181,7 +198,7 @@ Deno.serve(async (req) => {
       if (qprog(sc, def[2], S) < def[3]) return j({ error: "Not finished yet." }, 400);
       const rw = reward(id); S.qs[sc].c[id] = 1; S.exp += rw; S.life += rw; out.claimed = rw;
     }
-    else if (act === "reset") { const k = { shards: S.shards, ach: S.ach, qs: S.qs }; Object.assign(S, fresh(), k); bu = 0; pb = false; }
+    else if (act === "reset") { const k = { shards: S.shards, ach: S.ach, qs: S.qs, atxl: S.atxl }; Object.assign(S, fresh(), k); bu = 0; pb = false; }
     else return j({ error: "unknown action" }, 400);
 
     out.newAch = checkAch(S, now);
