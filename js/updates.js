@@ -2,6 +2,9 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'2.6',date:'2026-12-15',title:'The ??? cutscene, reordered',tag:'Polish',
+  sum:'The ??? cutscene now builds up the chains before they break, and the stars are gone.',
+  sec:[{h:'Changed',li:['The chains now crack and glow as they strain, so the break no longer feels sudden, and the One appears only after they have broken.','Removed the star dots from the ??? cutscene and reworded the lines that mentioned them.','The ??? theme song is untouched.']}]},
  {id:'2.5',date:'2026-12-15',title:'Awakening, for real',tag:'Atomix update',
   sum:'Every mutation now changes the world around your Atomix, the Awakening is a true evolution with its own cutscene, Chess looks the part, and the Finisher cutscene is bigger.',
   sec:[

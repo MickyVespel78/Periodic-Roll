@@ -1322,7 +1322,7 @@ const CUT_KIND={
   multiverse:{kick:'Multiverse roll',first:'One reality becomes many',arrive:6000},
   omniverse:{kick:'Omniverse roll',first:'Every branch, all at once',arrive:6700},
   determination:{kick:'Determination roll',first:'It was not created by The One Before All',arrive:11800},
-  secret:{kick:'???',first:'Before the stars',arrive:62800},
+  secret:{kick:'???',first:'Before anything',arrive:62800},
   rebirth:{kick:'Rebirth',first:'Everything you built falls away',arrive:8000},
   truerebirth:{kick:'True Rebirth',first:'Ten lives',arrive:10000},
   absolute:{kick:'Absolute roll',first:'Two infinities, closing in',arrive:6500},
@@ -1403,7 +1403,7 @@ function bgSpace(g,ct,nebA){
     g.globalAlpha=1;
   }
   const f=Math.floor(ct/90);
-  for(let i=0;i<fx.st.length;i++){
+  if(!HIQ) for(let i=0;i<fx.st.length;i++){
     const s=fx.st[i], dx=(ct*0.004*(s.L+1))%w, X=((s.x*w-dx)%w+w)%w, Y=s.y*h, al=0.45+0.4*Math.sin(ct*0.002+s.tw)+(((f+i)%53===0)?0.3:0);
     g.fillStyle='rgba('+s.c+','+Math.max(0.1,Math.min(1,al))+')';
     if(s.s>1.3){ g.beginPath(); g.arc(X,Y,s.s,0,TAU); g.fill(); } else g.fillRect(X,Y,s.s*1.4,s.s*1.4);
@@ -1683,7 +1683,7 @@ function cloverDraw(g,x,y,s,rot,al){
   for(let i=0;i<9;i++){ const an=hh(i,91)*TAU, d=s*(0.25+0.55*hh(i,92)), px=Math.cos(an)*d, py=Math.sin(an)*d, r=s*(0.025+0.03*hh(i,93)); const dg=g.createRadialGradient(px-r*0.3,py-r*0.3,0,px,py,r); dg.addColorStop(0,'rgba(255,255,255,0.95)'); dg.addColorStop(0.5,'rgba(190,240,230,0.35)'); dg.addColorStop(1,'rgba(20,70,50,0.45)'); g.fillStyle=dg; g.beginPath(); g.arc(px,py,r,0,TAU); g.fill(); }
   g.restore();
 }
-const PRO_T=[[400,'Before the stars...'],[3200,'before the first light...'],[5600,'there was nothing.'],[7600,'Then there was One.'],[10200,'It gave itself, again and again,'],[12800,'so everything else could exist.'],[15500,'But something else was beginning.'],[18200,'Not made by the One.'],[20400,'Not made by the gods.'],[22600,'It grew in you.'],[25600,'And the sky began to break.'],[28200,'']];
+const PRO_T=[[400,'Before anything...'],[3200,'before the first light...'],[5600,'there was nothing.'],[7600,'Then there was One.'],[10200,'It gave itself, again and again,'],[12800,'so everything else could exist.'],[15500,'But something else was beginning.'],[18200,'Not made by the One.'],[20400,'Not made by the gods.'],[22600,'It grew in you.'],[25600,'And the sky began to break.'],[28200,'']];
 function SHIFTT(a){ return PRO_T.concat(a.map(x=>[x[0]+OFF_SEC,x[1]])); }
 function cine(g,ct,gt){ gt=gt===undefined?ct:gt;
   const {w,h,cx,cy,R}=fx; g.save(); g.setTransform(1,0,0,1,0,0);
@@ -2146,8 +2146,8 @@ const SCENE={
     const beatPh=ct<19500?S:(ct<24500?19.5+1.2*((ct-19500)/1000)+0.12*Math.pow((ct-19500)/1000,3):30+S*1.3);
     const beat=Math.pow(Math.max(0,Math.sin(beatPh*TAU)),8);
     const P=(c)=>{ let hx=cx,hy=cy,ox=cx,oy=cy,sc=1,oa=0,ha=1;
-      if(c<4600){ oa=0; }
-      else if(c<9000){ const e=eo(prog(c,4600,7400)); hx=cx-R*0.55*e; ox=cx+R*0.55*e; oa=eo(prog(c,4600,7000)); }
+      if(c<5600){ oa=0; }
+      else if(c<9000){ const e=eo(prog(c,5600,8300)); hx=cx-R*0.55*e; ox=cx+R*0.55*e; oa=eo(prog(c,5600,7900)); }
       else if(c<14000){ const an=(c-9000)*0.00045, rr=R*0.55; hx=cx-Math.cos(an)*rr; hy=cy-Math.sin(an)*rr*0.35; ox=cx+Math.cos(an)*rr; oy=cy+Math.sin(an)*rr*0.35; oa=1; }
       else if(c<19500){ const an=(c-9000)*0.00045, k=eo(prog(c,14000,15200)), rr=lerp(R*0.55,R*0.36,k), mY=lerp(cy,cy-R*0.3,k); sc=lerp(1,0.5,k); hx=cx-Math.cos(an)*rr; hy=mY-Math.sin(an)*rr*0.2; ox=cx+Math.cos(an)*rr; oy=mY+Math.sin(an)*rr*0.2; oa=1; }
       else if(c<24500){ const u=(c-19500)/1000, an=(19500-9000)*0.00045+u*1.5+0.35*u*u*u, k=eo(prog(c,19500,20500)), rr=lerp(R*0.42,R*0.04,Math.pow(prog(c,19800,24400),1.6)), mY=lerp(cy-R*0.3,cy,k); sc=lerp(0.5,1,k); hx=cx-Math.cos(an)*rr; hy=mY-Math.sin(an)*rr*0.6; ox=cx+Math.cos(an)*rr; oy=mY+Math.sin(an)*rr*0.6; oa=1; }
@@ -2156,7 +2156,7 @@ const SCENE={
     if(ct>=14000&&ct<18700){ g.save(); SCENE.luck(g,ct-14000); g.restore(); const fo=Math.max(1-prog(ct,14000,14400),prog(ct,18300,18700)); if(fo>0){ g.fillStyle='rgba(0,0,0,'+fo+')'; g.fillRect(-60,-60,w+120,h+120); } return; }
     cam(g,1+0.08*prog(ct,0,9000)*(1-prog(ct,9000,10000))+0.12*prog(ct,19500,24400),ct>19500&&ct<24500?1.5+7*prog(ct,19500,24400)*beat:(ct>24500&&ct<25800?10*(1-prog(ct,24500,25800)):0));
     g.fillStyle='#020104'; g.fillRect(-60,-60,w+120,h+120);
-    if(ct<9000){ glow(g,cx,cy,R*0.9,'255,20,30',0.1+0.1*beat+0.12*prog(ct,4200,9000)); if(ct>4400) bgSpace(g,ct,0.25*prog(ct,4400,6000)); embersRise(g,ct,60,0.5,1.3); }
+    if(ct<9000){ glow(g,cx,cy,R*0.9,'255,20,30',0.1+0.1*beat+0.12*prog(ct,4200,9000)); if(ct>5600) bgSpace(g,ct,0.25*prog(ct,5600,7200)); embersRise(g,ct,60,0.5,1.3); }
     else if(ct<14000){ const a=prog(ct,9000,10500); heavenClouds(g,ct,0.8*a,'255,200,150'); godRays(g,cx,ct,R,0.45*a); glow(g,cx,cy,R*0.9,'255,170,110',0.18*a); }
     else if(ct<19500){ bgSpace(g,ct,0.5); glow(g,cx,cy-R*0.4,R*0.9,'90,110,200',0.12*prog(ct,14000,15500)); }
     else if(ct<24500){ const p=prog(ct,19500,24500); bgSpace(g,ct,0.3+0.5*p); redRays(g,cx,cy,R*1.3,ct,0.3+0.6*p,30); glow(g,cx,cy,R*(0.4+0.7*p),'255,70,60',0.15+0.3*p); }
@@ -2175,9 +2175,10 @@ const SCENE={
     if(ct>=19500&&ct<24500){ g.globalCompositeOperation='lighter'; for(let j=1;j<=26;j++){ const q=P(ct-j*26), f=1-j/27; g.fillStyle='rgba(255,60,50,'+(0.35*f)+')'; g.beginPath(); g.arc(q.hx,q.hy,R*0.03*f*q.sc,0,TAU); g.fill(); g.fillStyle='rgba(255,236,180,'+(0.4*f)+')'; g.beginPath(); g.arc(q.ox,q.oy,R*0.03*f*q.sc,0,TAU); g.fill(); } g.globalCompositeOperation='source-over'; }
     if(ct<24500){
       if(p0.oa>0.01){ g.globalCompositeOperation='lighter'; const ta=p0.oa*(ct<9000?0.5:0.3); g.strokeStyle='rgba(255,210,170,'+ta+')'; g.lineWidth=2; g.beginPath(); g.moveTo(p0.hx,p0.hy); for(let s2=1;s2<=24;s2++){ const f=s2/24; g.lineTo(lerp(p0.hx,p0.ox,f),lerp(p0.hy,p0.oy,f)+Math.sin(f*9+ct*0.004)*R*0.02*Math.sin(f*Math.PI)); } g.stroke(); g.globalCompositeOperation='source-over'; }
-      if(ct>1200&&ct<9000){ const ext=eo(prog(ct,1200,3800)), brk=ct>=7400, al=brk?1-prog(ct,7400,8800):1, fl=brk?prog(ct,7400,8800):0, hs0=R*0.095, d1=hs0*2.2+fl*R*0.5, shk=brk?0:Math.sin(ct*0.09)*R*0.004*prog(ct,5200,7400);
+      if(ct>1200&&ct<9000){ const ext=eo(prog(ct,1200,3800)), brk=ct>=4200, al=brk?1-prog(ct,4200,5600):1, fl=brk?prog(ct,4200,5600):0, hs0=R*0.095, d1=hs0*2.2+fl*R*0.5, shk=brk?0:Math.sin(ct*0.09)*R*0.012*prog(ct,1800,4200);
         for(let k=0;k<9;k++){ const a=k/9*TAU+0.2+fl*0.3*(k%2?1:-1), d2=d1+(R*1.2-d1)*ext+fl*R*0.8; realChain(g,p0.hx+Math.cos(a)*d1+shk,p0.hy+Math.sin(a)*d1,p0.hx+Math.cos(a)*d2,p0.hy+Math.sin(a)*d2,Math.max(2,Math.round(16*ext)),0.95*al,fl*0.4,p0.hx,p0.hy,R); }
-        if(ct>=7400&&ct<8600){ g.globalCompositeOperation='lighter'; for(let i=0;i<46;i++){ const q=prog(ct,7400,8600), an=hh(i,111)*TAU, d=R*(0.15+0.9*q*(0.4+hh(i,112))); g.strokeStyle='rgba(255,'+(160+60*hh(i,113))+',90,'+(1-q)+')'; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0.hx+Math.cos(an)*d*0.8,p0.hy+Math.sin(an)*d*0.8); g.lineTo(p0.hx+Math.cos(an)*d,p0.hy+Math.sin(an)*d); g.stroke(); } g.globalCompositeOperation='source-over'; setFlash(ct,7400,500,'255,225,200'); } }
+        if(ct>=2200&&ct<4200){ const tn=prog(ct,2200,4200); g.globalCompositeOperation='lighter'; for(let k=0;k<9;k++){ const a=k/9*TAU+0.2; for(let j=0;j<3;j++){ const rr=hs0*2.2+(R*1.2-hs0*2.2)*ext*(0.3+0.22*j), x=p0.hx+Math.cos(a)*rr, y=p0.hy+Math.sin(a)*rr; if(hh(k*3+j,120+Math.floor(ct/120))<tn*0.85){ g.strokeStyle='rgba(255,'+(150+80*hh(k,121))+',90,'+(0.85*tn)+')'; g.lineWidth=1.6; g.beginPath(); g.moveTo(x,y); g.lineTo(x+(hh(k,122+j)-0.5)*R*0.07,y+(hh(k,123+j)-0.5)*R*0.07); g.stroke(); } } } glow(g,p0.hx,p0.hy,R*0.5*tn,'255,70,50',0.18*tn); g.globalCompositeOperation='source-over'; }
+        if(ct>=4200&&ct<5400){ g.globalCompositeOperation='lighter'; for(let i=0;i<46;i++){ const q=prog(ct,4200,5400), an=hh(i,111)*TAU, d=R*(0.15+0.9*q*(0.4+hh(i,112))); g.strokeStyle='rgba(255,'+(160+60*hh(i,113))+',90,'+(1-q)+')'; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0.hx+Math.cos(an)*d*0.8,p0.hy+Math.sin(an)*d*0.8); g.lineTo(p0.hx+Math.cos(an)*d,p0.hy+Math.sin(an)*d); g.stroke(); } g.globalCompositeOperation='source-over'; setFlash(ct,7400,500,'255,225,200'); } }
       const hs=R*0.095*p0.sc*(1+0.1*beat); glow(g,p0.hx,p0.hy,hs*2.4,'255,20,30',0.22+0.25*beat);
       heartDraw(g,p0.hx,p0.hy,hs,1,0.35+0.5*beat);
       if(p0.oa>0.01) oneOrb(g,p0.ox,p0.oy,R*0.12*p0.sc*(1+0.05*beat),ct,p0.oa,true);
@@ -2544,8 +2545,8 @@ function playCutscene(p,outs,kind,preview,extra){
     cutT.push(setTimeout(()=>startAmb(55,82.41),T_DET+400));
   }
   if(!reduce&&kind==='secret'){
-    SHIFTT([[300,'Determination.'],[1700,'Bound in chains,'],[3100,'it was born in you.'],[6900,'and it broke them all.'],[5000,'Before all things, there was One.'],[7700,'Two lights. Two beginnings.'],[9400,'Neither was enough alone.'],[11900,'One was made for the world.'],[13000,'One was made in you.'],[14400,'It was never luck.'],[16800,'Nor chance.'],[18700,'It was you.'],[19600,''],[24400,''],[26400,'Every ending'],[28000,'and every beginning'],[29300,'become one.'],[T_SEC,'???']]).forEach(x=>cutT.push(setTimeout(()=>{ $('cutTitle').textContent=x[1]; },x[0])));
-    cutT.push(setTimeout(()=>{ startAmb(36.71,55); sndCrash(); },T_SEC+OFF_SEC));
+    SHIFTT([[300,'Determination.'],[1700,'Bound in chains,'],[3100,'it was born in you.'],[4300,'and it broke them all.'],[6100,'And the One was waiting.'],[7700,'Two lights. Two beginnings.'],[9400,'Neither was enough alone.'],[11900,'One was made for the world.'],[13000,'One was made in you.'],[14400,'It was never luck.'],[16800,'Nor chance.'],[18700,'It was you.'],[19600,''],[24400,''],[26400,'Every ending'],[28000,'and every beginning'],[29300,'become one.'],[T_SEC,'???']]).forEach(x=>cutT.push(setTimeout(()=>{ $('cutTitle').textContent=x[1]; },x[0])));
+    cutT.push(setTimeout(()=>sndCrash(),4200+OFF_SEC)); cutT.push(setTimeout(()=>{ startAmb(36.71,55); sndCrash(); },T_SEC+OFF_SEC));
   }
   const endY=-(REEL_SPIN-1)*REEL_H;
   const t0=reduce?0:K.arrive+(kind==='secret'?0:DWELL), spinAt=t0+200;
