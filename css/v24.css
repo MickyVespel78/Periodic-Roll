@@ -194,3 +194,18 @@ body{
 .fg-aw.done{border-style:solid;background:linear-gradient(135deg,color-mix(in srgb,#ffd36a 20%,transparent),transparent)}
 @keyframes fgPulse{50%{box-shadow:0 0 38px -2px rgba(255,200,90,.85)}}
 @media (max-width:520px){.fg-chips{grid-template-columns:1fr 1fr 1fr}.fg-aw{grid-template-columns:auto 1fr}.fg-tag{grid-column:1/-1;justify-self:start}}
+
+/* ---- v2.4 Atomix: finisher and awakening cutscenes, awakened panel ---- */
+.ab-cine.on .ct{animation-duration:5.6s}
+.ab-cine.evo.on .ct{animation-duration:7.4s}
+.ab-cine.evo .ct small{color:#ffe28a}
+.ab-cine.evo .ct b{background:linear-gradient(180deg,#fff,#ffd76a 60%,#ffb000);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,200,80,.7))}
+.ab-charge canvas{animation:abCharge .5s ease-in-out infinite alternate}
+@keyframes abCharge{from{filter:brightness(1) saturate(1)}to{filter:brightness(1.18) saturate(1.3)}}
+.ab-hit canvas{animation:abHit .75s ease-out both}
+@keyframes abHit{0%{filter:brightness(3) contrast(1.4) saturate(0)}18%{filter:brightness(1.6) contrast(1.3) saturate(1.5) hue-rotate(12deg)}100%{filter:none}}
+.fg-evo{margin-top:12px;border:1px solid color-mix(in srgb,#ffd76a 55%,transparent);border-radius:14px;padding:12px 14px;background:linear-gradient(135deg,color-mix(in srgb,#ffd76a 18%,transparent),transparent 70%);display:grid;gap:10px}
+.fg-evo b{font-family:var(--f-display);letter-spacing:.04em}
+.fg-evo small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:3px}
+.fg-evb{display:flex;flex-wrap:wrap;gap:8px}
+.fg-evb .gbtn{flex:1 1 150px}

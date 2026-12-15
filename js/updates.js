@@ -2,6 +2,14 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'2.5',date:'2026-12-15',title:'Awakening, for real',tag:'Atomix update',
+  sum:'Every mutation now changes the world around your Atomix, the Awakening is a true evolution with its own cutscene, Chess looks the part, and the Finisher cutscene is bigger.',
+  sec:[
+   {h:'Finisher',li:['The Finisher cutscene now plays whenever it lands. You no longer need to avoid damage.','A longer, more cinematic cutscene: a low hero shot, an orbit, the strike, a slow-motion impact with a camera punch-in, and a crane shot away.']},
+   {h:'Mutation worlds',li:['Every mutation changes the whole arena: planets, suns, meteors, a black hole with a glowing disc, a rift, a galaxy, portals, crystals, light beams, a giant heart, an eclipse, glitch panels and a chessboard.','Awakened Atomix stand in a golden sanctum.']},
+   {h:'Awakening',li:['The evolved body now has real new parts: gold armour, a double crown, spiked pauldrons, solid wings of gold feathers, a wheel of blades, a halo, orbiting stars, a rune circle and glowing gold veins.','When you buy Awakening, a full evolution cutscene plays: the Atomix gathers light, turns white and bursts into its new form.','Watch the evolution again, or switch between the base and awakened forms, from the Forge panel under the viewer.']},
+   {h:'Chess',li:['The Chess form is redesigned with real chess pieces circling it, rook turrets on its back, a golden queen above its head, a board under its feet and a beam of brilliance.']}
+  ]},
  {id:'2.4',date:'2026-12-15',title:'The Deep Lab',tag:'Biggest update yet',
   sum:'A full redesign of the whole game, Chess becomes a 1% perfect roll on every roll, a new Atomix Forge with cheaper upgrades, and a true Awakening evolution.',
   sec:[

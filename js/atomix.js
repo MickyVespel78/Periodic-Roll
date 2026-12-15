@@ -223,12 +223,14 @@ function pumpThumbs(){
 }
 
 /* ---------- UI ---------- */
+let pendingEvo=false, asBase=false;
+const lvView=z=>asBase?Math.min(10,lvOf(z)):lvOf(z);
 let sel=0, filt='all', form=0, ult=false, vmode='inspect';
-function hint(){ const h=$('atxHint'); if(h) h.textContent=vmode==='battle'?'Battle: beat the opponent. Hits fill your energy; at 100% press Ultimate (E). While it lasts your moves change, and the Finisher (R) plays a cutscene if it lands and you take no damage. One use per Ultimate.':'Inspect: drag to spin, scroll or pinch to zoom. Try every move and form. Turn on Ultimate (E), then use the Finisher (R) to see its cutscene.'; }
+function hint(){ const h=$('atxHint'); if(h) h.textContent=vmode==='battle'?'Battle: beat the opponent. Hits fill your energy; at 100% press Ultimate (E). While it lasts your moves change, and the Finisher (R) plays a full cutscene when it lands. One use per Ultimate.':'Inspect: drag to spin, scroll or pinch to zoom. Try every move and form. Turn on Ultimate (E), then use the Finisher (R) to see its cutscene.'; }
 function onHud(o){ const mv=document.querySelector('.atx-moves'); if(mv) mv.classList.toggle('ulton',!!o.ult);
   document.querySelectorAll('.atx-moves .mv').forEach(b=>{ const a=b.dataset.a;
     if(a==='ult'){ b.style.setProperty('--en',(o.mode==='inspect'?100:o.energy)+'%'); b.classList.toggle('ready',!!o.ultReady); b.classList.toggle('on',!!o.ult); b.setAttribute('aria-pressed',String(!!o.ult)); ult=!!o.ult; }
-    else if(a==='finisher'){ const f=o.fin||{}; b.hidden=!o.ult; b.classList.toggle('used',!!f.used); b.classList.toggle('flaw',!!f.flawless&&!f.used); b.classList.toggle('cool',!!f.used||o.busy); const n=b.querySelector('b'); if(n) n.textContent=f.used?'Finisher used':(f.name||'Finisher'); const sm=b.querySelector('small'); if(sm) sm.textContent=f.used?'one use per Ultimate':(f.flawless?'No damage taken':'Damaged: no cutscene'); }
+    else if(a==='finisher'){ const f=o.fin||{}; b.hidden=!o.ult; b.classList.toggle('used',!!f.used); b.classList.toggle('flaw',!!f.flawless&&!f.used); b.classList.toggle('cool',!!f.used||o.busy); const n=b.querySelector('b'); if(n) n.textContent=f.used?'Finisher used':(f.name||'Finisher'); const sm=b.querySelector('small'); if(sm) sm.textContent=f.used?'one use per Ultimate':'Strongest move, with a cutscene'; }
     else { const c=Math.max(0,Math.min(1,o.cd[a]||0)); b.style.setProperty('--cd',c); b.classList.toggle('cool',c>0||o.busy);
       const L=o.ult?{attack:'Ultimate Combo',block:'Aegis Counter',special:'Ultimate '+(o.special||'')}:{attack:'Attack',block:'Block',special:o.special||''}; const n=b.querySelector('b'); if(n&&L[a]!=null&&n.textContent!==L[a]) n.textContent=L[a]; } }); }
 function grid(){
@@ -264,7 +266,9 @@ function upBlock(z){
    +'<div class="fg-chips">'+chip('Damage',10)+chip('Health',12)+chip('Defence',5)+'</div>'
    +buy
    +(can?'<div class="fg-bal"><span>Your shards</span><b>'+fmtS(have)+'</b></div>':'')
-   +'<div class="fg-aw '+awState+'"><div class="fg-awi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-10 5 5 2-8 2 8 5-5 2 10z" fill="currentColor"/><rect x="3" y="19" width="18" height="2" rx="1" fill="currentColor"/></svg></div><div><b>AWAKENING</b><small>'+(aw?'Active: crown, halo, wings of light, orbiting stars, +50% damage, +60% health, +25% defence.':'Reach level 10, then evolve it: a golden crown, a halo, wings of light, orbiting stars, a bigger body, +50% damage, +60% health and +25% defence.')+'</small></div><span class="fg-tag">'+(aw?'ACTIVE':l>=UPN?'READY':'LOCKED')+'</span></div></section>';
+   +'<div class="fg-aw '+awState+'"><div class="fg-awi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-10 5 5 2-8 2 8 5-5 2 10z" fill="currentColor"/><rect x="3" y="19" width="18" height="2" rx="1" fill="currentColor"/></svg></div><div><b>AWAKENING</b><small>'+(aw?'Active: crown, halo, wings of light, orbiting stars, +50% damage, +60% health, +25% defence.':'Reach level 10, then evolve it: a golden crown, a halo, wings of light, orbiting stars, a bigger body, +50% damage, +60% health and +25% defence.')+'</small></div><span class="fg-tag">'+(aw?'ACTIVE':l>=UPN?'READY':'LOCKED')+'</span></div>'
+   +(aw?'<div class="fg-evo"><div><b>Awakened form</b><small>Gold armour, a double crown, solid wings of gold feathers, a wheel of blades, a halo, orbiting stars and a rune circle. Its arena becomes a golden sanctum.</small></div><div class="fg-evb"><button type="button" class="gbtn" data-evo="1">Watch the evolution</button><button type="button" class="gbtn" data-awt="1">'+(asBase?'Show awakened form':'Show base form')+'</button></div></div>':'')
+   +'</section>';
 }
 function view(z){
   const g=G(), box=$('atxView');
@@ -292,7 +296,7 @@ function view(z){
    +'<div class="atx-stats" style="--gc:'+F.c+'">'+st.map((v,i)=>'<div><span>'+L[i]+'</span><i><b style="width:'+v+'%"></b></i><span>'+v+'</span></div>').join('')+'</div>'
    +'<ul class="atx-ab">'+abs.map(a=>'<li><small>'+a[2]+'</small><b>'+a[0]+'</b>'+a[1]+'</li>').join('')+'</ul>'
    +'<div class="atx-muts">'+ms.map(m=>'<span style="border-color:'+MUT_COL[m[0]]+'">'+mname(m[0])+' ×'+m[1]+'</span>').join('')+(given(z).length?'<span class="gift">Gift from the owner</span>':'')+'</div>';
-  load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=tname(M,z,f)+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:vmode,infoOf,onHud,onMode:m=>{ vmode=m; hint(); }}); viewer.show(z,inf,form,ult,lvOf(z)); hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
+  load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=tname(M,z,f)+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:vmode,infoOf,onHud,onMode:m=>{ vmode=m; hint(); }}); viewer.show(z,inf,form,ult,lvView(z),pendingEvo); pendingEvo=false; hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
 }
 let toastT=null;
 function toast(t){ const el=$('atxToast'); if(!el||!t) return; el.textContent=t; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('go'),1400); }
@@ -320,12 +324,14 @@ function init(){
     if(a&&viewer){ e.preventDefault(); e.stopPropagation(); doMove(a); }
   },true);
   document.querySelectorAll('.atx-filter .gbtn').forEach(b=>b.addEventListener('click',()=>{ filt=b.dataset.f; document.querySelectorAll('.atx-filter .gbtn').forEach(x=>x.classList.toggle('on',x===b)); grid(); }));
-  $('atxGrid').addEventListener('click',e=>{ const b=e.target.closest('.ax'); if(!b||b.classList.contains('lock')) return; const z=+b.dataset.z; if(z!==sel){ sel=z; form=0; ult=false; } document.querySelectorAll('.ax.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); view(sel);
+  $('atxGrid').addEventListener('click',e=>{ const b=e.target.closest('.ax'); if(!b||b.classList.contains('lock')) return; const z=+b.dataset.z; if(z!==sel){ sel=z; form=0; ult=false; asBase=false; } document.querySelectorAll('.ax.sel').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); view(sel);
     if(window.matchMedia('(max-width:859px)').matches) $('atxView').scrollIntoView({behavior:'smooth',block:'start'}); });
   $('atxView').addEventListener('click',e=>{
-    const f=e.target.closest('.af'); if(f&&viewer){ form=+f.dataset.m; document.querySelectorAll('.af').forEach(x=>x.classList.toggle('on',x===f)); viewer.show(sel,infoOf(sel),form,ult,lvOf(sel)); toast(form?mname(form)+' form':'Normal form'); return; }
+    const f=e.target.closest('.af'); if(f&&viewer){ form=+f.dataset.m; document.querySelectorAll('.af').forEach(x=>x.classList.toggle('on',x===f)); viewer.show(sel,infoOf(sel),form,ult,lvView(sel)); toast(form?mname(form)+' form':'Normal form'); return; }
+    const ev=e.target.closest('[data-evo]'); if(ev&&viewer){ asBase=false; document.querySelectorAll('[data-awt]').forEach(x=>x.textContent='Show base form'); viewer.evolve(); const st=document.querySelector('.atx-stage'); if(st) st.scrollIntoView({behavior:'smooth',block:'nearest'}); return; }
+    const aw=e.target.closest('[data-awt]'); if(aw&&viewer){ asBase=!asBase; aw.textContent=asBase?'Show awakened form':'Show base form'; viewer.show(sel,infoOf(sel),form,ult,lvView(sel)); toast(asBase?'Base form':'Awakened form'); return; }
     const m=e.target.closest('.mv'); if(m) doMove(m.dataset.a);
-    const ub=e.target.closest('.atx-upbtn'); if(ub&&!ub.disabled){ ub.disabled=true; const z=+ub.dataset.z; G().upgradeAtx(z).then(()=>{ view(sel); toast(lvOf(z)>=UPN+1?'AWAKENED':'Upgraded to level '+lvOf(z)); },err=>{ ub.disabled=false; toast(err&&err.message||'Could not upgrade'); }); }
+    const ub=e.target.closest('.atx-upbtn'); if(ub&&!ub.disabled){ ub.disabled=true; const z=+ub.dataset.z; G().upgradeAtx(z).then(()=>{ if(lvOf(z)>=UPN+1){ pendingEvo=true; asBase=false; } view(sel); toast(lvOf(z)>=UPN+1?'AWAKENED':'Upgraded to level '+lvOf(z)); },err=>{ ub.disabled=false; toast(err&&err.message||'Could not upgrade'); }); }
   });
 }
 window.PRAtomix={SIG,famOf,unlocked,formsOf,open};
