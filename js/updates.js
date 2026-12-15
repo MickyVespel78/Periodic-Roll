@@ -2,15 +2,12 @@
 (function(){
 'use strict';
 var UPDATES=[
- {id:'2.6',date:'2026-12-15',title:'The ??? cutscene, reordered',tag:'Polish',
-  sum:'The ??? cutscene now builds up the chains before they break, and the stars are gone.',
-  sec:[{h:'Changed',li:['The chains now crack and glow as they strain, so the break no longer feels sudden, and the One appears only after they have broken.','Removed the star dots from the ??? cutscene and reworded the lines that mentioned them.','The ??? theme song is untouched.']}]},
  {id:'2.5',date:'2026-12-15',title:'Awakening, for real',tag:'Atomix update',
   sum:'Every mutation now changes the world around your Atomix, the Awakening is a true evolution with its own cutscene, Chess looks the part, and the Finisher cutscene is bigger.',
   sec:[
    {h:'Finisher',li:['The Finisher cutscene now plays whenever it lands. You no longer need to avoid damage.','A longer, more cinematic cutscene: a low hero shot, an orbit, the strike, a slow-motion impact with a camera punch-in, and a crane shot away.']},
    {h:'Mutation worlds',li:['Every mutation changes the whole arena: planets, suns, meteors, a black hole with a glowing disc, a rift, a galaxy, portals, crystals, light beams, a giant heart, an eclipse, glitch panels and a chessboard.','Awakened Atomix stand in a golden sanctum.']},
-   {h:'Awakening',li:['The evolved body now has real new parts: gold armour, a double crown, spiked pauldrons, solid wings of gold feathers, a wheel of blades, a halo, orbiting stars, a rune circle and glowing gold veins.','When you buy Awakening, a full evolution cutscene plays: the Atomix gathers light, turns white and bursts into its new form.','Watch the evolution again, or switch between the base and awakened forms, from the Forge panel under the viewer.']},
+   {h:'Awakening',li:['The evolved body now has real new parts: gold armour, a double crown, spiked pauldrons, solid wings of gold feathers, a wheel of blades, a halo, a rune circle and glowing gold veins.','When you buy Awakening, a full evolution cutscene plays: the Atomix gathers light, turns white and bursts into its new form.','Watch the evolution again, or switch between the base and awakened forms, from the Forge panel under the viewer.']},
    {h:'Chess',li:['The Chess form is redesigned with real chess pieces circling it, rook turrets on its back, a golden queen above its head, a board under its feet and a beam of brilliance.']}
   ]},
  {id:'2.4',date:'2026-12-15',title:'The Deep Lab',tag:'Biggest update yet',
@@ -18,7 +15,7 @@ var UPDATES=[
   sec:[
    {h:'Redesign',li:['The whole game was redesigned: a floating glass header, glowing element tiles, a new roll readout, HUD-style stats, new cards, tabs, buttons, leaderboards and windows in light and dark.','Atomix animations and the roll cutscenes are unchanged.']},
    {h:'Chess',li:['Chess is now a 1% perfect roll on every single roll. It still pays the same as Absolute per tile.','Preview Chess from the mutation previews, and Atomix now has a Chess form with a checkerboard body, orbiting chess pieces and a floating "!!" badge.']},
-   {h:'Atomix Forge',li:['A new upgrade panel on every Atomix, with level pips, damage, health and defence chips and a clear progress button.','Upgrades are much cheaper: 25K shards for the first, rising to 3M for the tenth.','AWAKENING now costs 10M shards, and the Atomix truly evolves: a bigger body, golden armour, a crown, a halo, light wings, orbiting stars, a rune circle and rising embers, plus +50% damage, +60% health and +25% defence.']},
+   {h:'Atomix Forge',li:['A new upgrade panel on every Atomix, with level pips, damage, health and defence chips and a clear progress button.','Upgrades are much cheaper: 25K shards for the first, rising to 3M for the tenth.','AWAKENING now costs 10M shards, and the Atomix truly evolves: a bigger body, golden armour, a crown, a halo, light wings and a rune circle, plus +50% damage, +60% health and +25% defence.']},
    {h:'Fixes',li:['Seaborgium\'s head is truly solid now. Its faces were turned inside out, which made it look see-through.','Resetting your progress keeps your Atomix upgrades.']}
   ]},
  {id:'2.3',date:'2026-12-13',title:'Upgrades, Awakening and a real brilliant move',tag:'Update',
@@ -36,9 +33,6 @@ var UPDATES=[
    {h:'Cutscenes',li:['Every roll cutscene now plays the whole scene clean first, with only a quiet caption at the bottom. The odds and the reels arrive after it finishes.','New wording across all of them, and a dimmed glass console for the reels so the numbers stay readable.','The ??? cutscene keeps its music and gets a slower, brighter title.']},
    {h:'Atomix',li:['A labeled Full screen button sits at the top right of every Atomix view and fills the entire page. G and Esc still work.','Better animation: attacks now wind up, strike and recover, creatures breathe and shift their weight, and now and then they look around, yawn, flick their tails or stretch their wings. Hits make them recoil.','Seaborgium now stays completely still when idle: the camera, the arena and the creature all hold.']}
   ]},
- {id:'2.1',date:'2026-12-12',title:'Full screen and a better roll cutscene look',tag:'Polish',
-  sum:'Inspect goes full screen, the roll cutscenes look better, and Seaborgium stands still.',
-  sec:[{h:'Changed',li:['Full screen for Atomix: the button in the top right of the 3D view, or press G. Esc exits. Moves, forms and the Finisher all work in full screen.','Every roll cutscene keeps its layout and size with a new look: a glowing cabinet with a turning rim, glossy reels, brighter winning tiles and a shimmering title. This covers all mutation cutscenes and both rebirths.','Removed the floating star dots from the Atomix arena.','Seaborgium\u2019s sea serpent now stays perfectly still when idle. It only moves when it attacks.']}]},
  {id:'2.0',date:'2026-12-12',title:'The Atomix Awakening',tag:'Biggest update yet',
   sum:'Every Atomix is now a fully rigged 3D creature with its own skeleton and animations, the Ultimate has its own moveset and a cinematic Finisher, and the whole game got a new look.',
   sec:[
@@ -64,6 +58,12 @@ var UPDATES=[
   sum:'Periodic Roll went live.',
   sec:[{h:'Added',li:['Six-tile rolling, mutations and rebirth.','Accounts with cloud save and a worldwide leaderboard on Supabase.','Server-side rolling so results can’t be faked, light and dark theme, game icon and web manifest.']}]}
 ];
+/* Notice log: small fixes and tweaks. Only big updates go in UPDATES above. Newest first. */
+var NOTICES=[
+ {d:'2026-12-15',t:'Rift and Universe forms no longer have star textures, the Awakening has no floating star dots, and the Finisher and Awakening cutscenes zoom out further.'},
+ {d:'2026-12-15',t:'The ??? cutscene now builds up the chains before they break, the One appears only after, and its star dots are gone.'},
+ {d:'2026-12-12',t:'Full screen button for Atomix (or press G), roll cutscenes got a new look, Seaborgium stays still when idle, and the floating dots left the arena.'}
+];
 var KEY='periodic-roll-seen-update';
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function secs(u){ return u.sec.map(function(s){ return '<div class="log-sec"><h3>'+esc(s.h)+'</h3><ul>'+s.li.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ul></div>'; }).join(''); }
@@ -73,12 +73,13 @@ function build(){
    +'<div class="log-hero"><small>Update '+esc(L.id)+' · '+esc(L.date)+' · '+esc(L.tag)+'</small><h2 id="logTitle">'+esc(L.title)+'</h2><p>'+esc(L.sum)+'</p></div>'
    +'<div class="log-body">'+secs(L)+'<p class="log-h2">Previous updates</p>'
    +UPDATES.slice(1).map(function(u){ return '<details class="log-prev"><summary><span class="ver">v'+esc(u.id)+'</span>'+esc(u.title)+'<span class="dt">'+esc(u.date)+'</span></summary><div class="log-in"><p style="margin:0;color:var(--muted);font-size:13.5px">'+esc(u.sum)+'</p>'+secs(u)+'</div></details>'; }).join('')+'</div>'
+   +'<p class="log-h2">Notice log</p><div class="log-notes">'+NOTICES.map(function(n){ return '<p><span class="dt">'+esc(n.d)+'</span>'+esc(n.t)+'</p>'; }).join('')+'</div>'
    +'<div class="log-foot"><button type="button" class="gbtn" id="logOk">Close</button></div></div>';
   document.body.appendChild(el); return el;
 }
 var panel, btn, opener=null;
 function seen(){ try{ localStorage.setItem(KEY,UPDATES[0].id); }catch(e){} var d=document.getElementById('logDot'); if(d) d.hidden=true; if(btn) btn.classList.remove('news'); }
-function isNew(){ try{ return localStorage.getItem(KEY)!==UPDATES[0].id; }catch(e){ return true; } }
+function isNew(){ try{ var v=localStorage.getItem(KEY); if(v===UPDATES[0].id) return false; if(v&&!UPDATES.some(function(u){ return u.id===v; })) return false; return true; }catch(e){ return true; } }
 function open(o){
   if(!panel) panel=build(); panel.hidden=!o; if(btn) btn.setAttribute('aria-expanded',String(!!o));
   if(o){ opener=document.activeElement; var c=document.getElementById('logClose'); if(c) c.focus(); panel.querySelector('.log-card').scrollTop=0; }
@@ -92,6 +93,6 @@ function init(){
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&panel&&!panel.hidden){ e.stopPropagation(); open(false); } },true);
   if(isNew()) setTimeout(function(){ var cut=document.getElementById('cut'); if(!cut||cut.hidden) open(true); },900);
 }
-window.PRUpdates={list:UPDATES,open:open};
+window.PRUpdates={list:UPDATES,notices:NOTICES,open:open};
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();

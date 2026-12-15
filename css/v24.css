@@ -209,3 +209,7 @@ body{
 .fg-evo small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:3px}
 .fg-evb{display:flex;flex-wrap:wrap;gap:8px}
 .fg-evb .gbtn{flex:1 1 150px}
+.log-notes{display:grid;gap:8px;margin:6px 0 14px}
+.log-notes p{margin:0;font-size:13px;line-height:1.5;color:var(--muted);border-left:3px solid var(--accent);padding:4px 0 4px 10px}
+.log-notes .dt{display:block;font:600 10px var(--f-mono);letter-spacing:.14em;color:var(--ink);opacity:.6}
+.log-card>.log-h2,.log-card>.log-notes{margin-left:26px;margin-right:26px}

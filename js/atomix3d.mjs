@@ -17,7 +17,7 @@ const glowMat = (c, op = 0.9, side) => new THREE.MeshBasicMaterial({ color: c, t
 const TX = {};
 const keepT = t => { t.userData.keep = 1; return t; };
 const tx = (k, f) => TX[k] || (TX[k] = keepT(f()));
-const starsTex = () => tx('stars', () => canvasTex(256, 256, (g, w, h) => { const R = rng(5); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.4 + R() * 0.6) + ')'; const s = R() < 0.1 ? 2.5 : 1.2; g.beginPath(); g.arc(R() * w, R() * h, s, 0, TAU); g.fill(); } for (let i = 0; i < 5; i++) { const x = R() * w, y = R() * h, gr = g.createRadialGradient(x, y, 0, x, y, 50); gr.addColorStop(0, ['rgba(160,90,255,.5)', 'rgba(60,180,255,.45)', 'rgba(255,90,200,.4)'][i % 3]); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } }));
+const starsTex = () => cracksTex();
 const cracksTex = () => tx('cracks', () => canvasTex(128, 128, (g, w, h) => { const R = rng(9); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 4; for (let i = 0; i < 12; i++) { let x = R() * w, y = R() * h; g.lineWidth = 1 + R() * 2.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - .5) * 40; y += (R() - .5) * 40; g.lineTo(x, y); } g.stroke(); } }));
 const staticTex = () => tx('static', () => { const t = canvasTex(64, 64, (g, w, h) => { for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const v = Math.random(); g.fillStyle = v < 0.08 ? '#ff2a6d' : v < 0.16 ? '#05d9e8' : v < 0.5 ? '#fff' : '#000'; g.fillRect(x, y, 2, 2); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
 const diskTex = () => tx('disk', () => canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(128, 128, 40, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.32, 'rgba(255,240,220,1)'); gr.addColorStop(0.5, 'rgba(255,150,80,.9)'); gr.addColorStop(0.75, 'rgba(160,80,255,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.beginPath(); g.arc(128, 128, 50 + i * 2, Math.random() * 6, Math.random() * 6 + 2); g.stroke(); } }));
@@ -129,13 +129,9 @@ function awaken(B) {
   /* a wheel of blades turning behind the back */
   const wheel = new THREE.Group(); for (let i = 0; i < 12; i++) { const bl = new THREE.Mesh(geo('awbl', () => new THREE.OctahedronGeometry(1).scale(0.09, 0.62, 0.03).translate(0, 1.55, 0)), i % 2 ? gold : goldD); bl.rotation.z = i / 12 * TAU; wheel.add(bl); }
   const wr = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.03, 6, 64), glowMat('#ffe7a0', 0.7)); wheel.add(wr); wheel.position.set(0, 1.35, -0.85); addRoot(B, wheel); B.formAnims.push(t => { wheel.rotation.z = t * 0.28; });
-  const star = F('#ffe27a', { e: '#ffb000', ei: 1.1, m: 0.6, r: 0.25 });
-  orbiters(B, 8, 1.95, i => { const m = new THREE.Mesh(OCT(), star); m.scale.set(0.09, 0.24 + (i % 3) * 0.05, 0.09); return m; }, 0.65, 0.3, 1.35);
   const rays = new THREE.Group(); for (let i = 0; i < 14; i++) { const r = new THREE.Mesh(geo('ray', () => new THREE.PlaneGeometry(0.04, 1.4).translate(0, 0.9, 0)), glowMat('#ffd98a', 0.09, THREE.DoubleSide)); r.rotation.z = i / 14 * TAU; rays.add(r); } rays.position.set(0, 1.3, -0.8); addRoot(B, rays); B.formAnims.push(t => { rays.rotation.z = t * 0.12; });
   const rune = new THREE.Mesh(new THREE.RingGeometry(0.9, 2.3, 48), new THREE.MeshBasicMaterial({ map: runeTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   rune.rotation.x = -Math.PI / 2; rune.position.y = 0.05; addRoot(B, rune); B.formAnims.push(t => { rune.rotation.z = t * 0.35; rune.material.opacity = 0.8 + Math.sin(t * 2) * 0.15; });
-  const emb = []; for (let i = 0; i < 22; i++) { const sp = sprite('#ffd76a', 0.16, 0.9); sp.userData.k = Math.random(); sp.userData.a = Math.random() * TAU; sp.userData.r = 0.5 + Math.random() * 1.2; emb.push(sp); addRoot(B, sp); }
-  B.formAnims.push(t => { emb.forEach(sp => { const k = (sp.userData.k + t * 0.18) % 1; sp.position.set(Math.cos(sp.userData.a + t * 0.5) * sp.userData.r, 0.1 + k * 2.8, Math.sin(sp.userData.a + t * 0.5) * sp.userData.r); sp.material.opacity = 0.9 * Math.sin(k * Math.PI); }); });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.045, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.08; addRoot(B, ring);
   const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0x7df9ff, transparent: true, opacity: 0.7, depthWrite: false })); ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.14; addRoot(B, ring2);
   const halo2 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.BackSide })); halo2.position.y = 1.2; addRoot(B, halo2);
@@ -179,12 +175,12 @@ export function applyForm(B, form, ult) {
       disk.rotation.x = -Math.PI / 2 + 0.25; disk.position.y = 1.0; addRoot(B, disk); B.formAnims.push(t => { disk.rotation.z = t * 0.9; });
       if (ult) { const d2 = disk.clone(); d2.rotation.set(0.2, 0, 0); d2.scale.setScalar(0.8); addRoot(B, d2); B.formAnims.push(t => { d2.rotation.z = -t * 1.2; }); const ev = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14), new THREE.MeshBasicMaterial({ color: '#000' })); attach(B, B.anchors.top || B.anchors.head, ev).position.y = 0.5; const rim = sprite('#b48cff', 1.6, 0.8); attach(B, B.anchors.top || B.anchors.head, rim).position.y = 0.5; }
       B.suck = 1; break; }
-    case 6: { tint(B, ALL, '#3fd9d2', 0.5, { em: starsTex(), e: '#ffffff', ei: 1.1, op: 0.62 });
+    case 6: { tint(B, ALL, '#3fd9d2', 0.5, { em: cracksTex(), e: '#ff8cf5', ei: 1.0, op: 0.62 });
       const shm = glowMat('#ff5cf0', 0.85, THREE.DoubleSide), shm2 = glowMat('#3fd9d2', 0.85, THREE.DoubleSide);
       orbiters(B, ult ? 10 : 6, 1.5, i => { const m = new THREE.Mesh(geo('shard', () => new THREE.PlaneGeometry(0.1, 0.5)), i % 2 ? shm : shm2); m.scale.setScalar(U); return m; }, 0.8, 0.4, 1.1);
       if (ult) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.05, 6, 48), glowMat('#ff5cf0', 0.8)); ring.position.set(0, 1.3, -1.0); addRoot(B, ring); const inner = new THREE.Mesh(new THREE.CircleGeometry(1.35, 40), new THREE.MeshBasicMaterial({ map: starsTex(), transparent: true, opacity: 0.85 })); inner.position.set(0, 1.3, -1.02); addRoot(B, inner); B.formAnims.push(t => { ring.rotation.z = t; }); }
       break; }
-    case 11: { tint(B, ALL, '#141a4a', 0.82, { em: starsTex(), e: '#cfe0ff', ei: 1.3 }); tint(B, ['eye', 'glow'], '#5cc8ff', 0.8, { e: '#5cc8ff', ei: 2 });
+    case 11: { tint(B, ALL, '#141a4a', 0.82, { em: cracksTex(), e: '#8fb4ff', ei: 1.1 }); tint(B, ['eye', 'glow'], '#5cc8ff', 0.8, { e: '#5cc8ff', ei: 2 });
       const gal = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * U, 2.6 * U), new THREE.MeshBasicMaterial({ map: galaxyTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       gal.position.set(0, 1.3, -0.9); addRoot(B, gal); B.formAnims.push(t => { gal.rotation.z = t * 0.35; });
       if (ult) { const g2 = gal.clone(); g2.rotation.x = -Math.PI / 2; g2.position.set(0, 0.05, 0); g2.scale.setScalar(1.4); addRoot(B, g2); B.formAnims.push(t => { g2.rotation.z = -t * 0.3; }); }
@@ -714,7 +710,7 @@ export function createViewer(host, opts = {}) {
       else if (t < 3.0) { const a = smooth(2.2, 3.0, t); pos = c.clone().addScaledVector(dir, -1.5).addScaledVector(side, 1.2 + a * 0.7).add(V(0, 1.4, 0)); look = to().clone().add(V(0, 0.3, 0)); fov = 36 + a * 10; }
       else if (t < 3.9) { const a = smooth(3.0, 3.9, t), tp = to(); pos = tp.clone().addScaledVector(dir, -3.6 + a * 1.0).addScaledVector(side, 1.7 - a * 0.9).add(V(0, 0.7, 0)); look = tp; fov = 36 - a * 9; }
       else { const a = smooth(3.9, 6.4, t); pos = mid.clone().addScaledVector(side, 6.8 + a * 2.6).addScaledVector(dir, -a * 1.5).add(V(0, 1.6 + a * 2.4, 0)); look = mid.clone().add(V(0, 0.8, 0)); fov = 36 + a * 6; }
-      const bl = smooth(0, 0.35, t); cam.position.lerpVectors(keep.p, pos, bl); const tgp = V().lerpVectors(keep.t, look, bl); cam.lookAt(tgp); cam.fov = keep.fov + (fov - keep.fov) * bl; cam.updateProjectionMatrix(); } };
+      pos.sub(look).multiplyScalar(1.32).add(look); const bl = smooth(0, 0.35, t); cam.position.lerpVectors(keep.p, pos, bl); const tgp = V().lerpVectors(keep.t, look, bl); cam.lookAt(tgp); cam.fov = keep.fov + (fov - keep.fov) * bl; cam.updateProjectionMatrix(); } };
     host.classList.add('ab-cutting'); cineEl.querySelector('small').textContent = 'ULTIMATE FINISHER · ' + f.info.title; cineEl.querySelector('b').textContent = name; cineEl.querySelector('em').textContent = demo ? 'Demonstration' : 'Direct hit';
     cineEl.classList.remove('on'); void cineEl.offsetWidth; cineEl.classList.add('on'); hud.hidden = true; ctl.enabled = false; ctl.autoRotate = false; flash(B.fc);
     /* beat 1 (0 to 2.2): the beast roars, rings and light gather, the world bends towards it */
@@ -749,7 +745,7 @@ export function createViewer(host, opts = {}) {
       if (t < 2.4) { const a = smooth(0, 2.4, t); pos = c.clone().add(V(Math.sin(a * 1.2) * (5.2 - 1.8 * a), 0.2 + a * 0.5, Math.cos(a * 1.2) * (5.2 - 1.8 * a))); look = c.clone().add(V(0, 0.3, 0)); fov = 44 - 8 * a; }
       else if (t < 3.7) { const a = (t - 2.4) / 1.3, ang = 1.2 + a * 3.2; pos = c.clone().add(V(Math.sin(ang) * 3.4, 0.7 + a * 0.8, Math.cos(ang) * 3.4)); look = c.clone(); fov = 36 - a * 6; }
       else { const a = smooth(3.7, 8.0, t); const r = 4.4 + S * 0.45 + a * 2.2; pos = c.clone().add(V(Math.sin(4.4 + a * 1.1) * r, 0.9 + a * 1.6, Math.cos(4.4 + a * 1.1) * r)); look = c.clone().add(V(0, 0.5, 0)); fov = 38 + a * 4; void dir0; }
-      const bl = smooth(0, 0.4, t); cam.position.lerpVectors(keep.p, pos, bl); cam.lookAt(V().lerpVectors(keep.t, look, bl)); cam.fov = keep.fov + (fov - keep.fov) * bl; cam.updateProjectionMatrix();
+      pos.sub(look).multiplyScalar(1.3).add(look); const bl = smooth(0, 0.4, t); cam.position.lerpVectors(keep.p, pos, bl); cam.lookAt(V().lerpVectors(keep.t, look, bl)); cam.fov = keep.fov + (fov - keep.fov) * bl; cam.updateProjectionMatrix();
       if (t < 3.65) { evoK = smooth(0.3, 3.5, t); wm.opacity = evoK * evoK; cocoon.material.opacity = evoK * 0.5; cocoon.scale.setScalar(1 + evoK * 1.5 + Math.sin(t * 9) * 0.04 * evoK); }
     } };
     host.classList.add('ab-cutting'); cineEl.querySelector('small').textContent = 'AWAKENING'; cineEl.querySelector('b').textContent = f.info.title + ' evolves'; cineEl.querySelector('em').textContent = 'Its true form';

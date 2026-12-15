@@ -104,6 +104,12 @@ Deno.serve(async (req) => {
 
     if (act === "lookup") return j({ target: tlabel, me: !other, stats: stats(D, await pendingCount(tuid)) });
 
+    if (act === "awakenall") {
+      D.atx = (D.atx && typeof D.atx === "object") ? D.atx : {};
+      D.atxl = (D.atxl && typeof D.atxl === "object") ? D.atxl : {};
+      for (let z = 1; z <= 118; z++) { D.atx[z] = [0, ...Object.keys(MAPS).map(Number)]; D.atxl[z] = 11; }
+      return done();
+    }
     if (act === "giveatx" && body.all) {
       D.atx = (D.atx && typeof D.atx === "object") ? D.atx : {};
       for (let z = 1; z <= 118; z++) D.atx[z] = [0, ...Object.keys(MAPS).map(Number)];

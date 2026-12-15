@@ -2722,6 +2722,10 @@ function initOwner(){
     ab.addEventListener('click',()=>run(async()=>{ const d=await call({action:'giveatx',all:true});
       if(target){ showStats(d.stats,d.target); msg.textContent='Every Atomix, in every form, is unlocked for '+d.target+'.'; return; }
       applyRemote(d); repaint(); msg.textContent='Every Atomix, in every form, is unlocked for you.'; })); } }
+  { const ab=$('ownAwakenAll'); if(ab){ ab.textContent=target?'Awaken every Atomix for player':'Awaken every Atomix';
+    ab.addEventListener('click',()=>run(async()=>{ const d=await call({action:'awakenall'});
+      if(target){ showStats(d.stats,d.target); msg.textContent='Every Atomix is unlocked and awakened for '+d.target+'.'; return; }
+      applyRemote(d); repaint(); msg.textContent='Every Atomix is unlocked and awakened for you.'; })); } }
   $('ownGo').addEventListener('click',()=>run(async()=>{
     const z=+$('ownEl').value, m=+$('ownMut').value;
     const d=await call({action:'give',z,m});
