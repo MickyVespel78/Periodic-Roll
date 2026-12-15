@@ -273,7 +273,7 @@ function upBlock(z){
 function view(z){
   const g=G(), box=$('atxView');
   if(viewer){ viewer.dispose(); viewer=null; }
-  if(!z){ box.innerHTML='<p class="atx-empty">'+(document.querySelector('.ax:not(.lock)')?'Select an unlocked Atomix to view it in 3D.':'Every Atomix is locked for now. Any mutation on an element unlocks its Atomix. The starred ones (Francium, Americium, Seaborgium) have special designs.')+'</p>'; return; }
+  if(!z){ box.innerHTML='<p class="atx-empty">'+(document.querySelector('.ax:not(.lock)')?'Select an unlocked Atomix to view it in 3D.':'Every Atomix is locked for now. Any mutation on an element unlocks its Atomix.')+'</p>'; return; }
   const f=famOf(z), F=FAM[f], Xt=EXTRA[z], st=statsOf(z), ms=mutsOn(z), fs=formsOf(z), inf=infoOf(z);
   if(fs.indexOf(form)<0) form=0;
   const abs=[[SIG[z-1][1],SIG[z-1][2],'Signature']].concat(Xt?Xt.ab.filter(a=>a[0]!==SIG[z-1][1]).map(a=>[a[0],a[1],'Special']):[]).concat([[F.ab[0],F.ab[1],F.t],[F.ab2[0],F.ab2[1],F.t]]);

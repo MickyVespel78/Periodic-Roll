@@ -60,6 +60,7 @@ var UPDATES=[
 ];
 /* Notice log: small fixes and tweaks. Only big updates go in UPDATES above. Newest first. */
 var NOTICES=[
+ {d:'2026-12-15',t:'Light mode has a new crisper look, the Black Hole form is brighter so Seaborgium\'s head is easy to see, and the yellow star on the Atomix tiles is gone.'},
  {d:'2026-12-15',t:'Every mutation now has its own named special attack on the F button, including a new Brilliant Move for Chess. Americium\'s Freedom Blast throws feather shards instead of stars.'},
  {d:'2026-12-15',t:'Rift and Universe forms no longer have star textures, the Awakening has no floating star dots, and the Finisher and Awakening cutscenes zoom out further.'},
  {d:'2026-12-15',t:'The ??? cutscene now builds up the chains before they break, the One appears only after, and its star dots are gone.'},
