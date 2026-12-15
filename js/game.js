@@ -77,8 +77,12 @@ function mutate(L,R){
   /* Determination outranks everything up to Omniverse: every mutated tile becomes it, or one random tile if none mutated. Absolute and The One are never touched. */
   if(detP>0&&R.bern(detP)){
     if(m.every(x=>x===10)){ for(let i=0;i<6;i++) m[i]=13; return m; }
-    /* a 1% perfect roll: the joke Chess mutation takes Determination's place */
-    const tag=R.bern(CHESS_P)?14:12;
+    const tag=12;
+    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
+    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
+  } else if(R.bern(CHESS_P)&&!m.every(x=>x===10)){
+    /* every roll has a 1% chance of a perfect roll: the joke Chess mutation (pays like Absolute) */
+    const tag=14;
     let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
     if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
   }
@@ -561,7 +565,7 @@ function renderDisc(){
     [10,'Once an Absolute forms, every other tile has a 3 in 5 chance to be pulled into it. All six tiles Absolute makes The One Before All.',ONE_M],
     [14,'A joke. When Determination triggers, there is a 1% perfect roll. A queen is sacrificed, so is your time, and the move is brilliant. Pays like Absolute.',ABS_M],
     [13,'Determination and The One Before All in the same roll. It came from you, and so did the other. Together it clicks.',SEC_M]];
-  $('mutGuide').innerHTML=G.map(r=>{const sec=r[0]===13, found=sec&&Object.keys(S.secs).length>0; if(sec&&!found) return '<li><b>???</b> A secret. Nobody told you how. Find it.</li>'; const p=r[0]===12?detChance(effRb()):r[0]===14?detChance(effRb())*CHESS_P:sec?ODDS[10]*detChance(Math.max(1,effRb())):ODDS[r[0]]; return '<li'+(Object.keys(mutMap(r[0])).length?' class="got"':'')+'><b>'+MUTN[r[0]]+'</b> '+r[1]+'<span class="mgp">'+(r[0]===14?('<strong>'+(p?pctOf(p)+' per roll now':'Locked until Rebirth 1')+'</strong> (a 1% perfect roll whenever Determination triggers) · pays'):sec?('<strong>about 1 in '+fmt(Math.round(1/p))+' rolls at your rebirth level</strong> · pays'):r[0]===12?('<strong>'+(p?pctOf(p)+' per roll now':'Locked until Rebirth 1')+'</strong> (Rebirth 1: 0.0001%, 2: 0.001%, 5: 0.01%, 10: 0.1%) · pays'):('<strong>'+pctOf(p)+' per roll</strong>, about 1 in '+fmt(Math.round(1/p))+' rolls · pays'))+' ×'+fmt(r[2])+' per tile</span></li>';}).join('')
+  $('mutGuide').innerHTML=G.map(r=>{const sec=r[0]===13, found=sec&&Object.keys(S.secs).length>0; if(sec&&!found) return '<li><b>???</b> A secret. Nobody told you how. Find it.</li>'; const p=r[0]===12?detChance(effRb()):r[0]===14?CHESS_P:sec?ODDS[10]*detChance(Math.max(1,effRb())):ODDS[r[0]]; return '<li'+(Object.keys(mutMap(r[0])).length?' class="got"':'')+'><b>'+MUTN[r[0]]+'</b> '+r[1]+'<span class="mgp">'+(r[0]===14?('<strong>'+'1% of every roll</strong> (a perfect roll, a joke mutation that sacrifices your time) · pays'):sec?('<strong>about 1 in '+fmt(Math.round(1/p))+' rolls at your rebirth level</strong> · pays'):r[0]===12?('<strong>'+(p?pctOf(p)+' per roll now':'Locked until Rebirth 1')+'</strong> (Rebirth 1: 0.0001%, 2: 0.001%, 5: 0.01%, 10: 0.1%) · pays'):('<strong>'+pctOf(p)+' per roll</strong>, about 1 in '+fmt(Math.round(1/p))+' rolls · pays'))+' ×'+fmt(r[2])+' per tile</span></li>';}).join('')
     +'<li class="note">Chances are per roll at base luck. Luck, rebirths and spin milestones all raise them.</li>';
   $('outList').innerHTML=mk.length?mk.join(''):'<li style="border:0;background:none;padding:0;color:var(--muted)">None yet. Any tile can turn Planetary (1 in 5,000) or Star (1 in 10,000), and one mutation can ripple onto the other tiles. A Planetary and a Star in one roll collide into an Impact, and one collision in four forms a Solar System. 3 in 10 Stars collapse into a Black Hole, and all three together become Rift.</li>';
 }
@@ -2666,7 +2670,7 @@ function initOwner(){
   const btn=$('ownBtn'), pn=$('ownPanel'), msg=$('ownMsg');
   btn.hidden=false;
   const elOpts=()=>{ let h=''; for(let z=1;z<=N;z++) h+='<option value="'+z+'">'+z+'  '+SYM[z-1]+'  '+NAME[z-1]+'</option>'; return h; };
-  const muOpts=none=>{ let h=none?'<option value="0">No mutation</option>':''; for(let m=1;m<=13;m++) h+='<option value="'+m+'">'+MUTN[m]+'</option>'; return h; };
+  const muOpts=none=>{ let h=none?'<option value="0">No mutation</option>':''; for(let m=1;m<=14;m++) h+='<option value="'+m+'">'+MUTN[m]+'</option>'; return h; };
   $('ownEl').innerHTML=elOpts(); $('ownMut').innerHTML=muOpts(false);
   const tiles=$('ownTiles'); tiles.innerHTML='';
   for(let i=0;i<6;i++){ const d=document.createElement('div'); d.className='own-tile';

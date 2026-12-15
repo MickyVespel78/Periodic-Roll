@@ -2,6 +2,14 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'2.4',date:'2026-12-15',title:'The Deep Lab',tag:'Biggest update yet',
+  sum:'A full redesign of the whole game, Chess becomes a 1% perfect roll on every roll, a new Atomix Forge with cheaper upgrades, and a true Awakening evolution.',
+  sec:[
+   {h:'Redesign',li:['The whole game was redesigned: a floating glass header, glowing element tiles, a new roll readout, HUD-style stats, new cards, tabs, buttons, leaderboards and windows in light and dark.','Atomix animations and the roll cutscenes are unchanged.']},
+   {h:'Chess',li:['Chess is now a 1% perfect roll on every single roll. It still pays the same as Absolute per tile.','Preview Chess from the mutation previews, and Atomix now has a Chess form with a checkerboard body, orbiting chess pieces and a floating "!!" badge.']},
+   {h:'Atomix Forge',li:['A new upgrade panel on every Atomix, with level pips, damage, health and defence chips and a clear progress button.','Upgrades are much cheaper: 25K shards for the first, rising to 3M for the tenth.','AWAKENING now costs 10M shards, and the Atomix truly evolves: a bigger body, golden armour, a crown, a halo, light wings, orbiting stars, a rune circle and rising embers, plus +50% damage, +60% health and +25% defence.']},
+   {h:'Fixes',li:['Seaborgium\'s head is truly solid now. Its faces were turned inside out, which made it look see-through.','Resetting your progress keeps your Atomix upgrades.']}
+  ]},
  {id:'2.3',date:'2026-12-13',title:'Upgrades, Awakening and a real brilliant move',tag:'Update',
   sum:'Spend shards to upgrade any Atomix, awaken it at the top, earn far more shards, and a Chess cutscene built on a real brilliant move.',
   sec:[
@@ -13,7 +21,7 @@ var UPDATES=[
  {id:'2.2',date:'2026-12-13',title:'Cutscenes reborn, and a very brilliant joke',tag:'Big update',
   sum:'Roll cutscenes now play out in full before the reels arrive, the new Chess mutation joins the game, Seaborgium finally stands still, and Atomix moves better.',
   sec:[
-   {h:'New',li:['Chess, a joke mutation: whenever Determination triggers there is a 1% perfect roll. A queen is sacrificed, so is your time, and the move is brilliant. It pays the same as Absolute per tile. The cutscene cannot be skipped.','Chess tiles appear in the Rolls guide, the payout list and your mutation collection.']},
+   {h:'New',li:['Chess, a joke mutation: a 1% perfect roll. A queen is sacrificed, so is your time, and the move is brilliant. It pays the same as Absolute per tile. The cutscene cannot be skipped.','Chess tiles appear in the Rolls guide, the payout list and your mutation collection.']},
    {h:'Cutscenes',li:['Every roll cutscene now plays the whole scene clean first, with only a quiet caption at the bottom. The odds and the reels arrive after it finishes.','New wording across all of them, and a dimmed glass console for the reels so the numbers stay readable.','The ??? cutscene keeps its music and gets a slower, brighter title.']},
    {h:'Atomix',li:['A labeled Full screen button sits at the top right of every Atomix view and fills the entire page. G and Esc still work.','Better animation: attacks now wind up, strike and recover, creatures breathe and shift their weight, and now and then they look around, yawn, flick their tails or stretch their wings. Hits make them recoil.','Seaborgium now stays completely still when idle: the camera, the arena and the creature all hold.']}
   ]},

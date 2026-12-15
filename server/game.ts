@@ -7,9 +7,10 @@ const j = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const interval = (l: number) => Math.round(3000 * Math.pow(1 / 3, Math.min(10, Math.max(0, l)) / 10));
-// Atomix upgrades cost shards: ten upgrades from 1 million up to 250 million, then AWAKENING for 1 billion.
-const ATX_UP = 10, AWAKEN_COST = 1e9;
-const atxCost = (l: number) => l >= ATX_UP ? AWAKEN_COST : Math.round(1e6 * Math.pow(250, l / (ATX_UP - 1)));
+// Atomix upgrades cost shards: ten upgrades from 25 thousand up to 3 million, then AWAKENING for 10 million.
+const ATX_UP = 10, AWAKEN_COST = 1e7;
+const nice = (x: number) => { const p = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; };
+const atxCost = (l: number) => l >= ATX_UP ? AWAKEN_COST : nice(25000 * Math.pow(120, l / (ATX_UP - 1)));
 const ACH_SHARDS = 500000;
 // A rare roll with a mutation pays 10,000 shards, up to 1,000,000 for the rarest.
 const rollShards = (odds: number) => Math.round(1e4 * Math.pow(100, Math.min(1, Math.max(0, (Math.log10(Math.max(1, odds)) - 3) / 37))));

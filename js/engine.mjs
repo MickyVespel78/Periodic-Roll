@@ -75,8 +75,12 @@ function mutate(L,R){
   /* Determination outranks everything up to Omniverse: every mutated tile becomes it, or one random tile if none mutated. Absolute and The One are never touched. */
   if(detP>0&&R.bern(detP)){
     if(m.every(x=>x===10)){ for(let i=0;i<6;i++) m[i]=13; return m; }
-    /* a 1% perfect roll: the joke Chess mutation takes Determination's place */
-    const tag=R.bern(CHESS_P)?14:12;
+    const tag=12;
+    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
+    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
+  } else if(R.bern(CHESS_P)&&!m.every(x=>x===10)){
+    /* every roll has a 1% chance of a perfect roll: the joke Chess mutation (pays like Absolute) */
+    const tag=14;
     let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
     if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
   }

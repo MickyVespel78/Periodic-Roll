@@ -190,15 +190,15 @@ const EXTRA={
   87:{t:'Gallic rooster',special:'Baguette Barrage',ab:[['Baguette Barrage','Hurls a volley of fresh baguettes. Crumbs everywhere.'],['Splash de Paris','The most reactive alkali of all: hits water and explodes like fireworks over the Seine.'],['Fresh from the Oven','Eats a baguette to heal, then throws the crust.']],fl:'Francium, the element named after France. It lasts only 22 minutes before it decays, so it lives fast: beret on, baguettes ready.',st:[40,96,26,98]},
   95:{t:'Bald eagle',special:'Freedom Blast',ab:[['Freedom Blast','Its main move: a screaming red, white and blue beam that bursts into stars.'],['Eagle Eye','Spots every hidden attack from miles away, like the smoke alarms Americium powers.'],['Star-Spangled Wings','Shields allies under its stars-and-stripes wings.']],fl:'Americium, named after the Americas. A bald eagle in stars and stripes that soars over the battlefield and never backs down.',st:[72,94,62,90]}
 };
-const MUT_ORDER=[13,10,9,12,8,7,11,6,4,3,5,2,1];
-const MUT_COL={1:'#5B8CFF',2:'#FFB547',3:'#FF6A3D',4:'#FFD76A',5:'#8F86FF',6:'#3FD9D2',7:'#B48CFF',8:'#FF6AD5',9:'#FF5C9A',10:'#FFFFFF',11:'#5CC8FF',12:'#FF2E2E',13:'#FFE98A'};
+const MUT_ORDER=[13,10,9,14,12,8,7,11,6,4,3,5,2,1];
+const MUT_COL={1:'#5B8CFF',2:'#FFB547',3:'#FF6A3D',4:'#FFD76A',5:'#8F86FF',6:'#3FD9D2',7:'#B48CFF',8:'#FF6AD5',9:'#FF5C9A',10:'#FFFFFF',11:'#5CC8FF',12:'#FF2E2E',13:'#FFE98A',14:'#26C2A3'};
 const mname=m=>m===6?'Rift':G().MUTN[m];
 
 /* ---------- unlock state: a mutation on that element, or an Atomix the owner gave ---------- */
 function given(z){ const g=G(); const a=g&&g.S&&g.S.atx&&g.S.atx[z]; return Array.isArray(a)?a:[]; }
 function mutsOn(z){ const g=G(); if(!g) return []; const out=[]; for(const m of MUT_ORDER){ const mp=g.mutMap(m); if(mp&&mp[z]) out.push([m,mp[z]]); } return out; }
 const unlocked=z=>mutsOn(z).length>0||given(z).length>0;
-function formsOf(z){ const f=[0]; const have=new Set(mutsOn(z).map(x=>x[0]).concat(given(z))); for(const m of [1,2,3,4,5,6,11,7,8,12,9,10,13]) if(have.has(m)) f.push(m); return f; }
+function formsOf(z){ const f=[0]; const have=new Set(mutsOn(z).map(x=>x[0]).concat(given(z))); for(const m of [1,2,3,4,5,6,11,7,8,12,14,9,10,13]) if(have.has(m)) f.push(m); return f; }
 function infoOf(z){ const g=G(), f=famOf(z); return {fam:f,famColor:FAM[f].c,sym:g.SYM[z-1],name:g.NAME[z-1],custom:CUSTOM[z]||null,special:(EXTRA[z]&&EXTRA[z].special)||SIG[z-1][1],title:SIG[z-1][0],st:statsOf(z)}; }
 function statsOf(z){
   if(EXTRA[z]) return EXTRA[z].st;
@@ -244,19 +244,27 @@ function grid(){
   if(thumbQ.length) load3d().then(pumpThumbs,()=>{});
 }
 const KEYS={attack:'Z',block:'X',special:'F',ult:'E',finisher:'R'};
-/* shard upgrades: 10 upgrades (1M to 250M shards), then AWAKENING (1B) */
-const UPN=10, AWC=1e9, upCost=l=>l>=UPN?AWC:Math.round(1e6*Math.pow(250,l/(UPN-1)));
-const fmtS=n=>n>=1e9?(n/1e9).toFixed(n%1e9?2:0).replace(/\.?0+$/,'')+'B':n>=1e6?(n/1e6).toFixed(n%1e6?1:0).replace(/\.0$/,'')+'M':n>=1e3?Math.round(n/1e3)+'K':String(n);
+/* shard upgrades: 10 upgrades (25K up to 3M shards), then AWAKENING (10M) */
+const UPN=10, AWC=1e7, nice=x=>{ const p=Math.pow(10,Math.floor(Math.log10(x))-1); return Math.round(x/p)*p; };
+const upCost=l=>l>=UPN?AWC:nice(25000*Math.pow(120,l/(UPN-1)));
+const fmtS=n=>n>=1e9?(n/1e9).toFixed(n%1e9?2:0).replace(/\.?0+$/,'')+'B':n>=1e6?(n/1e6).toFixed(n%1e6?1:0).replace(/\.0$/,'')+'M':n>=1e3?(n/1e3).toFixed(n%1e3&&n<1e5?1:0).replace(/\.0$/,'')+'K':String(Math.floor(n));
 function lvOf(z){ const g=G(); return g&&g.atxLevel?g.atxLevel(z):0; }
 function upBlock(z){
-  const g=G(), l=lvOf(z), aw=l>=UPN+1, can=g&&g.remote&&g.remote();
-  let pips=''; for(let i=0;i<UPN;i++) pips+='<i class="'+(i<l?'on':'')+'"></i>'; pips+='<i class="aw'+(aw?' on':'')+'"></i>';
-  let btn;
-  if(!can) btn='<button type="button" class="atx-upbtn" disabled>Log in to upgrade</button>';
-  else if(aw) btn='<button type="button" class="atx-upbtn done" disabled>Awakened</button>';
-  else { const c=upCost(l), have=g.shards(); btn='<button type="button" class="atx-upbtn'+(l>=UPN?' awk':'')+'" data-z="'+z+'"'+(have<c?' disabled':'')+'>'+(l>=UPN?'AWAKENING':'Upgrade '+(l+1)+' of '+UPN)+' · '+fmtS(c)+' shards</button>'; }
-  return '<div class="atx-up"><div class="atx-up-h"><b>Upgrades</b><span>'+(aw?'Awakened':'Level '+l+' / '+UPN)+'</span></div><div class="atx-pips">'+pips+'</div>'+btn
-   +'<small>'+(can?'You have '+fmtS(g.shards())+' shards. ':'')+'Each upgrade adds 10% damage, 12% health and 5% defence. After ten, AWAKENING evolves it: a golden aura, a bigger body, +50% damage and +60% health.</small></div>';
+  const g=G(), l=lvOf(z), aw=l>=UPN+1, can=g&&g.remote&&g.remote(), have=can?g.shards():0, lv=Math.min(UPN,l);
+  let pips=''; for(let i=0;i<UPN;i++) pips+='<i class="'+(i<l?'on':'')+'"><u></u></i>'; 
+  const chip=(k,v,n)=>'<div class="fg-chip"><small>'+k+'</small><b>+'+Math.round(v*lv)+'%</b>'+(!aw&&l<UPN?'<em>+'+v+'% next</em>':'<em>maxed</em>')+'</div>';
+  let buy;
+  if(!can) buy='<button type="button" class="atx-upbtn" disabled><b>Log in to upgrade</b><span>Guests do not earn shards</span></button>';
+  else if(aw) buy='<button type="button" class="atx-upbtn done" disabled><b>Awakened</b><span>This Atomix has evolved</span></button>';
+  else { const c=upCost(l), ok=have>=c, awk=l>=UPN, p=Math.min(100,Math.round(have/c*100));
+    buy='<button type="button" class="atx-upbtn'+(awk?' awk':'')+(ok?' ready':'')+'" data-z="'+z+'"'+(ok?'':' disabled')+' style="--p:'+p+'%"><b>'+(awk?'AWAKEN':'Upgrade to level '+(l+1))+'</b><span>'+(ok?fmtS(c)+' shards':'Need '+fmtS(c-have)+' more shards ('+fmtS(c)+')')+'</span></button>'; }
+  const awState=aw?'done':(l>=UPN?'ready':'locked');
+  return '<section class="forge"><header class="fg-h"><div><b>Forge</b><small>Spend shards to make this Atomix stronger</small></div><div class="fg-lv"><span>LV</span><em>'+(aw?'MAX':l)+'</em><i>/'+UPN+'</i></div></header>'
+   +'<div class="fg-pips" aria-label="Upgrade level '+l+' of '+UPN+'">'+pips+'</div>'
+   +'<div class="fg-chips">'+chip('Damage',10)+chip('Health',12)+chip('Defence',5)+'</div>'
+   +buy
+   +(can?'<div class="fg-bal"><span>Your shards</span><b>'+fmtS(have)+'</b></div>':'')
+   +'<div class="fg-aw '+awState+'"><div class="fg-awi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-10 5 5 2-8 2 8 5-5 2 10z" fill="currentColor"/><rect x="3" y="19" width="18" height="2" rx="1" fill="currentColor"/></svg></div><div><b>AWAKENING</b><small>'+(aw?'Active: crown, halo, wings of light, orbiting stars, +50% damage, +60% health, +25% defence.':'Reach level 10, then evolve it: a golden crown, a halo, wings of light, orbiting stars, a bigger body, +50% damage, +60% health and +25% defence.')+'</small></div><span class="fg-tag">'+(aw?'ACTIVE':l>=UPN?'READY':'LOCKED')+'</span></div></section>';
 }
 function view(z){
   const g=G(), box=$('atxView');

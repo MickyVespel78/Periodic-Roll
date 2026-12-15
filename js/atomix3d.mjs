@@ -28,6 +28,10 @@ const swirlTex = (c1, c2, c3) => canvasTex(512, 512, (g, w, h) => {
   for (let arm = 0; arm < 3; arm++) { g.strokeStyle = arm % 2 ? c2 : c3; for (let k = 0; k < 3; k++) { g.lineWidth = 22 - k * 6; g.globalAlpha = 0.35 + k * 0.25; g.beginPath(); for (let i = 0; i <= 80; i++) { const t = i / 80, a = arm * TAU / 3 + t * 7.2, r = 10 + t * 236; i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); } }
   g.globalAlpha = 1; g.strokeStyle = c3; g.lineWidth = 10; g.beginPath(); g.arc(0, 0, 246, 0, TAU); g.stroke();
 });
+
+const checkTex = () => tx('check', () => { const t = canvasTex(64, 64, (g, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#10201b' : '#eef7f3'; g.fillRect(x * 8, y * 8, 8, 8); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t; });
+const glyphTex = ch => tx('gl' + ch, () => canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '96px "Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif'; g.lineWidth = 5; g.strokeStyle = '#0b1512'; g.strokeText(ch, 64, 70); g.fillStyle = '#fafafa'; g.fillText(ch, 64, 70); }));
+const badgeTex = () => tx('badge', () => canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#26c2a3'; g.beginPath(); g.arc(64, 64, 54, 0, TAU); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '900 64px "DejaVu Sans",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!!', 64, 68); }));
 const heartGeo = () => geo('heart', () => { const s = 1, sh = new THREE.Shape(); sh.moveTo(0, -0.9 * s); sh.bezierCurveTo(1.2 * s, -0.1 * s, 0.8 * s, 0.9 * s, 0, 0.45 * s); sh.bezierCurveTo(-0.8 * s, 0.9 * s, -1.2 * s, -0.1 * s, 0, -0.9 * s); const g = new THREE.ExtrudeGeometry(sh, { depth: 0.35, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 2, curveSegments: 10 }); g.center(); return g; });
 const crescentGeo = () => geo('cres', () => { const sh = new THREE.Shape(); sh.absarc(0, 0, 1, -1.2, 1.2, false); sh.absarc(0.35, 0, 0.78, 1.15, -1.15, true); return new THREE.ShapeGeometry(sh, 20); });
 
@@ -35,9 +39,9 @@ const crescentGeo = () => geo('cres', () => { const sh = new THREE.Shape(); sh.a
 export const FORMS = {
   0: { c: null, n: 'Normal' }, 1: { c: '#5B8CFF', n: 'Planetary' }, 2: { c: '#FFB547', n: 'Star' }, 3: { c: '#FF6A3D', n: 'Impact' }, 4: { c: '#FFD76A', n: 'Solar System' },
   5: { c: '#9B6BFF', n: 'Black Hole' }, 6: { c: '#3FD9D2', n: 'Rift' }, 11: { c: '#5CC8FF', n: 'Universe' }, 7: { c: '#B48CFF', n: 'Multiverse' }, 8: { c: '#FF6AD5', n: 'Omniverse' },
-  9: { c: '#FFE7A0', n: 'Absolute' }, 12: { c: '#FF2E2E', n: 'Determination' }, 10: { c: '#FFF4D6', n: 'The One Before All' }, 13: { c: '#FFFFFF', n: '???' }
+  9: { c: '#FFE7A0', n: 'Absolute' }, 12: { c: '#FF2E2E', n: 'Determination' }, 10: { c: '#FFF4D6', n: 'The One Before All' }, 13: { c: '#FFFFFF', n: '???' }, 14: { c: '#26C2A3', n: 'Chess' }
 };
-export const FORM_MOVE = { 1: 'Moonfall', 2: 'Solar Flare', 3: 'Meteor Storm', 4: 'Orbit Barrage', 5: 'Event Horizon', 6: 'Rift Tear', 11: 'Galaxy Spiral', 7: 'Echo Strike', 8: 'Crystal Cascade', 9: 'Absolute Judgement', 12: 'Determined Slash', 10: 'Genesis Ray', 13: '█▓▒░ ???' };
+export const FORM_MOVE = { 1: 'Moonfall', 2: 'Solar Flare', 3: 'Meteor Storm', 4: 'Orbit Barrage', 5: 'Event Horizon', 6: 'Rift Tear', 11: 'Galaxy Spiral', 7: 'Echo Strike', 8: 'Crystal Cascade', 9: 'Absolute Judgement', 12: 'Determined Slash', 10: 'Genesis Ray', 13: '█▓▒░ ???', 14: 'Brilliant Move' };
 function eachMesh(o, fn) { o.traverse(c => { if (c.isMesh && c.userData.role) fn(c, c.userData.role); }); }
 function snapshot(B) {
   if (B.matBase) return; B.matBase = new Map();
@@ -142,6 +146,14 @@ export function applyForm(B, form, ult) {
       halo(B, 0.34, '#ffe7a0', 0.4, 1); halo(B, 0.48, '#ffffff', 0.48, -0.6); if (ult) halo(B, 0.64, '#ffe7a0', 0.56, 0.4);
       lightWings(B, ult ? 6 : 3, ult ? 1.9 : 1.4, '#fff4d6', 0.8);
       const rays = new THREE.Group(); for (let i = 0; i < 12; i++) { const r = new THREE.Mesh(geo('ray', () => new THREE.PlaneGeometry(0.04, 1.4).translate(0, 0.9, 0)), glowMat('#fff2cc', 0.35, THREE.DoubleSide)); r.rotation.z = i / 12 * TAU; rays.add(r); } rays.position.set(0, 1.25, -0.6); rays.scale.setScalar(U); addRoot(B, rays); B.formAnims.push(t => { rays.rotation.z = t * 0.15; });
+      break; }
+    case 14: { tint(B, ALL, '#1a2a24', 0.55, { em: checkTex(), e: '#ffffff', ei: 0.55 }); tint(B, ['eye', 'glow'], '#26c2a3', 0.9, { e: '#26c2a3', ei: 2.2 }); tint(B, ['horn', 'accent'], '#eef7f3', 0.6, { e: '#9ff5e1', ei: 0.4 });
+      const pcs = ['♞', '♛', '♜', '♝', '♟', '♚'];
+      orbiters(B, ult ? 10 : 6, 1.5, i => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyphTex(pcs[i % 6]), transparent: true })); sp.scale.setScalar(0.42 * U); return sp; }, 0.8, 0.3, 1.2);
+      const bd = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex(), transparent: true, depthTest: false })); bd.scale.setScalar(0.5 * U); bd.position.y = 0.55; attach(B, B.anchors.top || B.anchors.head, bd);
+      B.formAnims.push(t => { const k = 1 + Math.sin(t * 3) * 0.08; bd.scale.setScalar(0.5 * U * k / B.scale); });
+      const bs = new THREE.Mesh(new THREE.CircleGeometry(1.6, 4), new THREE.MeshBasicMaterial({ map: checkTex(), transparent: true, opacity: 0.55, side: THREE.DoubleSide })); bs.rotation.x = -Math.PI / 2; bs.rotation.z = Math.PI / 4; bs.position.y = 0.04; addRoot(B, bs);
+      B.formAnims.push(t => { bs.rotation.z = Math.PI / 4 + Math.sin(t * 0.5) * 0.05; });
       break; }
     case 13: { tint(B, ALL, '#050505', 0.92, { em: staticTex(), e: '#ffffff', ei: 0.9 }); tint(B, ['eye', 'glow'], '#ffffff', 1, { e: '#ffffff', ei: 3 });
       B.glitch = ult ? 2 : 1;
@@ -288,6 +300,7 @@ const SEA_FORM = {
   10: { cols: ['#fff4d6', '#ffe7a0', '#ffffff'], tag: 'genesis' },
   12: { cols: ['#ff2e2e', '#ffffff', '#7ff0ff'], tag: 'heart' },
   13: { cols: ['#ff2a6d', '#05d9e8', '#ffffff'], tag: 'glitch' },
+  14: { cols: ['#26c2a3', '#ffffff', '#10201b'], tag: 'chess' },
 };
 function seaJet(c) {
   const F = SEA_FORM[c.B.form] || SEA_FORM[0], ult = c.B.ult, K = c.K * (ult ? 1.35 : 1), dur = ult ? 1.6 : 1.1;
@@ -361,6 +374,7 @@ function hitSpark(c, B, p) {
   else if (f === 5) { for (let i = 0; i < 16; i++) { const a = Math.random() * TAU; c.fx.p({ pos: p.clone().add(V(Math.cos(a), Math.random() - .5, Math.sin(a))), pull: p.clone(), c: '#b48cff', life: 0.35, s0: 0.15 }); } }
   else if (f === 12) { c.fx.slash(p, '#ff2e2e', 1.1, c.dir, 0.3, 1.2); }
   else if (f === 13) { c.fx.burst(p, ['#ff2a6d', '#05d9e8', '#ffffff'], 16, 3); c.glitchScreen(); }
+  else if (f === 14) { c.fx.burst(p, ['#26c2a3', '#ffffff', '#10201b'], 20, 3); }
   else c.fx.burst(p, ['#ffffff', fc, fc], 18, 3);
 }
 
@@ -414,13 +428,26 @@ export function createViewer(host, opts = {}) {
     const up = side < 0 ? Math.min(10, lvl) : 0, aw = side < 0 && lvl >= 11;
     if (up || aw) { st.atk *= 1 + 0.1 * up + (aw ? 0.5 : 0); st.max = Math.round(st.max * (1 + 0.12 * up + (aw ? 0.6 : 0))); st.def *= 1 + 0.05 * up + (aw ? 0.25 : 0); }
     if (aw) {
-      B.root.scale.multiplyScalar(1.14);
+      /* AWAKENING: the Atomix evolves. New geometry, not just a recolour: a crown, a halo, wings of light, orbiting star shards, rays and a rune circle. */
+      B.root.scale.multiplyScalar(1.16);
+      tint(B, ['accent', 'horn'], '#ffd76a', 0.85, { metal: 0.9, rough: 0.25, e: '#ffb000', ei: 0.55 });
+      tint(B, ['eye', 'glow'], '#fff6c8', 0.95, { e: '#fff1a8', ei: 2.4 });
+      tint(B, ['belly'], '#fff0c4', 0.3, { e: '#ffcf4a', ei: 0.2 });
+      crown(B, '#ffd76a', 9); halo(B, 0.42, '#ffe7a0', 0.62, 1.2);
+      lightWings(B, 5, 1.6, '#ffd98a', 0.22);
+      const star = F('#ffe27a', { e: '#ffb000', ei: 1.1, m: 0.6, r: 0.25 });
+      orbiters(B, 8, 1.85, i => { const m = new THREE.Mesh(OCT(), star); m.scale.set(0.09, 0.22 + (i % 3) * 0.05, 0.09); return m; }, 0.65, 0.3, 1.35);
+      const rays = new THREE.Group(); for (let i = 0; i < 14; i++) { const r = new THREE.Mesh(geo('ray', () => new THREE.PlaneGeometry(0.04, 1.4).translate(0, 0.9, 0)), glowMat('#ffd98a', 0.09, THREE.DoubleSide)); r.rotation.z = i / 14 * TAU; rays.add(r); } rays.position.set(0, 1.3, -0.8); rays.scale.setScalar(1.0); addRoot(B, rays); B.formAnims.push(t => { rays.rotation.z = t * 0.12; });
+      const rune = new THREE.Mesh(new THREE.RingGeometry(0.9, 2.1, 48), new THREE.MeshBasicMaterial({ map: runeTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      rune.rotation.x = -Math.PI / 2; rune.position.y = 0.05; addRoot(B, rune); B.formAnims.push(t => { rune.rotation.z = t * 0.35; rune.material.opacity = 0.8 + Math.sin(t * 2) * 0.15; });
+      const emb = []; for (let i = 0; i < 18; i++) { const sp = sprite('#ffd76a', 0.16, 0.9); sp.userData.k = Math.random(); sp.userData.a = Math.random() * TAU; sp.userData.r = 0.5 + Math.random() * 1.1; emb.push(sp); addRoot(B, sp); }
+      B.formAnims.push(t => { emb.forEach(sp => { const k = (sp.userData.k + t * 0.18) % 1; sp.position.set(Math.cos(sp.userData.a + t * 0.5) * sp.userData.r, 0.1 + k * 2.6, Math.sin(sp.userData.a + t * 0.5) * sp.userData.r); sp.material.opacity = 0.9 * Math.sin(k * Math.PI); }); });
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.045, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.85, depthWrite: false }));
       ring.rotation.x = Math.PI / 2; ring.position.y = 0.08; B.root.add(ring);
       const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0x7df9ff, transparent: true, opacity: 0.7, depthWrite: false }));
       ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.14; B.root.add(ring2);
-      const halo = new THREE.Mesh(new THREE.SphereGeometry(1.9, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.BackSide })); halo.position.y = 1.2; B.root.add(halo);
-      B.awake = { ring, ring2, halo };
+      const halo2 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.BackSide })); halo2.position.y = 1.2; B.root.add(halo2);
+      B.awake = { ring, ring2, halo: halo2 };
     }
     return { B, z, info: inf, side, form, aw, st, hp: st.max, en: 0, ultT: 0, cd: { attack: 0, block: 0, special: 0 }, busy: 0, block: 0, move: null, off: 0, dead: 0, hit: 0, home: V(), rotY: 0, think: 1.5 };
   }
