@@ -60,6 +60,7 @@ var UPDATES=[
 ];
 /* Notice log: small fixes and tweaks. Only big updates go in UPDATES above. Newest first. */
 var NOTICES=[
+ {d:'2026-12-15',t:'Every mutation now has its own named special attack on the F button, including a new Brilliant Move for Chess. Americium\'s Freedom Blast throws feather shards instead of stars.'},
  {d:'2026-12-15',t:'Rift and Universe forms no longer have star textures, the Awakening has no floating star dots, and the Finisher and Awakening cutscenes zoom out further.'},
  {d:'2026-12-15',t:'The ??? cutscene now builds up the chains before they break, the One appears only after, and its star dots are gone.'},
  {d:'2026-12-12',t:'Full screen button for Atomix (or press G), roll cutscenes got a new look, Seaborgium stays still when idle, and the floating dots left the arena.'}

@@ -585,7 +585,7 @@ function buildEagle(B) {
   m.white = F('#F7F4EC'); m.accent = F('#F2B21C', { m: 0.3, r: 0.4 });
   const red = F('#C8202F', { side: THREE.DoubleSide }), white = F('#F4F1EA', { side: THREE.DoubleSide }), blue = F('#1E3A8A', { side: THREE.DoubleSide });
   const starM = F('#ffffff', { e: '#ffffff', ei: 0.6 });
-  buildBird(B, { r: 0.45, H: 0.7, span: 1.55, neckM: m.white, legM: m.accent, h: { beakC: m.accent, crest: null }, wingCols: [blue, white, red], wingO: { stars: starM, long: 0.3, colOf: (ri, i) => ri === 0 ? (i % 2 ? 1 : 2) : ri === 1 ? 0 : 0 }, tailCols: ['#F4F1EA', '#E9E4D8'] });
+  buildBird(B, { r: 0.45, H: 0.7, span: 1.55, neckM: m.white, legM: m.accent, h: { beakC: m.accent, crest: null }, wingCols: [blue, white, red], wingO: { long: 0.3, colOf: (ri, i) => ri === 0 ? (i % 2 ? 1 : 2) : ri === 1 ? 0 : 0 }, tailCols: ['#F4F1EA', '#E9E4D8'] });
   /* white head */
   B.anchors.head.traverse(o => { if (o.isMesh && o.userData.role === 'body') o.material = m.white; });
   B.theme = 'sky';

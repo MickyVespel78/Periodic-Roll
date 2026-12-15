@@ -402,6 +402,7 @@ function envMap(renderer) {
 
 /* ---------- specials ---------- */
 /* each returns its hits as [time in seconds, damage multiplier]; effects are scheduled with ctx.at(time, fn) */
+const moveName = (B, info) => (B.form && B.S.kind !== 'seadragon' && FORM_MOVE[B.form]) || info.special;
 function specialOf(B) {
   const k = B.S.kind; if (k === 'seadragon') return 'seadragon'; /* own move keeps its own water theme through every mutation */
   if (B.form) return 'f' + B.form;
@@ -468,7 +469,7 @@ const SPECIAL = {
     c.at(0.3, () => c.fx.shoot(c.from, c.to, 0.5, glob, { arc: 0.4, trail: '#7CFF4F', hit: () => { /* fission: the glob splits into three blasts */ for (let k = 0; k < 3; k++) c.at(k * 0.14, () => { const p = c.to.clone().add(V(Math.cos(k * 2.1) * 0.6, (k - 1) * 0.2, Math.sin(k * 2.1) * 0.6)); explode(c, p, ['#b8ff7a', '#7CFF4F', '#ffffff'], c.K * 0.8); }); c.at(0.4, () => c.fx.ring(V(c.to.x, 0.05, c.to.z), '#7CFF4F', 0.3, 4 * c.K, 1.0)); } }));
     return [[0.8, 0.35], [0.94, 0.3], [1.08, 0.35]]; },
   eagle(c) { /* Freedom Blast */ c.at(0.0, () => { c.fx.ringFace(c.from, '#ffffff', 0.2, 1.4, 0.5, c.cam); }); c.at(0.25, () => { const cols = ['#D62839', '#F4F1EA', '#1E3A8A']; cols.forEach((cc, i) => { const off = V(0, (i - 1) * 0.16 * c.K, 0); c.fx.beam(c.from.clone().add(off), c.to.clone().add(off), cc, 0.1 * c.K, 0.9); }); });
-    for (let i = 0; i < 8; i++) c.at(0.3 + i * 0.08, () => { const st = new THREE.Mesh(starGeoE(), F('#ffffff', { e: '#ffffff', ei: 1 })); st.scale.setScalar(c.K); c.fx.shoot(c.from, c.to.clone().add(V((Math.random() - .5), (Math.random() - .5), (Math.random() - .5))), 0.45, st, { spin: 8, trail: i % 2 ? '#D62839' : '#5c8aff', ts: 0.2 }); });
+    for (let i = 0; i < 8; i++) c.at(0.3 + i * 0.08, () => { const st = new THREE.Mesh(geo('featherE', () => new THREE.OctahedronGeometry(0.1).scale(0.6, 1.6, 0.3)), F('#ffffff', { e: '#ffffff', ei: 1 })); st.scale.setScalar(c.K); c.fx.shoot(c.from, c.to.clone().add(V((Math.random() - .5), (Math.random() - .5), (Math.random() - .5))), 0.45, st, { spin: 8, trail: i % 2 ? '#D62839' : '#5c8aff', ts: 0.2 }); });
     c.at(0.9, () => { explode(c, c.to, ['#ffffff', '#D62839', '#1E3A8A'], c.K); for (let i = 0; i < 12; i++) c.fx.p({ pos: c.to, v: V((Math.random() - .5) * 5, Math.random() * 4, (Math.random() - .5) * 5), c: ['#D62839', '#ffffff', '#5c8aff'][i % 3], life: 1, s0: 0.35, g: 4 }); });
     return [[0.5, 0.3], [0.7, 0.3], [0.95, 0.5]]; },
   rooster(c) { const bread = F('#D49A4E', { r: 0.85 }); const hits = []; for (let i = 0; i < 5; i++) { c.at(0.12 + i * 0.13, () => { const b = new THREE.Mesh(geo('bag2', () => new THREE.CapsuleGeometry(0.07, 0.8, 3, 7)), bread); b.scale.setScalar(c.K); c.fx.shoot(c.from.clone().add(V(0, 0.3, 0)), c.to.clone().add(V((Math.random() - .5) * 0.6, (Math.random() - .5) * 0.5, 0)), 0.5, b, { arc: 1, spin: 14, trail: '#f3d9a2', ts: 0.15, tl: 0.3, hit: () => c.fx.burst(c.to, ['#f3d9a2', '#d49a4e', '#ffffff'], 14, 2.5, { g: 5 }) }); }); hits.push([0.62 + i * 0.13, 0.2]); } return hits; },
@@ -492,6 +493,12 @@ const SPECIAL = {
   f9(c) { const hits = []; for (let i = 0; i < 3; i++) { c.at(0.15 + i * 0.22, () => { const p = c.toBase.clone().add(V((i - 1) * 0.5, 0, (i % 2) * 0.3)); c.fx.pillar(p, '#fff4d6', 0.35 * c.K, 8, 0.7); c.fx.ring(V(p.x, 0.05, p.z), '#ffe7a0', 0.2, 1.4, 0.6); c.fx.glow(p.clone().add(V(0, 1, 0)), '#ffffff', 0.5, 2.5, 0.4); c.shake(0.12); }); hits.push([0.2 + i * 0.22, 0.34]); } c.at(0, () => c.fx.ring(V(c.to.x, 3.5, c.to.z), '#ffe7a0', 0.4, 1.8, 1.0)); return hits; },
   f12(c) { const hits = []; const h = new THREE.Mesh(heartGeo(), F('#ff1e1e', { e: '#ff0000', ei: 1.4 })); h.rotation.z = Math.PI; h.scale.setScalar(0.2 * c.K); c.at(0.1, () => c.fx.shoot(c.from, c.to, 0.4, h, { trail: '#ff2e2e', ts: 0.3 })); for (let i = 0; i < 4; i++) { c.at(0.5 + i * 0.12, () => { c.fx.slash(c.to, '#ff2e2e', 1.2 * c.K, c.dir, 0.35, i * 0.8); c.fx.burst(c.to, ['#ff2e2e', '#ffffff'], 12, 3); }); hits.push([0.5 + i * 0.12, 0.25]); } return hits; },
   f10(c) { c.at(0.2, () => { const top = c.to.clone().add(V(0, 9, 0)); c.fx.beam(top, c.toBase, '#fff4d6', 0.6 * c.K, 1.0); c.fx.beam(c.from, c.to, '#ffe7a0', 0.2 * c.K, 0.9); c.fx.ring(V(c.to.x, 0.06, c.to.z), '#ffffff', 0.3, 3.5 * c.K, 0.9); }); c.at(0.9, () => explode(c, c.to, ['#ffffff', '#ffe7a0'], c.K, 1.6)); return [[0.4, 0.4], [0.95, 0.7]]; },
+  f14(c) { /* Brilliant Move: a knight leaps, a bishop beam cuts the diagonal, the queen sacrifice detonates, then a checkmate pillar */
+    const hits = []; const iv = F('#f4f1ea', { r: 0.3 }), eb = F('#10201b', { r: 0.3, e: '#26c2a3', ei: 0.3 });
+    c.at(0.1, () => { const kn = chessPiece('n', iv); kn.scale.setScalar(0.5 * c.K); c.fx.shoot(c.from, c.to, 0.5, kn, { arc: 1.6, spin: 4, trail: '#26c2a3', hit: () => explode(c, c.to, ['#26c2a3', '#ffffff'], c.K * 0.4, 0.7) }); }); hits.push([0.6, 0.4]);
+    c.at(0.55, () => { c.fx.beam(c.from.clone().add(V(-1.2, 1.2, 0)), c.to.clone().add(V(1.2, -0.6, 0)), '#26c2a3', 0.14 * c.K, 0.5); c.fx.slash(c.to, '#26c2a3', 1.3 * c.K, c.dir, 0.35, 0.8); }); hits.push([0.8, 0.4]);
+    c.at(0.95, () => { const q = chessPiece('q', eb); q.scale.setScalar(0.65 * c.K); c.fx.shoot(c.from.clone().add(V(0, 2.2, 0)), c.to, 0.45, q, { spin: 6, trail: '#ffd76a', hit: () => { explode(c, c.to, ['#ffd76a', '#26c2a3', '#ffffff'], c.K * 0.8, 0.8); c.fx.pillar(c.toBase, '#26c2a3', 0.25 * c.K, 4 * c.K, 0.6); } }); }); hits.push([1.45, 0.9]);
+    return hits; },
   f13(c) { const hits = []; for (let i = 0; i < 6; i++) { c.at(i * 0.11, () => { const b = new THREE.Mesh(geo('gb2', () => new THREE.BoxGeometry(1, 1, 1)), i % 3 === 0 ? glowMat('#ff2a6d') : i % 3 === 1 ? glowMat('#05d9e8') : new THREE.MeshBasicMaterial({ color: '#fff' })); b.scale.setScalar(0.18 * c.K); c.fx.shoot(c.from, c.to.clone().add(V((Math.random() - .5), (Math.random() - .5), (Math.random() - .5))), 0.3, b, { spin: 12, hit: () => c.fx.burst(c.to, ['#ff2a6d', '#05d9e8', '#ffffff'], 10, 3) }); c.glitchScreen(); }); hits.push([0.3 + i * 0.11, 0.18]); } return hits; }
 };
 const starGeoE = () => geo('starE', () => { const r = 0.12, sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; i ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } return new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); });
@@ -777,7 +784,7 @@ export function createViewer(host, opts = {}) {
     const U = me.ultT > 0;
     if (a === 'attack') return U ? doUltAttack(me, foe) : doAttack(me, foe);
     if (a === 'block') return U ? doUltBlock(me) : doBlock(me);
-    if (a === 'special') return doSpecial(me, foe, U ? 1.6 : 1, U ? 'Ultimate ' + me.info.special : true);
+    if (a === 'special') return doSpecial(me, foe, U ? 1.6 : 1, U ? 'Ultimate ' + moveName(me.B, me.info) : moveName(me.B, me.info));
     return null;
   }
   function ai(dt) {
@@ -820,7 +827,7 @@ export function createViewer(host, opts = {}) {
       [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = (f.aw ? 'Awakened ' : '') + f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
       hud.querySelector('.ab-rd').textContent = 'Round ' + round + (wins ? ' · ' + wins + ' win' + (wins > 1 ? 's' : '') : '');
     }
-    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' || (me.en >= 100 && !(me.ultT > 0)), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: me.info.special });
+    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' || (me.en >= 100 && !(me.ultT > 0)), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: moveName(me.B, me.info) });
   }
   function loop() {
     raf = requestAnimationFrame(loop); if (!host.isConnected) { dispose(); return; }
