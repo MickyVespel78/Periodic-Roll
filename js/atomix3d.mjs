@@ -170,10 +170,10 @@ export function applyForm(B, form, ult) {
       const n = ult ? 8 : 5;
       for (let i = 0; i < n; i++) { const r = 1.1 + i * 0.22; const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 4, 64), glowMat('#ffe7a0', 0.35)); ring.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(ring); g.rotation.set(0.25 + i * 0.05, 0, 0.1 * i); g.position.y = 1.1; const p = new THREE.Mesh(ICO(), F(pc[i], { e: pc[i], ei: 0.3 })); p.scale.setScalar(0.07 + (i % 3) * 0.03); g.add(p); addRoot(B, g); B.formAnims.push(t => { const a = t * (0.9 - i * 0.08) + i * 1.7; p.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); }); }
       break; }
-    case 5: { tint(B, ALL, '#1d1440', 0.74, { e: '#5a2db8', ei: 0.6 }); tint(B, ['eye', 'glow'], '#b48cff', 0.9, { e: '#9b6bff', ei: 2 }); tint(B, ['accent', 'horn'], '#2a1650', 0.6, { e: '#7b3bff', ei: 0.5 });
+    case 5: { tint(B, ALL, '#1d1440', 0.74, { e: '#5a2db8', ei: ult ? 0.35 : 0.6 }); tint(B, ['eye', 'glow'], '#b48cff', 0.9, { e: '#9b6bff', ei: 2 }); tint(B, ['accent', 'horn'], '#2a1650', 0.6, { e: '#7b3bff', ei: 0.5 });
       const disk = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.9 * (ult ? 1.25 : 1), 64), new THREE.MeshBasicMaterial({ map: diskTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      disk.rotation.x = -Math.PI / 2 + 0.25; disk.position.y = 1.0; addRoot(B, disk); B.formAnims.push(t => { disk.rotation.z = t * 0.9; });
-      if (ult) { const d2 = disk.clone(); d2.rotation.set(0.2, 0, 0); d2.scale.setScalar(0.8); addRoot(B, d2); B.formAnims.push(t => { d2.rotation.z = -t * 1.2; }); const ev = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14), new THREE.MeshBasicMaterial({ color: '#000' })); attach(B, B.anchors.top || B.anchors.head, ev).position.y = 0.5; const rim = sprite('#b48cff', 1.6, 0.8); attach(B, B.anchors.top || B.anchors.head, rim).position.y = 0.5; }
+      disk.material.opacity = ult ? 0.5 : 1; disk.rotation.x = -Math.PI / 2 + 0.25; disk.position.y = 1.0; addRoot(B, disk); B.formAnims.push(t => { disk.rotation.z = t * 0.9; });
+      if (ult) { const d2 = disk.clone(); d2.rotation.set(0.2, 0, 0); d2.scale.setScalar(0.8); addRoot(B, d2); B.formAnims.push(t => { d2.rotation.z = -t * 1.2; }); const ev = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14), new THREE.MeshBasicMaterial({ color: '#000' })); ev.scale.setScalar(0.62); attach(B, B.anchors.top || B.anchors.head, ev).position.y = 1.7; const rim = sprite('#b48cff', 1.3, 0.7); attach(B, B.anchors.top || B.anchors.head, rim).position.y = 1.7; B.formAnims.push(t => { ev.position.y = 1.7 + Math.sin(t * 1.6) * 0.06; rim.position.y = ev.position.y; }); }
       B.suck = 1; break; }
     case 6: { tint(B, ALL, '#3fd9d2', 0.5, { em: cracksTex(), e: '#ff8cf5', ei: 1.0, op: 0.62 });
       const shm = glowMat('#ff5cf0', 0.85, THREE.DoubleSide), shm2 = glowMat('#3fd9d2', 0.85, THREE.DoubleSide);
@@ -366,10 +366,10 @@ function addProp(g, anims, kind, T, B) {
   }
 }
 function buildArena(B, form = 0, aw = false) {
-  const T = aw ? THEME_AW : (form && FORM_ARENA[form]) ? FORM_ARENA[form] : themeOf(B), g = new THREE.Group(), anims = [];
+  const useAw = aw && !(form && FORM_ARENA[form]); const T = useAw ? THEME_AW : (form && FORM_ARENA[form]) ? (aw ? { ...FORM_ARENA[form], pil: '#ffd76a' } : FORM_ARENA[form]) : themeOf(B), g = new THREE.Group(), anims = [];
   const sky = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, map: canvasTex(8, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, T.sky2); gr.addColorStop(0.5, T.sky1); gr.addColorStop(1, T.sky2); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), fog: false }));
   g.add(sky);
-  const top = form === 14 && !aw ? boardTex() : swirlTex(T.a, T.b, T.c);
+  const top = form === 14 ? boardTex() : swirlTex(T.a, T.b, T.c);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.6, 0.4, 28, 1), [F(T.a, { r: 0.8 }), F('#ffffff', { map: top, r: 0.55 }), F(T.a)]);
   disc.position.y = -0.2; disc.receiveShadow = true; g.add(disc);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(4.32, 0.07, 6, 56), F(T.pil, { m: 0.6, r: 0.35 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.01; g.add(rim);
@@ -390,8 +390,9 @@ function buildArena(B, form = 0, aw = false) {
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.7; const gs = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 2.2, 7, 4, true), wm); gs.position.set(Math.cos(a) * 3.6, 1.1, Math.sin(a) * 3.6 - 0.5); g.add(gs); anims.push(t => { gs.scale.y = 0.75 + Math.sin(t * 2.2 + i) * 0.25; gs.position.y = gs.scale.y * 1.1; gs.rotation.y = t; }); }
   }
   if (B.theme === 'toxic') { const cr = new THREE.Mesh(new THREE.CircleGeometry(4.25, 40), new THREE.MeshBasicMaterial({ map: cracksTex(), color: '#7CFF4F', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); cr.rotation.x = -Math.PI / 2; cr.position.y = 0.012; g.add(cr); anims.push(t => { cr.material.opacity = 0.45 + Math.sin(t * 2) * 0.2; }); }
-  const kind = aw ? 'sanctum' : (form && FORM_ARENA[form] ? FORM_ARENA[form].prop : '');
+  const kind = useAw ? 'sanctum' : (form && FORM_ARENA[form] ? FORM_ARENA[form].prop : '');
   if (kind) addProp(g, anims, kind, T, B);
+  if (aw && !useAw) for (let i = 0; i < 3; i++) { const rg = new THREE.Mesh(new THREE.TorusGeometry(4.6 - i * 0.5, 0.025, 6, 64), glowMat('#ffd76a', 0.55)); rg.rotation.x = Math.PI / 2; rg.position.y = 0.05 + i * 0.9; g.add(rg); anims.push(t => { rg.position.y = 0.3 + ((t * 0.35 + i / 3) % 1) * 3.2; rg.material.opacity = 0.55 * (1 - ((t * 0.35 + i / 3) % 1)); }); }
   return { g, anims, fog: T.fog, T };
 }
 function envMap(renderer) {
@@ -502,6 +503,38 @@ const SPECIAL = {
   f13(c) { const hits = []; for (let i = 0; i < 6; i++) { c.at(i * 0.11, () => { const b = new THREE.Mesh(geo('gb2', () => new THREE.BoxGeometry(1, 1, 1)), i % 3 === 0 ? glowMat('#ff2a6d') : i % 3 === 1 ? glowMat('#05d9e8') : new THREE.MeshBasicMaterial({ color: '#fff' })); b.scale.setScalar(0.18 * c.K); c.fx.shoot(c.from, c.to.clone().add(V((Math.random() - .5), (Math.random() - .5), (Math.random() - .5))), 0.3, b, { spin: 12, hit: () => c.fx.burst(c.to, ['#ff2a6d', '#05d9e8', '#ffffff'], 10, 3) }); c.glitchScreen(); }); hits.push([0.3 + i * 0.11, 0.18]); } return hits; }
 };
 const starGeoE = () => geo('starE', () => { const r = 0.12, sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; i ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } return new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); });
+
+/* ---------- real basic attacks: each creature fights in its own way ---------- */
+const ATK_KIND = { dino: 'claw', bat: 'claw', vulture: 'claw', eagle: 'claw', qilin: 'horn', mammoth: 'slam', golem: 'slam', tortoise: 'slam', frog: 'tongue', chameleon: 'tongue', spider: 'bite', cobra: 'bite', seaborg: 'bite', scorpion: 'sting', rooster: 'peck' };
+const fangGeo = () => geo('fangA', () => new THREE.ConeGeometry(0.07, 0.5, 6));
+function attackFx(c, kind, i, p, K) {
+  const fc = c.B.fc, glow = (c.B.S && c.B.S.glow) || fc, dir = c.dir, at = c.at, fx = c.fx, ground = V(p.x, 0.05, p.z);
+  const side = i % 2 ? -1 : 1;
+  if (kind === 'claw') { /* three parallel claw rakes, staggered, with scratch sparks */
+    for (let k = 0; k < 3; k++) at(k * 0.045, () => { const o = p.clone().add(V(side * (k - 1) * 0.18, (1 - k) * 0.2, 0)); fx.slash(o, k === 1 ? '#ffffff' : fc, 1.15 * K, dir, 0.26, side * (0.9 + k * 0.08)); });
+    at(0.1, () => fx.burst(p, ['#ffffff', fc], 14, 3.2));
+  } else if (kind === 'horn') { /* a flaming horn sweep: one wide arc, a flare and trailing embers */
+    fx.slash(p, '#ffb347', 1.7 * K, dir, 0.34, side * 0.3); at(0.05, () => fx.slash(p.clone().add(V(0, 0.15, 0)), '#ffffff', 1.3 * K, dir, 0.25, side * 0.3));
+    fx.glow(p, '#ff7a2a', 0.3, 1.5 * K, 0.35); at(0.08, () => fx.burst(p, ['#ffd76a', '#ff5a1f'], 20, 3.5, { g: 3, life: 0.7 }));
+  } else if (kind === 'slam') { /* a crushing stomp: shockwave rings, rubble and a ground crack */
+    fx.ring(ground, '#ffffff', 0.3, 2.4 * K, 0.5); at(0.07, () => fx.ring(ground, fc, 0.2, 3.4 * K, 0.7));
+    fx.spikes(c.toBase.clone().add(V(-0.6, 0, 0)), c.toBase.clone().add(V(0.6, 0, 0.01)), F('#8a7a68', { r: 0.9 }), 4, 0.8 * K);
+    for (let k = 0; k < 9; k++) { const a = k * 0.7 + i; fx.p({ pos: ground.clone().add(V(Math.cos(a) * 0.4, 0.1, Math.sin(a) * 0.4)), v: V(Math.cos(a) * 2.4, 3 + (k % 3), Math.sin(a) * 2.4), c: k % 2 ? '#8a7a68' : '#c9bfa8', life: 0.9, s0: 0.22, g: 9 }); }
+    c.shake(0.22 * K);
+  } else if (kind === 'tongue') { /* a whip-fast tongue lash that snaps back */
+    const tip = '#ff6f9c'; fx.beam(c.from, p, tip, 0.07 * K, 0.22); at(0.12, () => { fx.beam(p, c.from, tip, 0.05 * K, 0.14); });
+    fx.glow(p, '#ff9fbd', 0.2, 0.9 * K, 0.3); fx.burst(p, ['#ff9fbd', '#ffffff'], 10, 2.5); fx.slash(p, '#ffffff', 0.8 * K, dir, 0.18, side * 1.2);
+  } else if (kind === 'bite') { /* upper and lower fangs clamp shut, venom sprays */
+    const mk = up => { const g = new THREE.Group(), cn = new THREE.Mesh(fangGeo(), F('#f4f1ea', { e: glow, ei: 0.5 })); cn.position.y = 0.25; g.add(cn); if (up) g.rotation.x = Math.PI; g.scale.setScalar(K * 1.2); return g; };
+    fx.shoot(p.clone().add(V(0, 0.9, 0)), p.clone().add(V(0, 0.1, 0)), 0.16, mk(true), {}); fx.shoot(p.clone().add(V(0, -0.6, 0)), p.clone().add(V(0, 0.05, 0)), 0.16, mk(false), {});
+    at(0.16, () => { fx.ring(ground, glow, 0.1, 1.2 * K, 0.35); for (let k = 0; k < 10; k++) { const a = Math.random() * TAU; fx.p({ pos: p.clone(), v: V(Math.cos(a) * 2, 1.5 + Math.random() * 2, Math.sin(a) * 2), c: glow, life: 0.8, s0: 0.14, g: 6 }); } fx.glow(p, glow, 0.2, 1.0 * K, 0.35); c.shake(0.1); });
+  } else if (kind === 'sting') { /* a stabbing stinger: a hard lance of venom with a puncture burst */
+    fx.beam(c.from, p, glow, 0.12 * K, 0.16); at(0.1, () => { fx.ring(ground, glow, 0.1, 1.5 * K, 0.4); fx.burst(p, [glow, '#ffffff'], 18, 3); for (let k = 0; k < 8; k++) fx.p({ pos: p.clone(), v: V((Math.random() - .5) * 2.5, 2 + Math.random() * 2, (Math.random() - .5) * 2.5), c: glow, life: 0.9, s0: 0.15, g: 7 }); c.shake(0.12); });
+  } else if (kind === 'peck') { /* a rapid flurry of beak jabs */
+    for (let k = 0; k < 4; k++) at(k * 0.06, () => { const o = p.clone().add(V((Math.random() - .5) * 0.7, (Math.random() - .5) * 0.6, 0)); fx.slash(o, '#ffffff', 0.55 * K, dir, 0.12, k); fx.burst(o, ['#ffffff', fc], 5, 2); });
+    at(0.24, () => { for (let k = 0; k < 6; k++) fx.p({ pos: p.clone(), v: V((Math.random() - .5) * 3, Math.random() * 3, (Math.random() - .5) * 3), c: '#f4f1ea', life: 1.1, s0: 0.12, g: 2 }); });
+  }
+}
 /* the small extra flash every mutation adds to a normal hit */
 function hitSpark(c, B, p) {
   const f = B.form; const fc = B.fc;
@@ -573,7 +606,7 @@ export function createViewer(host, opts = {}) {
     if (mode === 'battle' && foe) { me.home.set(-2.15, 0, 0.25); me.rotY = Math.PI / 2; foe.home.set(2.15, 0, 0.25); foe.rotY = -Math.PI / 2; foe.B.root.visible = true; }
     else { me.home.set(0, 0, 0); me.rotY = 0.45; if (foe) foe.B.root.visible = false; }
     for (const f of [me, foe]) if (f) { f.B.root.position.copy(f.home); f.B.root.rotation.set(0, f.rotY, 0); }
-    frame(true);
+    syncArena(); frame(true);
   }
   function frame(reset) {
     const w = host.clientWidth || 300, h = host.clientHeight || 300, asp = w / h;
@@ -583,7 +616,29 @@ export function createViewer(host, opts = {}) {
   }
   function resize() { const w = host.clientWidth || 300, h = host.clientHeight || 300; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); frame(false); }
   const ro = new ResizeObserver(resize); ro.observe(host);
-  function setArena(B, form = 0, aw = false) { if (arena) { scene.remove(arena.g); disposeObj(arena.g); } arena = buildArena(B, form, aw); scene.add(arena.g); scene.fog = new THREE.Fog(arena.fog, 14, 34); rimL.color.set(aw ? '#ffe3a0' : form && FORM_ARENA[form] ? FORM_ARENA[form].b : '#9fc4ff'); scene.background = null; }
+  let arenaKey = '';
+  const MR = { 0: 0, 1: 1, 2: 2, 3: 3, 5: 4, 4: 5, 6: 6, 11: 7, 7: 8, 8: 9, 12: 10, 14: 11, 9: 11.5, 10: 12, 13: 13 };
+  /* in battle the stronger mutation takes the arena; equal strength (a draw) splits it in half, one half for each fighter */
+  function syncArena() {
+    if (!me) return; let key;
+    if (mode === 'battle' && foe) {
+      const ra = MR[me.form] || 0, rb = MR[foe.form] || 0;
+      if (ra > rb) key = 'm' + me.form + (me.aw ? 'a' : ''); else if (rb > ra) key = 'f' + foe.form + foe.z; else key = (me.form || foe.form) ? 'm' + me.form + (me.aw ? 'a' : '') : 'h' + me.z + '_' + foe.z;
+    } else key = 'm' + me.form + (me.aw ? 'a' : '') + me.z;
+    if (key === arenaKey) return;
+    if (key[0] === 'h') {
+      const A = buildArena(me.B, 0, me.aw), Bf = buildArena(foe.B, 0, false);
+      if (A.T.a === Bf.T.a && A.T.b === Bf.T.b) { applyArena(A, '#9fc4ff', key); return; }
+      renderer.localClippingEnabled = true;
+      const clip = (ar, nx) => { const pl = new THREE.Plane(V(nx, 0, 0), 0); ar.g.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.clippingPlanes = [pl]; m.needsUpdate = true; }); }); };
+      clip(A, -1); clip(Bf, 1);
+      const g = new THREE.Group(); g.add(A.g); g.add(Bf.g);
+      applyArena({ g, anims: A.anims.concat(Bf.anims), fog: '#' + col(A.fog).lerp(col(Bf.fog), 0.5).getHexString() }, '#9fc4ff', key);
+    } else if (key[0] === 'f') applyArena(buildArena(foe.B, foe.form, false), FORM_ARENA[foe.form] ? FORM_ARENA[foe.form].b : '#9fc4ff', key);
+    else applyArena(buildArena(me.B, me.form, me.aw), me.aw && !(me.form && FORM_ARENA[me.form]) ? '#ffe3a0' : me.form && FORM_ARENA[me.form] ? FORM_ARENA[me.form].b : '#9fc4ff', key);
+  }
+  function applyArena(ar, rim, key) { if (arena) { scene.remove(arena.g); disposeObj(arena.g); } arena = ar; arenaKey = key; scene.add(arena.g); scene.fog = new THREE.Fog(arena.fog, 14, 34); rimL.color.set(rim); scene.background = null; }
+  function setArena(B, form = 0, aw = false) { arenaKey = 'm' + form + (aw ? 'a' : '') + (me ? me.z : ''); if (arena) { scene.remove(arena.g); disposeObj(arena.g); } arena = buildArena(B, form, aw); scene.add(arena.g); scene.fog = new THREE.Fog(arena.fog, 14, 34); rimL.color.set(aw ? '#ffe3a0' : form && FORM_ARENA[form] ? FORM_ARENA[form].b : '#9fc4ff'); scene.background = null; }
   function pickFoe() { const pool = []; for (let z = 1; z <= 118; z++) if (z !== me.z) pool.push(z); return pool[Math.floor(Math.random() * pool.length)]; }
   function newFoe() {
     dropFighter(foe); foe = null; if (!opts.infoOf) return;
@@ -641,7 +696,7 @@ export function createViewer(host, opts = {}) {
   function canAct(f) { return f && !f.dead && !over_ && !cine && f.busy <= 0; }
   function doAttack(att, def) {
     att.busy = 0.55; att.cd.attack = Math.max(0.5, 0.82 - att.st.spd * 0.003); att.move = { k: 'attack', t: 0, d: 0.55 };
-    later(0.24, () => { const c = ctxFor(att, def, 1); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; hitSpark(c, att.B, p); damage(att, def, 0.55); });
+    later(0.24, () => { const c = ctxFor(att, def, 1); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', 0, p, 1); hitSpark(c, att.B, p); damage(att, def, 0.55); });
     return 'Attack';
   }
   function doBlock(f) { f.block = 0.9; f.cd.block = 2.0; f.busy = 0.25; const sh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshStandardMaterial({ color: '#9fe8ff', emissive: '#4fc8ff', emissiveIntensity: 0.8, transparent: true, opacity: 0.28, flatShading: true, depthWrite: false })); const wire = new THREE.LineSegments(new THREE.EdgesGeometry(sh.geometry), new THREE.LineBasicMaterial({ color: '#cff6ff', transparent: true, opacity: 0.85 })); sh.add(wire);
@@ -651,6 +706,7 @@ export function createViewer(host, opts = {}) {
     att.busy = 1.0; att.cd.special = att.ultT > 0 ? 2.5 : 4.5; att.move = { k: 'special', t: 0, d: 1.0 };
     const c = ctxFor(att, def, K); const st = specialOf(att.B); const fn = SPECIAL[st] || SPECIAL.breath;
     const hits = fn(c) || [[0.6, 1]];
+    if (att.B.awakeOn) { c.at(0.2, () => { for (let k = 0; k < 3; k++) c.fx.ring(V(c.to.x, 0.05 + k * 0.4, c.to.z), '#ffd76a', 0.2, 1.6 + k * 0.7, 0.7); c.fx.pillar(c.toBase, '#ffd76a', 0.35 * K, 5 * K, 0.8); c.fx.burst(c.to, ['#ffd76a', '#fff3c4'], 30, 4, { g: 2 }); }); }
     for (const [t, m] of hits) later(t, () => { damage(att, def, m * 2.4 * (K > 1 ? 1.6 : 1)); if (def && mode === 'battle' && !def.dead) { const p = wPos(def.B.anchors.center); if (Math.random() < 0.5) fx.burst(p, ['#ffffff', att.B.fc], 6, 2); } });
     if (def && def === foe && foe.cd.block <= 0 && Math.random() < 0.3 && mode === 'battle') later(0.15, () => { if (canAct(foe)) doBlock(foe); });
     return label;
@@ -671,7 +727,7 @@ export function createViewer(host, opts = {}) {
   /* ---- Ultimate moveset: while an Ultimate is active every move changes, and a one-use Finisher unlocks ---- */
   function doUltAttack(att, def) {
     att.busy = 0.8; att.cd.attack = 0.95; att.move = { k: 'attack', t: 0, d: 0.7 };
-    for (let i = 0; i < 3; i++) later(0.14 + i * 0.17, () => { const c = ctxFor(att, def, 1.4); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; hitSpark(c, att.B, p); fx.ring(V(p.x, 0.05, p.z), att.B.fc, 0.2, 1.2 + i * 0.3, 0.4); damage(att, def, 0.62); });
+    for (let i = 0; i < 3; i++) later(0.14 + i * 0.17, () => { const c = ctxFor(att, def, 1.4); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', i, p, 1.3); hitSpark(c, att.B, p); fx.ring(V(p.x, 0.05, p.z), att.B.fc, 0.2, 1.2 + i * 0.3, 0.4); damage(att, def, 0.62); });
     return 'Ultimate Combo';
   }
   function doUltBlock(f) { doBlock(f); f.block = 1.5; f.counter = 1.5; f.cd.block = 2.4; return 'Aegis Counter'; }
