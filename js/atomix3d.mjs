@@ -42,7 +42,7 @@ export const FORMS = {
   5: { c: '#9B6BFF', n: 'Black Hole' }, 6: { c: '#3FD9D2', n: 'Rift' }, 11: { c: '#5CC8FF', n: 'Universe' }, 7: { c: '#B48CFF', n: 'Multiverse' }, 8: { c: '#FF6AD5', n: 'Omniverse' },
   9: { c: '#FFE7A0', n: 'Absolute' }, 12: { c: '#FF2E2E', n: 'Determination' }, 10: { c: '#FFF4D6', n: 'The One Before All' }, 13: { c: '#FFFFFF', n: '???' }, 14: { c: '#26C2A3', n: 'Chess' }
 };
-export const FORM_MOVE = { 1: 'Moonfall', 2: 'Solar Flare', 3: 'Meteor Storm', 4: 'Orbit Barrage', 5: 'Event Horizon', 6: 'Rift Tear', 11: 'Galaxy Spiral', 7: 'Echo Strike', 8: 'Crystal Cascade', 9: 'Absolute Judgement', 12: 'Determined Slash', 10: 'Genesis Ray', 13: '█▓▒░ ???', 14: 'Brilliant Move' };
+export const FORM_MOVE = { 1: 'Moonfall', 2: 'Solar Flare', 3: 'Meteor Storm', 4: 'Orbit Barrage', 5: 'Event Horizon', 6: 'Rift Tear', 11: 'Galaxy Spiral', 7: 'Echo Strike', 8: 'Crystal Cascade', 9: 'Absolute Judgement', 12: 'Determined Slash', 10: 'Genesis Ray', 13: '█▓▒░ ???', 14: 'Brilliant Sacrifice' };
 function eachMesh(o, fn) { o.traverse(c => { if (c.isMesh && c.userData.role) fn(c, c.userData.role); }); }
 function snapshot(B) {
   if (B.matBase) return; B.matBase = new Map();
@@ -494,11 +494,20 @@ const SPECIAL = {
   f9(c) { const hits = []; for (let i = 0; i < 3; i++) { c.at(0.15 + i * 0.22, () => { const p = c.toBase.clone().add(V((i - 1) * 0.5, 0, (i % 2) * 0.3)); c.fx.pillar(p, '#fff4d6', 0.35 * c.K, 8, 0.7); c.fx.ring(V(p.x, 0.05, p.z), '#ffe7a0', 0.2, 1.4, 0.6); c.fx.glow(p.clone().add(V(0, 1, 0)), '#ffffff', 0.5, 2.5, 0.4); c.shake(0.12); }); hits.push([0.2 + i * 0.22, 0.34]); } c.at(0, () => c.fx.ring(V(c.to.x, 3.5, c.to.z), '#ffe7a0', 0.4, 1.8, 1.0)); return hits; },
   f12(c) { const hits = []; const h = new THREE.Mesh(heartGeo(), F('#ff1e1e', { e: '#ff0000', ei: 1.4 })); h.rotation.z = Math.PI; h.scale.setScalar(0.2 * c.K); c.at(0.1, () => c.fx.shoot(c.from, c.to, 0.4, h, { trail: '#ff2e2e', ts: 0.3 })); for (let i = 0; i < 4; i++) { c.at(0.5 + i * 0.12, () => { c.fx.slash(c.to, '#ff2e2e', 1.2 * c.K, c.dir, 0.35, i * 0.8); c.fx.burst(c.to, ['#ff2e2e', '#ffffff'], 12, 3); }); hits.push([0.5 + i * 0.12, 0.25]); } return hits; },
   f10(c) { c.at(0.2, () => { const top = c.to.clone().add(V(0, 9, 0)); c.fx.beam(top, c.toBase, '#fff4d6', 0.6 * c.K, 1.0); c.fx.beam(c.from, c.to, '#ffe7a0', 0.2 * c.K, 0.9); c.fx.ring(V(c.to.x, 0.06, c.to.z), '#ffffff', 0.3, 3.5 * c.K, 0.9); }); c.at(0.9, () => explode(c, c.to, ['#ffffff', '#ffe7a0'], c.K, 1.6)); return [[0.4, 0.4], [0.95, 0.7]]; },
-  f14(c) { /* Brilliant Move: a knight leaps, a bishop beam cuts the diagonal, the queen sacrifice detonates, then a checkmate pillar */
-    const hits = []; const iv = F('#f4f1ea', { r: 0.3 }), eb = F('#10201b', { r: 0.3, e: '#26c2a3', ei: 0.3 });
-    c.at(0.1, () => { const kn = chessPiece('n', iv); kn.scale.setScalar(0.5 * c.K); c.fx.shoot(c.from, c.to, 0.5, kn, { arc: 1.6, spin: 4, trail: '#26c2a3', hit: () => explode(c, c.to, ['#26c2a3', '#ffffff'], c.K * 0.4, 0.7) }); }); hits.push([0.6, 0.4]);
-    c.at(0.55, () => { c.fx.beam(c.from.clone().add(V(-1.2, 1.2, 0)), c.to.clone().add(V(1.2, -0.6, 0)), '#26c2a3', 0.14 * c.K, 0.5); c.fx.slash(c.to, '#26c2a3', 1.3 * c.K, c.dir, 0.35, 0.8); }); hits.push([0.8, 0.4]);
-    c.at(0.95, () => { const q = chessPiece('q', eb); q.scale.setScalar(0.65 * c.K); c.fx.shoot(c.from.clone().add(V(0, 2.2, 0)), c.to, 0.45, q, { spin: 6, trail: '#ffd76a', hit: () => { explode(c, c.to, ['#ffd76a', '#26c2a3', '#ffffff'], c.K * 0.8, 0.8); c.fx.pillar(c.toBase, '#26c2a3', 0.25 * c.K, 4 * c.K, 0.6); } }); }); hits.push([1.45, 0.9]);
+  f14(c) { /* Brilliant Sacrifice: every piece on the board is spent, one after another, until the king delivers the !! */
+    const hits = [], T = '#26c2a3', W = F('#f4f1ea', { r: 0.3 }), Bk = F('#10201b', { r: 0.3, e: T, ei: 0.3 });
+    const sp = (kind, mat, a, b, dur, arc, k0, spin) => { const m = chessPiece(kind, mat); m.scale.setScalar(k0 * c.K); c.fx.shoot(a, b, dur, m, { arc, spin: spin || 0 }); };
+    const hit = (t, m, p, cols, k) => { hits.push([t, m]); c.at(t - 0.02, () => { explode(c, p, cols, k, 0.7); c.shake(0.12); }); };
+    for (let i = 0; i < 8; i++) { const x = (i - 3.5) * 0.42, a = c.from.clone().add(V(x, 0.3, 0)), b = c.to.clone().add(V(x * 0.6, -0.5, 0)); c.at(0.04 * i, () => sp('p', W, a, b, 0.36, 0.5, 0.4)); hit(0.4 + 0.04 * i, 0.1, b, [T, '#ffffff'], 0.18); }
+    c.at(0.55, () => { sp('n', W, c.from.clone(), c.to.clone().add(V(1.2, 0, 0)), 0.45, 2.2, 0.55, 3); sp('n', Bk, c.from.clone(), c.to.clone().add(V(-1.2, 0, 0)), 0.45, 2.2, 0.55, -3); }); hit(1.0, 0.25, c.to.clone().add(V(1.2, 0, 0)), [T, '#ffffff'], 0.5); hit(1.02, 0.25, c.to.clone().add(V(-1.2, 0, 0)), ['#ffd76a', '#ffffff'], 0.5);
+    c.at(1.15, () => { c.fx.beam(c.to.clone().add(V(-3, 3, -1)), c.to.clone().add(V(3, -0.3, 1)), T, 0.16, 0.4); c.fx.beam(c.to.clone().add(V(3, 3, -1)), c.to.clone().add(V(-3, -0.3, 1)), '#ffffff', 0.16, 0.4); sp('b', W, c.to.clone().add(V(-3, 3, -1)), c.to, 0.36, 0, 0.6); sp('b', Bk, c.to.clone().add(V(3, 3, -1)), c.to, 0.36, 0, 0.6); }); hit(1.5, 0.3, c.to, [T, '#ffffff', '#ffd76a'], 0.8);
+    c.at(1.55, () => { [-1.7, 1.7].forEach((x, i) => { const t = c.to.clone().add(V(x, 0.1, 0)); sp('r', i ? Bk : W, t.clone().add(V(0, 8, 0)), t, 0.3, 0, 0.7); c.at(0.3, () => { c.fx.pillar(V(t.x, 0, t.z), T, 0.5, 5, 0.5); c.fx.ring(V(t.x, 0.05, t.z), '#ffffff', 0.2, 2.4, 0.5); }); }); }); hit(1.9, 0.35, c.to, [T, '#ffffff'], 1.0);
+    c.at(1.95, () => sp('q', W, c.to.clone().add(V(0, 7, 0)), c.to.clone().add(V(0, 0.2, 0)), 0.45, 0, 1.0, 2)); hit(2.4, 0.6, c.to, ['#ffd76a', '#ffffff', T], 1.4);
+    c.at(2.5, () => { sp('k', Bk, c.to.clone().add(V(0, 4, 0)), c.to.clone().add(V(0, 0.2, 0)), 0.5, 0, 1.1); });
+    c.at(3.0, () => { explode(c, c.to, ['#ffffff', T, '#ffd76a'], 2.6, 1.4); for (let k = 0; k < 4; k++) c.fx.ring(V(c.toBase.x, 0.05 + k * 0.05, c.toBase.z), k % 2 ? T : '#ffffff', 0.3, 5 + k * 2, 0.9); c.fx.pillar(c.toBase, T, 1.2, 12, 0.9); c.shake(0.5); c.glitchScreen && 0;
+      const tx = canvasTex(256, 256, (g, w, h) => { g.fillStyle = T; g.beginPath(); g.arc(w / 2, h / 2, w * 0.46, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.font = 'bold 150px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!!', w / 2, h / 2 + 8); });
+      const bd = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false })); bd.position.copy(c.to).add(V(0, 2.4, 0)); bd.scale.setScalar(0.1); c.fx.add(bd, 1.6, (o, k) => { o.scale.setScalar(2.6 * Math.min(1, k * 6) * (1 + Math.sin(k * 20) * 0.04)); o.material.opacity = k > 0.75 ? (1 - k) * 4 : 1; o.position.y = c.to.y + 2.2 + k * 0.5; }); });
+    hits.push([3.05, 1.0]);
     return hits; },
   f13(c) { const hits = []; for (let i = 0; i < 6; i++) { c.at(i * 0.11, () => { const b = new THREE.Mesh(geo('gb2', () => new THREE.BoxGeometry(1, 1, 1)), i % 3 === 0 ? glowMat('#ff2a6d') : i % 3 === 1 ? glowMat('#05d9e8') : new THREE.MeshBasicMaterial({ color: '#fff' })); b.scale.setScalar(0.18 * c.K); c.fx.shoot(c.from, c.to.clone().add(V((Math.random() - .5), (Math.random() - .5), (Math.random() - .5))), 0.3, b, { spin: 12, hit: () => c.fx.burst(c.to, ['#ff2a6d', '#05d9e8', '#ffffff'], 10, 3) }); c.glitchScreen(); }); hits.push([0.3 + i * 0.11, 0.18]); } return hits; }
 };
@@ -534,6 +543,7 @@ function attackFx(c, kind, i, p, K) {
     for (let k = 0; k < 4; k++) at(k * 0.06, () => { const o = p.clone().add(V((Math.random() - .5) * 0.7, (Math.random() - .5) * 0.6, 0)); fx.slash(o, '#ffffff', 0.55 * K, dir, 0.12, k); fx.burst(o, ['#ffffff', fc], 5, 2); });
     at(0.24, () => { for (let k = 0; k < 6; k++) fx.p({ pos: p.clone(), v: V((Math.random() - .5) * 3, Math.random() * 3, (Math.random() - .5) * 3), c: '#f4f1ea', life: 1.1, s0: 0.12, g: 2 }); });
   }
+  at(0.05, () => starBurst(c, p, ['#ffd76a', '#ffffff', '#ffd76a'], 4 + Math.round(K * 2), 0.9 + 0.5 * K, 0.13 + 0.03 * K));
 }
 /* the small extra flash every mutation adds to a normal hit */
 function hitSpark(c, B, p) {
@@ -548,6 +558,39 @@ function hitSpark(c, B, p) {
   else if (f === 14) { c.fx.burst(p, ['#26c2a3', '#ffffff', '#10201b'], 20, 3); }
   else c.fx.burst(p, ['#ffffff', fc, fc], 18, 3);
 }
+
+/* ---------- stars, and a signature Finisher for every creature ---------- */
+const starGeo = () => geo('star5', () => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.4 : 1, a = i / 10 * TAU + Math.PI / 2; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: false }).translate(0, 0, -0.1); });
+function starBurst(c, p, cols, n = 7, r = 1.6, s = 0.2) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(starGeo(), glowMat(cols[i % cols.length], 0.95, THREE.DoubleSide)); m.scale.setScalar(s * (0.7 + Math.random() * 0.6)); m.lookAt(c.cam.position);
+    const a = i / n * TAU + Math.random() * 0.6, to = p.clone().add(V(Math.cos(a) * r, 0.3 + Math.random() * r * 0.7, Math.sin(a) * r));
+    c.fx.shoot(p.clone(), to, 0.5 + Math.random() * 0.2, m, { spin: 5 });
+  }
+}
+const rockM = (s, color) => { const m = new THREE.Mesh(geo('rkd', () => new THREE.DodecahedronGeometry(1, 0)), F(color, { r: 0.95 })); m.scale.set(s, s * 0.8, s * 0.9); return m; };
+const tubeM = (len, w, color, e) => { const m = new THREE.Mesh(geo('tube6', () => new THREE.CylinderGeometry(1, 1, 1, 8).rotateZ(Math.PI / 2)), F(color, { r: 0.5, e, ei: e ? 0.5 : 0 })); m.scale.set(len, w, w); return m; };
+const rain = (c, n, h, spread, mk, step, land) => { for (let i = 0; i < n; i++) c.at(i * step, () => { const t = c.to.clone().add(V((Math.random() - 0.5) * spread, 0, (Math.random() - 0.5) * spread)); t.y = 0.15; const m = mk(i); c.fx.shoot(t.clone().add(V((Math.random() - 0.5) * 2, h, (Math.random() - 0.5) * 2)), t, 0.38, m, { spin: 3 }); c.at(0.38, () => land(t, i)); }); };
+const FIN_TAG = { spider: 'The web closes', frog: 'The ground answers', mammoth: 'Nothing stands in its path', chameleon: 'Every colour at once', golem: 'The mountain remembers', dino: 'The old king roars', scorpion: 'One sting, one end', tortoise: 'The earth sits down', qilin: 'The sky burns gold', cobra: 'Three heads, one verdict', eagle: 'From the high wind', rooster: 'Vive la victoire', seaborg: 'The sea takes its crown', vulture: 'The light draws them in', bat: 'Midnight takes the stage' };
+const FIN_RIG = { spider: 'dive', frog: 'dive', mammoth: 'whip', chameleon: 'orbit', golem: 'dive', dino: 'rise', scorpion: 'whip', tortoise: 'dive', qilin: 'orbit', cobra: 'orbit', eagle: 'dive', rooster: 'whip', seaborg: 'rise', vulture: 'rise', bat: 'orbit' };
+const FIN_PAL = { spider: ['#ffffff', '#b48cff'], frog: ['#c9bfa8', '#ffb347'], mammoth: ['#ffffff', '#c9ccd4'], chameleon: ['#ff4d8d', '#4dd2ff'], golem: ['#c9bfa8', '#a6ff6a'], dino: ['#ffe27a', '#ff6a1f'], scorpion: ['#b6ff5a', '#ffffff'], tortoise: ['#c9bfa8', '#9fc4ff'], qilin: ['#ffd76a', '#ff5a1f'], cobra: ['#7CFF4F', '#ffffff'], eagle: ['#ff4d4d', '#4d7dff'], rooster: ['#4d7dff', '#ffffff'], seaborg: ['#59d7d0', '#ffffff'], vulture: ['#b6ff5a', '#6b7a2a'], bat: ['#b48cff', '#ffffff'] };
+const FIN_FX = {
+  spider(c, B) { const t = c.to, g = V(t.x, 0.2, t.z); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; c.at(i * 0.03, () => c.fx.beam(g.clone().add(V(Math.cos(a) * 3.6, 0.1, Math.sin(a) * 3.6)), t.clone(), '#ffffff', 0.04, 0.5)); } for (let k = 1; k <= 3; k++) c.at(0.3 + k * 0.1, () => c.fx.ring(g, '#ffffff', 3.4 - k * 0.8, 3.0 - k * 0.8, 0.4)); c.at(0.7, () => { c.fx.pillar(c.toBase, '#b48cff', 0.4, 4, 0.5); attackFx(c, 'bite', 0, t, 2); }); },
+  frog(c, B) { rain(c, 9, 7, 3.5, i => rockM(0.3 + (i % 3) * 0.12, i % 2 ? '#8a7a68' : '#a89c86'), 0.05, (t, i) => { c.fx.ring(t, '#ffb347', 0.2, 1.2, 0.4); c.fx.burst(t.clone().add(V(0, 0.2, 0)), ['#c9bfa8', '#ffb347'], 10, 2.5, { g: 6 }); c.shake(0.12); }); for (let k = 0; k < 4; k++) c.at(0.45 + k * 0.1, () => c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), '#ffffff', 0.3, 3 + k * 1.3, 0.6)); },
+  mammoth(c, B) { const a = c.base, b = c.toBase; for (let i = 0; i < 8; i++) c.at(i * 0.07, () => { const p = a.clone().lerp(b, (i + 1) / 8); p.y = 0.05; c.fx.ring(p, '#ffffff', 0.2, 1.8, 0.45); c.fx.burst(p.clone().add(V(0, 0.2, 0)), ['#c9bfa8', '#ffffff'], 8, 2.5, { g: 5 }); c.shake(0.1); }); c.fx.spikes(a, b, F('#c9ccd4', { r: 0.4, m: 0.7 }), 8, 1.3, 0.8, 0.06); c.at(0.6, () => { c.fx.ring(V(b.x, 0.05, b.z), '#ffffff', 0.4, 6, 0.8); attackFx(c, 'slam', 0, c.to, 2.2); }); },
+  chameleon(c, B) { const cols = ['#ff4d4d', '#ffb347', '#ffe27a', '#6aff7a', '#4dd2ff', '#b48cff']; cols.forEach((k, i) => c.at(i * 0.06, () => { const o = V((i - 2.5) * 0.35, 0.3 * Math.sin(i), 0); c.fx.beam(c.from.clone().add(o), c.to.clone().add(o.multiplyScalar(2)), k, 0.09, 0.28); c.fx.slash(c.to.clone().add(V(0, (i - 2.5) * 0.18, 0)), k, 1.5, c.dir, 0.3, i * 0.5); })); c.at(0.45, () => { c.fx.ringFace(c.to, '#ffffff', 0.2, 3, 0.5); starBurst(c, c.to, cols, 12, 2.4, 0.25); }); },
+  golem(c, B) { rain(c, 11, 10, 2.4, i => rockM(0.55 + (i % 4) * 0.12, i % 2 ? '#7a8a6a' : '#6a6a5e'), 0.07, (t, i) => { c.fx.ring(t, '#a6ff6a', 0.2, 1.6, 0.45); c.fx.burst(t.clone().add(V(0, 0.3, 0)), ['#c9bfa8', '#a6ff6a'], 10, 3, { g: 7 }); c.shake(0.18); }); c.at(1.0, () => { c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), '#ffffff', 0.5, 7, 0.9); c.fx.pillar(c.toBase, '#a6ff6a', 1.4, 8, 0.7); }); },
+  dino(c, B) { for (let k = 0; k < 6; k++) c.at(k * 0.07, () => c.fx.ringFace(c.from, k % 2 ? '#ffe27a' : '#ff6a1f', 0.3, 5 + k * 1.2, 0.55)); c.shake(0.5); for (let k = 0; k < 4; k++) c.at(0.35 + k * 0.1, () => attackFx(c, 'claw', k, c.to, 2)); c.at(0.4, () => c.fx.pillar(c.toBase, '#ff6a1f', 0.9, 8, 0.6)); },
+  scorpion(c, B) { for (let k = 0; k < 3; k++) c.at(k * 0.12, () => { const o = V((k - 1) * 1.2, 4 - k * 0.6, 0); c.fx.beam(c.from.clone().add(V(0, 2.4, 0)), c.to.clone().add(o.clone().setY(0)), '#b6ff5a', 0.22, 0.2); c.at(0.14, () => attackFx(c, 'sting', k, c.to.clone().add(V((k - 1) * 0.4, 0, 0)), 2)); }); c.at(0.5, () => { c.fx.ring(V(c.toBase.x, 0.04, c.toBase.z), '#b6ff5a', 0.3, 4.2, 1.1); c.fx.pillar(c.toBase, '#b6ff5a', 1.6, 2.2, 0.9); }); },
+  tortoise(c, B) { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, p = c.toBase.clone().add(V(Math.cos(a) * 3, 0, Math.sin(a) * 3)); c.at(i * 0.05, () => { c.fx.spikes(p, p.clone().add(V(0.01, 0, 0)), F('#8a7a68', { r: 0.9 }), 1, 2.4, 0.9, 0); c.fx.ring(p, '#9fc4ff', 0.2, 1.2, 0.4); }); c.at(0.55 + i * 0.03, () => { const m = rockM(0.5, '#8a7a68'); c.fx.shoot(p.clone().add(V(0, 2, 0)), c.to.clone(), 0.28, m, { spin: 4 }); }); } c.at(0.95, () => { for (let k = 0; k < 3; k++) c.fx.ring(V(c.toBase.x, 0.05 + k * 0.05, c.toBase.z), k % 2 ? '#9fc4ff' : '#ffffff', 0.4, 7 + k * 2, 0.9); c.shake(0.5); }); },
+  qilin(c, B) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; c.at(i * 0.06, () => { const p = c.toBase.clone().add(V(Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6)); c.fx.pillar(p, i % 2 ? '#ff5a1f' : '#ffd76a', 0.5, 6, 0.9); c.fx.ring(V(p.x, 0.05, p.z), '#ffd76a', 0.2, 1.4, 0.5); }); } for (let k = 0; k < 3; k++) c.at(0.1 + k * 0.12, () => c.fx.slash(c.to.clone().add(V(0, k * 0.2, 0)), k % 2 ? '#ff7a2a' : '#ffd76a', 2.6, c.dir, 0.4, (k - 1) * 0.6)); c.at(0.5, () => { c.fx.pillar(c.toBase, '#ffffff', 1, 10, 0.7); starBurst(c, c.to, ['#ffd76a', '#ff7a2a'], 10, 2.2, 0.22); }); },
+  cobra(c, B) { for (let k = 0; k < 3; k++) { const o = V((k - 1) * 2.2, 3 + (k === 1 ? 1 : 0), -1); c.at(k * 0.1, () => { c.fx.glow(c.from.clone().add(o), '#7CFF4F', 0.3, 1.6, 0.3); c.fx.zap(c.from.clone().add(o), c.to.clone(), '#7CFF4F', 0.4); c.fx.beam(c.from.clone().add(o), c.to.clone(), '#7CFF4F', 0.16, 0.35); }); } c.at(0.5, () => { c.fx.ringFace(c.to, '#7CFF4F', 0.2, 4, 0.6); c.fx.ringFace(c.to, '#ffffff', 0.1, 2.5, 0.5); for (let k = 0; k < 3; k++) c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), '#7CFF4F', 0.3, 3 + k * 1.6, 0.8); c.shake(0.4); }); },
+  eagle(c, B) { const sky = c.to.clone().add(V(0, 11, 0)); c.fx.beam(sky, c.to.clone(), '#ffffff', 0.26, 0.45); const cols = ['#ff4d4d', '#ffffff', '#4d7dff']; for (let i = 0; i < 16; i++) c.at(0.2 + i * 0.02, () => { const m = new THREE.Mesh(geo('featherE', () => new THREE.OctahedronGeometry(0.1).scale(0.6, 1.8, 0.3)), glowMat(cols[i % 3], 0.95)); const a = i / 16 * TAU; c.fx.shoot(sky.clone().add(V(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5)), c.to.clone().add(V(Math.cos(a) * 1.4, -0.4, Math.sin(a) * 1.4)), 0.35, m, { spin: 6 }); }); c.at(0.5, () => { for (let k = 0; k < 3; k++) c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), cols[k], 0.3, 3 + k * 1.5, 0.8); starBurst(c, c.to, cols, 12, 2.6, 0.26); c.shake(0.45); }); },
+  rooster(c, B) { for (let i = 0; i < 12; i++) c.at(i * 0.05, () => { const m = tubeM(0.6, 0.11, '#d9a441'); const a = (i / 12 - 0.5) * 2.4; c.fx.shoot(c.from.clone().add(V(Math.sin(a) * 1.4, 2 + Math.cos(a), 0)), c.to.clone().add(V((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.2, 0)), 0.34, m, { arc: 1.2, spin: 7 }); c.at(0.34, () => { c.fx.burst(c.to, ['#ffffff', '#4d7dff', '#ff4d4d'], 6, 2.4); }); }); c.at(0.7, () => { c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), '#4d7dff', 0.3, 4, 0.7); c.fx.ring(V(c.toBase.x, 0.06, c.toBase.z), '#ffffff', 0.3, 3, 0.7); c.fx.ring(V(c.toBase.x, 0.07, c.toBase.z), '#ff4d4d', 0.3, 2, 0.7); starBurst(c, c.to, ['#4d7dff', '#ffffff', '#ff4d4d'], 12, 2.4, 0.24); }); },
+  seaborg(c, B) { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, p = c.toBase.clone().add(V(Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2)); c.at(0.04 * i, () => { c.fx.pillar(p, '#59d7d0', 0.3, 3.2 + (i % 2) * 1.2, 0.9); c.fx.ring(V(p.x, 0.05, p.z), '#ffffff', 0.1, 1, 0.5); }); } for (let k = 0; k < 5; k++) c.at(0.1 + k * 0.1, () => c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), k % 2 ? '#59d7d0' : '#ffffff', 0.3, 3 + k * 1.2, 0.8)); c.at(0.6, () => { c.fx.pillar(c.toBase, '#ffffff', 1.3, 9, 0.7); c.fx.burst(c.to, ['#59d7d0', '#ffffff'], 40, 4, { g: 3 }); c.shake(0.45); }); },
+  vulture(c, B) { c.fx.pillar(c.toBase, '#b6ff5a', 0.9, 12, 1.2); c.fx.glow(c.to.clone().add(V(0, 5, 0)), '#b6ff5a', 1, 3.5, 1.1); for (let i = 0; i < 40; i++) c.at(i * 0.02, () => { const a = Math.random() * TAU, r = 3.5 + Math.random() * 2; c.fx.p({ pos: c.to.clone().add(V(Math.cos(a) * r, Math.random() * 3, Math.sin(a) * r)), pull: c.to.clone(), c: i % 3 ? '#4a5a1a' : '#b6ff5a', life: 0.7, s0: 0.2, s1: 0.04 }); }); c.at(0.7, () => { c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), '#b6ff5a', 0.3, 5, 0.9); attackFx(c, 'claw', 0, c.to, 2); attackFx(c, 'claw', 1, c.to, 2); c.shake(0.35); }); },
+  bat(c, B) { for (let i = 0; i < 24; i++) c.at(i * 0.025, () => { const m = new THREE.Mesh(geo('batW', () => new THREE.ConeGeometry(0.16, 0.5, 3).rotateZ(Math.PI / 2)), glowMat('#b48cff', 0.9)); const a = Math.random() * TAU; c.fx.shoot(c.from.clone().add(V(Math.cos(a) * 1.8, 1 + Math.random() * 2, Math.sin(a) * 1.8)), c.to.clone().add(V((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5))), 0.4, m, { arc: 1, spin: 5 }); }); for (let k = 0; k < 8; k++) c.at(0.3 + k * 0.05, () => c.fx.slash(c.to.clone().add(V((Math.random() - .5) * 1.2, (Math.random() - .5) * 1.2, 0)), k % 2 ? '#b48cff' : '#ffffff', 1.4, c.dir, 0.25, k * 0.8)); c.at(0.7, () => { c.fx.ringFace(c.to, '#b48cff', 0.4, 5, 0.8); c.fx.glow(c.to.clone().add(V(0, 3, 0)), '#ffffff', 2, 6, 0.8, 0.4); }); }
+};
 
 /* ---------- viewer + battle ---------- */
 export function createViewer(host, opts = {}) {
@@ -651,7 +694,7 @@ export function createViewer(host, opts = {}) {
   function _show(z, inf, form, ult, evo) {
     cine = null; ts = 1; cam.fov = 40; cam.updateProjectionMatrix(); const lvKeep = lvl; if (evo) lvl = Math.min(10, lvl); cineEl.classList.remove('on'); ctl.enabled = true; clearTimers(); fx.clear(); over.hidden = true; over_ = false;
     dropFighter(me); info = inf; me = mkFighter(z, inf, form || 0, false, -1);
-    if (ult && mode === 'inspect') { me.ultT = 1e9; me.flawless = true; me.finUsed = false; applyForm(me.B, me.form, true); }
+    if (ult && mode === 'inspect') { me.ultT = 16; me.flawless = true; me.finUsed = false; applyForm(me.B, me.form, true); }
     setArena(me.B, me.form, me.aw); lvl = lvKeep;
     if (evo) { me.B.root.userData.aws = 0; later(0.5, () => startEvolve(me)); }
     if (mode === 'battle' && (!foe || foe.dead)) newFoe(); else if (foe) { foe.hp = foe.st.max; foe.en = 0; }
@@ -712,7 +755,7 @@ export function createViewer(host, opts = {}) {
     return label;
   }
   function doUlt(f, def) {
-    if (mode === 'inspect') { const on = !(f.ultT > 0); f.ultT = on ? 1e9 : 0; transform(f, on); return on ? 'Ultimate mode' : 'Back to normal'; }
+    if (mode === 'inspect') { if (f.ultT > 0) return null; f.ultT = 16; transform(f, true); return 'FRENZY!'; }
     if (f.ultT > 0) return null; if (f.en < 100) return null;
     f.en = 0; f.ultT = 14; transform(f, true); f.busy = 1.2;
     later(0.7, () => doSpecial(f, def, 1.8)); f.busy = 1.9; return 'ULTIMATE!';
@@ -765,26 +808,40 @@ export function createViewer(host, opts = {}) {
     const hd = () => wPos(B.anchors.head || B.anchors.center), ct = () => wPos(B.anchors.center);
     const tg = def && mode === 'battle' ? def : null; const to = () => tg ? wPos(tg.B.anchors.center) : root.clone().addScaledVector(dir, 3.2).add(V(0, 1, 0));
     const base2 = (a, b) => (b && mode === 'battle' ? V().lerpVectors(a.B.root.position, b.B.root.position, 0.5) : a.B.root.position.clone().addScaledVector(dir, 1.6));
+    const key = modelKeyFor(f.z, f.info.fam), rig = FIN_RIG[key] || 'rise', pal = FIN_PAL[key] || [B.fc, '#ffe7a0'];
     cine = { t0: T, dur: 6.6, keep, f: (k, t) => {
       const c = ct(), h = hd(), S = Math.max(1, B.size.y * B.root.scale.x), mid = base2(f, def);
-      let pos, look, fov = 40;
-      if (t < 1.1) { const a = smooth(0, 1.1, t); pos = c.clone().addScaledVector(dir, 4.4 - 1.7 * a).addScaledVector(side, 1.5 - 0.8 * a).add(V(0, -0.6 + 1.0 * a, 0)); look = h.clone().lerp(c, 0.3); fov = 48 - 10 * a; }
+      let pos, look, fov = 40; const tp0 = to();
+      if (rig === 'dive') {
+        if (t < 1.3) { const a = smooth(0, 1.3, t); pos = c.clone().addScaledVector(dir, 3.8 - a * 0.8).addScaledVector(side, 1.4).add(V(0, -1.0 + a * 0.7, 0)); look = h.clone().add(V(0, 0.3, 0)); fov = 52 - a * 12; }
+        else if (t < 2.4) { const a = smooth(1.3, 2.4, t); pos = c.clone().addScaledVector(dir, -2.6 + a * 1.2).add(V(0, 1.2 + a * 5.0, 0)).addScaledVector(side, 1.0); look = c.clone().lerp(tp0, a * 0.7); fov = 40; }
+        else if (t < 4.0) { const a = smooth(2.4, 4.0, t); pos = tp0.clone().add(V(0, 7.6 - a * 1.8, 0)).addScaledVector(dir, -2.4 + a * 1.4); look = tp0.clone(); fov = 38 - a * 5; }
+        else { const a = smooth(4.0, 6.4, t); pos = mid.clone().addScaledVector(side, 5.5 + a * 3).add(V(0, 3 + a * 2, 0)); look = mid.clone().add(V(0, 0.8, 0)); fov = 38; }
+      } else if (rig === 'whip') {
+        if (t < 1.2) { const a = smooth(0, 1.2, t); pos = h.clone().addScaledVector(side, 3.4 - a * 0.8).addScaledVector(dir, 0.6 + a * 0.4).add(V(0, 0.2, 0)); look = h.clone(); fov = 44 - a * 8; }
+        else if (t < 2.2) { const a = smooth(1.2, 2.2, t); pos = c.clone().addScaledVector(side, 4.4).addScaledVector(dir, a * 1.6).add(V(0, 0.9, 0)); look = c.clone(); fov = 36; }
+        else if (t < 3.9) { const a = smooth(2.2, 3.9, t); pos = V().lerpVectors(c, tp0, a).addScaledVector(side, 3.6 - a * 1.0).add(V(0, 1.1, 0)); look = V().lerpVectors(c, tp0, Math.min(1, a + 0.2)); fov = 34 - a * 4; }
+        else { const a = smooth(3.9, 6.4, t); pos = mid.clone().addScaledVector(side, 5 + a * 3.4).add(V(0, 1.8 + a * 2.2, 0)).addScaledVector(dir, -a); look = mid.clone().add(V(0, 0.8, 0)); fov = 38; }
+      } else if (rig === 'orbit') {
+        const a = smooth(0.8, 4.2, t), ang = Math.atan2(side.z, side.x) + a * Math.PI * 1.7, r = (t < 0.8 ? 7 - t * 1.2 : 6 - a * 2.2) + S * 0.15;
+        const focus = V().lerpVectors(c, tp0, smooth(1.8, 3.2, t)); pos = focus.clone().add(V(Math.cos(ang) * r, 0.9 + a * 1.6 + (t > 3.9 ? (t - 3.9) * 1.1 : 0), Math.sin(ang) * r)); look = focus.clone().add(V(0, 0.6, 0)); fov = t < 0.8 ? 46 : 34 + (t > 3.9 ? (t - 3.9) * 2 : 0);
+      } else if (t < 1.1) { const a = smooth(0, 1.1, t); pos = c.clone().addScaledVector(dir, 4.4 - 1.7 * a).addScaledVector(side, 1.5 - 0.8 * a).add(V(0, -0.6 + 1.0 * a, 0)); look = h.clone().lerp(c, 0.3); fov = 48 - 10 * a; }
       else if (t < 2.2) { const a = (t - 1.1) / 1.1, ang = Math.atan2(side.z, side.x) + a * 2.5, r = 3.3 + S * 0.3; pos = c.clone().add(V(Math.cos(ang) * r * 0.9, 0.4 + a * 1.0, Math.sin(ang) * r * 0.9)); look = h.clone().lerp(c, 0.4); fov = 38; }
       else if (t < 3.0) { const a = smooth(2.2, 3.0, t); pos = c.clone().addScaledVector(dir, -1.5).addScaledVector(side, 1.2 + a * 0.7).add(V(0, 1.4, 0)); look = to().clone().add(V(0, 0.3, 0)); fov = 36 + a * 10; }
       else if (t < 3.9) { const a = smooth(3.0, 3.9, t), tp = to(); pos = tp.clone().addScaledVector(dir, -3.6 + a * 1.0).addScaledVector(side, 1.7 - a * 0.9).add(V(0, 0.7, 0)); look = tp; fov = 36 - a * 9; }
       else { const a = smooth(3.9, 6.4, t); pos = mid.clone().addScaledVector(side, 6.8 + a * 2.6).addScaledVector(dir, -a * 1.5).add(V(0, 1.6 + a * 2.4, 0)); look = mid.clone().add(V(0, 0.8, 0)); fov = 36 + a * 6; }
       pos.sub(look).multiplyScalar(1.32).add(look); const bl = smooth(0, 0.35, t); cam.position.lerpVectors(keep.p, pos, bl); const tgp = V().lerpVectors(keep.t, look, bl); cam.lookAt(tgp); cam.fov = keep.fov + (fov - keep.fov) * bl; cam.updateProjectionMatrix(); } };
-    host.classList.add('ab-cutting'); cineEl.querySelector('small').textContent = 'ULTIMATE FINISHER · ' + f.info.title; cineEl.querySelector('b').textContent = name; cineEl.querySelector('em').textContent = demo ? 'Demonstration' : 'Direct hit';
+    host.classList.add('ab-cutting'); cineEl.querySelector('small').textContent = 'ULTIMATE FINISHER · ' + f.info.title; cineEl.querySelector('b').textContent = name; cineEl.querySelector('em').textContent = FIN_TAG[modelKeyFor(f.z, f.info.fam)] || (demo ? 'Demonstration' : 'Direct hit');
     cineEl.classList.remove('on'); void cineEl.offsetWidth; cineEl.classList.add('on'); hud.hidden = true; ctl.enabled = false; ctl.autoRotate = false; flash(B.fc);
     /* beat 1 (0 to 2.2): the beast roars, rings and light gather, the world bends towards it */
     for (let i = 0; i < 5; i++) later(0.1 + i * 0.4, () => { fx.ring(V(root.x, 0.05, root.z), i % 2 ? '#ffffff' : B.fc, 0.4, 4.5, 0.9); shakeA = Math.max(shakeA, 0.15); });
-    later(0.2, () => { fx.pillar(V(root.x, 0, root.z), B.fc, 1.3, 9, 1.8); fx.glow(ct(), B.fc, 1, 5, 1.6, 0.8); });
+    later(0.2, () => { fx.pillar(V(root.x, 0, root.z), B.fc, 0.42, 9, 1.8); fx.glow(ct(), B.fc, 1, 3.2, 1.6, 0.55); });
     for (let i = 0; i < 60; i++) later(i * 0.035, () => { const a = Math.random() * TAU, c = ct(); fx.p({ pos: c.clone().add(V(Math.cos(a) * 2.8, Math.random() * 2.2 - 0.8, Math.sin(a) * 2.8)), pull: c, c: i % 3 ? B.fc : '#ffffff', life: 0.75, s0: 0.2, s1: 0.02 }); });
     later(1.5, () => { host.classList.add('ab-charge'); });
     /* beat 2 (2.2): the strike. The special plays at double size */
-    later(2.2, () => { host.classList.remove('ab-charge'); const c = ctxFor(f, def, 2.4); const fn = SPECIAL[specialOf(B)] || SPECIAL.breath; fn(c); fx.beam(wPos(B.anchors.mouth), to(), B.fc, 0.5, 0.7); flash('#ffffff'); shakeA = 0.5; });
+    later(2.2, () => { host.classList.remove('ab-charge'); const c = ctxFor(f, def, 2.4); if (FIN_FX[key]) FIN_FX[key](c, B); else { const fn = SPECIAL[specialOf(B)] || SPECIAL.breath; fn(c); fx.beam(wPos(B.anchors.mouth), to(), B.fc, 0.5, 0.7); } flash('#ffffff'); shakeA = 0.5; });
     /* beat 3 (2.85): impact. The world nearly stops, the camera punches in */
-    later(2.85, () => { const p = to(); explode({ fx, shake: a => { shakeA = Math.max(shakeA, a); } }, p, ['#ffffff', B.fc, '#ffe7a0'], 3.0, 1.5); for (let i = 0; i < 4; i++) fx.ring(V(p.x, 0.06, p.z), i % 2 ? B.fc : '#ffffff', 0.3, 7 + i * 2.2, 0.9 + i * 0.2); fx.pillar(V(p.x, 0, p.z), '#ffffff', 0.9, 14, 0.9); fx.pillar(V(p.x, 0, p.z), B.fc, 1.6, 9, 1.2); flash('#ffffff'); host.classList.remove('ab-hit'); void host.offsetWidth; host.classList.add('ab-hit'); glitchScreen(); shakeA = 0.9; ts = 0.14; setTimeout(() => { ts = 1; host.classList.remove('ab-hit'); }, 750);
+    later(2.85, () => { const p = to(); explode({ fx, shake: a => { shakeA = Math.max(shakeA, a); } }, p, ['#ffffff', pal[0], pal[1]], 3.0, 1.5); starBurst({ fx, cam }, p, [pal[0], '#ffffff', pal[1]], 14, 3.2, 0.3); for (let i = 0; i < 4; i++) fx.ring(V(p.x, 0.06, p.z), i % 2 ? B.fc : '#ffffff', 0.3, 7 + i * 2.2, 0.9 + i * 0.2); fx.pillar(V(p.x, 0, p.z), '#ffffff', 0.3, 14, 0.8); fx.pillar(V(p.x, 0, p.z), pal[0], 0.55, 9, 1.0); flash('#ffffff'); host.classList.remove('ab-hit'); void host.offsetWidth; host.classList.add('ab-hit'); glitchScreen(); shakeA = 0.9; ts = 0.14; setTimeout(() => { ts = 1; host.classList.remove('ab-hit'); }, 750);
       if (tg) { const amt = Math.round(tg.st.max * 0.55 + f.st.atk * 5); later(0.05, () => rawDamage(f, tg, amt)); } });
     /* beat 4 (3.9 to 6): embers fall as the camera cranes away */
     for (let i = 0; i < 70; i++) later(3.5 + i * 0.03, () => { const p = to(); fx.p({ pos: p.clone().add(V((Math.random() - 0.5) * 3.2, 1 + Math.random() * 2.6, (Math.random() - 0.5) * 3.2)), v: V((Math.random() - 0.5) * 0.4, -0.8 - Math.random() * 0.8, (Math.random() - 0.5) * 0.4), c: i % 3 ? B.fc : '#ffe7a0', life: 1.6, s0: 0.14, s1: 0 }); });
@@ -870,7 +927,7 @@ export function createViewer(host, opts = {}) {
     if (B.awake) { const a = B.awake, tt = T; a.ring.rotation.z = tt * 0.9; a.ring2.rotation.z = -tt * 1.4; a.ring.scale.setScalar(1 + Math.sin(tt * 2) * 0.05); a.halo.material.opacity = 0.08 + Math.sin(tt * 1.6) * 0.03; }
       const still = isStill(f); if (!still || B.model) animateBeast(B, T + f.side * 3, dt); if (!still) tickForm(B, T);
     if (f.hit > 0.5) { B.inner.position.x = (Math.random() - 0.5) * 0.06; }
-    for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt);
+    for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt * (f.ultT > 0 ? 1.6 : 1));
     f.busy = Math.max(0, f.busy - dt); f.block = Math.max(0, f.block - dt);
     if (f.ultT > 0 && f.ultT < 1e8) { f.ultT -= dt; if (f.ultT <= 0) { f.ultT = 0; transform(f, false); } }
     if (f.ultT > 0 && Math.random() < 0.5) { const p2 = f.B.root.position; fx.p({ pos: V(p2.x + (Math.random() - .5) * 1.6, 0.1, p2.z + (Math.random() - .5) * 1.6), v: V(0, 1.5 + Math.random(), 0), c: f.B.fc, life: 0.9, s0: 0.18, s1: 0 }); }
@@ -883,7 +940,7 @@ export function createViewer(host, opts = {}) {
       [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = (f.aw ? 'Awakened ' : '') + f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
       hud.querySelector('.ab-rd').textContent = 'Round ' + round + (wins ? ' · ' + wins + ' win' + (wins > 1 ? 's' : '') : '');
     }
-    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' || (me.en >= 100 && !(me.ultT > 0)), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: moveName(me.B, me.info) });
+    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' ? !(me.ultT > 0) : (me.en >= 100 && !(me.ultT > 0)), ultLeft: Math.max(0, me.ultT), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: moveName(me.B, me.info) });
   }
   function loop() {
     raf = requestAnimationFrame(loop); if (!host.isConnected) { dispose(); return; }

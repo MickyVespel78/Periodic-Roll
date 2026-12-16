@@ -2,6 +2,14 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'2.7',date:'2026-12-16',title:'Frenzy and Finishers',tag:'Atomix update',
+  sum:'Ultimate is now a timed Frenzy you cannot cancel, every creature has its own Finisher cutscene, and Chess gets a Brilliant Sacrifice that spends every piece on the board.',
+  sec:[
+   {h:'Frenzy',li:['Ultimate is now a timed Frenzy. Once it starts it runs until it ends, and the button becomes a countdown. A new battle round also ends it.','While Frenzy lasts, your moves recharge much faster.']},
+   {h:'Finisher cutscenes',li:['All 15 creatures have their own Finisher with their own camera work and signature attack: a silk web, a rockfall, a stampede, a prism of tongues, a roar, a triple venom sting, a gold inferno, a baguette barrage and more.','The title card is crisp and sits in a lower third.']},
+   {h:'Chess',li:['The Chess special is now Brilliant Sacrifice: pawns, knights, bishops, rooks, the queen and finally the king are all spent to deliver the !!.']},
+   {h:'Attacks',li:['Basic attacks now throw golden stars as they land.']}
+  ]},
  {id:'2.5',date:'2026-12-15',title:'Awakening, for real',tag:'Atomix update',
   sum:'Every mutation now changes the world around your Atomix, the Awakening is a true evolution with its own cutscene, Chess looks the part, and the Finisher cutscene is bigger.',
   sec:[
