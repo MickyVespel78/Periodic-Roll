@@ -226,10 +226,11 @@ function pumpThumbs(){
 let pendingEvo=false, asBase=false;
 const lvView=z=>asBase?Math.min(10,lvOf(z)):lvOf(z);
 let sel=0, filt='all', form=0, ult=false, vmode='inspect';
-function hint(){ const h=$('atxHint'); if(h) h.textContent=vmode==='battle'?'Battle: beat the opponent. Hits fill your energy; at 100% press Ultimate (E). While it lasts your moves change, and the Finisher (R) plays a full cutscene when it lands. One use per Ultimate.':'Inspect: drag to spin, scroll or pinch to zoom. Try every move and form. Turn on Ultimate (E), then use the Finisher (R) to see its cutscene.'; }
+function hint(){ const h=$('atxHint'); if(h) h.textContent=vmode==='battle'?'Battle: beat the opponent. Hits fill your energy; at 100% press Ultimate (E). It is a timed Frenzy: your moves change and recharge faster, and the Finisher (R) plays a full cutscene when it lands. With a mutation on, C fires its own big move (30 second cooldown).':'Inspect: walk around with W A S D, drag to look, scroll to zoom. Try every move and form. Start a Frenzy (E), then use the Finisher (R) to see its cutscene. With a mutation on, C fires its own big move.'; }
 function onHud(o){ const mv=document.querySelector('.atx-moves'); if(mv) mv.classList.toggle('ulton',!!o.ult);
   document.querySelectorAll('.atx-moves .mv').forEach(b=>{ const a=b.dataset.a;
-    if(a==='ult'){ b.style.setProperty('--en',(o.mode==='inspect'?100:o.energy)+'%'); b.classList.toggle('ready',!!o.ultReady); b.classList.toggle('on',!!o.ult); b.setAttribute('aria-pressed',String(!!o.ult)); b.disabled=!!o.ult; const n=b.querySelector('b'); if(n) n.textContent=o.ult?('FRENZY '+Math.ceil(o.ultLeft||0)+'s'):'Ultimate'; ult=!!o.ult; }
+    if(a==='ult'){ b.style.setProperty('--en',(o.mode==='inspect'?100:o.energy)+'%'); b.classList.toggle('ready',!!o.ultReady); const was=b.classList.contains('on'); b.classList.toggle('on',!!o.ult); b.setAttribute('aria-pressed',String(!!o.ult)); b.disabled=!!o.ult; b.style.setProperty('--f',String(Math.max(0,Math.min(1,o.ultFrac||0)))); const t=b.querySelector('.hgt'); if(t) t.textContent=o.ult?Math.ceil(o.ultLeft||0)+'s':''; if(o.ult&&!was){ b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); } ult=!!o.ult; }
+    else if(a==='mut'){ b.hidden=!o.mutName; if(o.mutName){ b.style.setProperty('--mc',MUT_COL[form]||'#b48cff'); const c=Math.max(0,Math.min(1,(o.cd&&o.cd.mut)||0)); b.style.setProperty('--cd',c); b.classList.toggle('cool',c>0||o.busy); const n=b.querySelector('b'); if(n&&n.textContent!==o.mutName) n.textContent=o.mutName; const sm=b.querySelector('small'); if(sm) sm.textContent=c>0?(o.mutSec+'s'):'Mutation move'; } }
     else if(a==='finisher'){ const f=o.fin||{}; b.hidden=!o.ult; b.classList.toggle('used',!!f.used); b.classList.toggle('flaw',!!f.flawless&&!f.used); b.classList.toggle('cool',!!f.used||o.busy); const n=b.querySelector('b'); if(n) n.textContent=f.used?'Finisher used':(f.name||'Finisher'); const sm=b.querySelector('small'); if(sm) sm.textContent=f.used?'one use per Ultimate':'Strongest move, with a cutscene'; }
     else { const c=Math.max(0,Math.min(1,o.cd[a]||0)); b.style.setProperty('--cd',c); b.classList.toggle('cool',c>0||o.busy);
       const L=o.ult?{attack:'Ultimate Combo',block:'Aegis Counter',special:'Ultimate '+(o.special||'')}:{attack:'Attack',block:'Block',special:o.special||''}; const n=b.querySelector('b'); if(n&&L[a]!=null&&n.textContent!==L[a]) n.textContent=L[a]; } }); }
@@ -286,7 +287,8 @@ function view(z){
      +'<button type="button" class="mv" data-a="attack"><b>Attack</b><kbd>Z</kbd></button>'
      +'<button type="button" class="mv" data-a="block"><b>Block</b><kbd>X</kbd></button>'
      +'<button type="button" class="mv mvs" data-a="special"><b>'+inf.special+'</b><kbd>F</kbd></button>'
-     +'<button type="button" class="mv ul'+(ult?' on':'')+'" data-a="ult" aria-pressed="'+ult+'"><b>Ultimate</b><kbd>E</kbd><i class="en"></i></button>'
+     +'<button type="button" class="mv ul'+(ult?' on':'')+'" data-a="ult" aria-pressed="'+ult+'"><b>Ultimate</b><kbd>E</kbd><i class="en"></i><svg class="hg" viewBox="0 0 40 56" aria-hidden="true"><defs><clipPath id="hgc"><path d="M8 6h24v8c0 6-8 10-12 14 4 4 12 8 12 14v8H8v-8c0-6 8-10 12-14C16 24 8 20 8 14z"/></clipPath></defs><g clip-path="url(#hgc)"><rect class="sandT" x="8" y="6" width="24" height="22"/><rect class="sandB" x="8" y="28" width="24" height="22"/></g><path class="hgf" d="M6 4h28M6 52h28M8 6v8c0 6 8 10 12 14-4 4-12 8-12 14v8M32 6v8c0 6-8 10-12 14 4 4 12 8 12 14v8"/><line class="hgs" x1="20" y1="27" x2="20" y2="46"/></svg><span class="hgt"></span></button>'
+     +'<button type="button" class="mv mvm" data-a="mut" hidden><b></b><small></small><kbd>C</kbd></button>'
      +'<button type="button" class="mv fin" data-a="finisher" hidden><b>Finisher</b><small></small><kbd>R</kbd></button>'
    +'</div><p class="atx-hint" id="atxHint"></p></div>'
    +'<div class="atx-h"><h3>'+SIG[z-1][0]+'</h3><span class="sym">'+z+' · '+g.SYM[z-1]+' · '+g.NAME[z-1]+'</span></div>'
@@ -320,7 +322,7 @@ function init(){
     if(pn.hidden) return;
     if(e.key==='Escape'){ open(false); return; }
     const t=document.activeElement&&document.activeElement.tagName; if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
-    const k=e.key.toLowerCase(), a=k==='z'?'attack':k==='x'?'block':k==='f'?'special':k==='e'?'ult':k==='r'?'finisher':null;
+    const k=e.key.toLowerCase(), a=k==='z'?'attack':k==='x'?'block':k==='f'?'special':k==='e'?'ult':k==='r'?'finisher':k==='c'?'mut':null;
     if(a&&viewer){ e.preventDefault(); e.stopPropagation(); doMove(a); }
   },true);
   document.querySelectorAll('.atx-filter .gbtn').forEach(b=>b.addEventListener('click',()=>{ filt=b.dataset.f; document.querySelectorAll('.atx-filter .gbtn').forEach(x=>x.classList.toggle('on',x===b)); grid(); }));

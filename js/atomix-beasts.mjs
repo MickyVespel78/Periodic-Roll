@@ -664,7 +664,7 @@ export function animateBeast(B, t, dt) {
   if (B.bell) { const k = 1 + Math.sin(t * 2.4) * 0.08; B.bell.scale.set(0.8 * k, 0.65 / k, 0.8 * k); }
   if (B.core) B.core.scale.setScalar(0.075 * (1 + Math.sin(t * 6) * 0.25));
   if (B.crystals) B.crystals.children.forEach(c => { const [a, y, rr] = c.userData.o; const an = a + t * 0.6; c.position.set(Math.cos(an) * (0.9 + rr * 0.3), y - 0.9 + Math.sin(t * 1.5 + a) * 0.08, Math.sin(an) * (0.9 + rr * 0.3)); c.rotation.y = t * 2 + a; });
-  B.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 1.3 + i) * 0.02 + (i < 2 ? -p.lunge * 0.4 : p.lunge * 0.25); });
+  B.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 1.3 + i) * 0.02 + (i < 2 ? -p.lunge * 0.4 : p.lunge * 0.25) + Math.sin((p.wt || 0) + (i % 2) * Math.PI + (i < 2 ? 0 : Math.PI)) * 0.5 * (p.walk || 0); });
   B.inner.rotation.x = -p.rear * 0.12 + p.lunge * 0.06;
   if (B.flames || B.S.kind === 'phoenix') B.root.traverse(o => { if (o.userData.flick) o.scale.y = o.userData.sy0 ? o.userData.sy0 * (1 + Math.sin(t * 12 + o.id) * 0.15) : (o.userData.sy0 = o.scale.y); });
 }

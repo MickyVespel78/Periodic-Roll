@@ -42,7 +42,7 @@ export const FORMS = {
   5: { c: '#9B6BFF', n: 'Black Hole' }, 6: { c: '#3FD9D2', n: 'Rift' }, 11: { c: '#5CC8FF', n: 'Universe' }, 7: { c: '#B48CFF', n: 'Multiverse' }, 8: { c: '#FF6AD5', n: 'Omniverse' },
   9: { c: '#FFE7A0', n: 'Absolute' }, 12: { c: '#FF2E2E', n: 'Determination' }, 10: { c: '#FFF4D6', n: 'The One Before All' }, 13: { c: '#FFFFFF', n: '???' }, 14: { c: '#26C2A3', n: 'Chess' }
 };
-export const FORM_MOVE = { 1: 'Moonfall', 2: 'Solar Flare', 3: 'Meteor Storm', 4: 'Orbit Barrage', 5: 'Event Horizon', 6: 'Rift Tear', 11: 'Galaxy Spiral', 7: 'Echo Strike', 8: 'Crystal Cascade', 9: 'Absolute Judgement', 12: 'Determined Slash', 10: 'Genesis Ray', 13: '█▓▒░ ???', 14: 'Brilliant Sacrifice' };
+export const FORM_MOVE = { 1: 'Moonfall', 2: 'Solar Flare', 3: 'Meteor Storm', 4: 'Orbit Barrage', 5: 'Blackhole', 6: 'Rift Tear', 11: 'Galaxy Spiral', 7: 'Echo Strike', 8: 'Crystal Cascade', 9: 'Absolute Judgement', 12: 'Determined Slash', 10: 'Genesis Ray', 13: '█▓▒░ ???', 14: 'Brilliant Sacrifice' };
 function eachMesh(o, fn) { o.traverse(c => { if (c.isMesh && c.userData.role) fn(c, c.userData.role); }); }
 function snapshot(B) {
   if (B.matBase) return; B.matBase = new Map();
@@ -403,10 +403,9 @@ function envMap(renderer) {
 
 /* ---------- specials ---------- */
 /* each returns its hits as [time in seconds, damage multiplier]; effects are scheduled with ctx.at(time, fn) */
-const moveName = (B, info) => (B.form && B.S.kind !== 'seadragon' && FORM_MOVE[B.form]) || info.special;
+const moveName = (B, info) => info.special;
 function specialOf(B) {
   const k = B.S.kind; if (k === 'seadragon') return 'seadragon'; /* own move keeps its own water theme through every mutation */
-  if (B.form) return 'f' + B.form;
   if (['cobra', 'eagle', 'rooster', 'phoenix', 'kraken', 'jelly', 'spider', 'hydra'].includes(k)) return k;
   return { alk: 'burst', ae: 'quake', tm: 'blades', pt: 'molten', md: 'lightning', nm: 'breath', hal: 'gas', ng: 'beam', lan: 'laser', act: 'radiation' }[B.S.fam] || 'breath';
 }
@@ -571,6 +570,7 @@ function starBurst(c, p, cols, n = 7, r = 1.6, s = 0.2) {
 const rockM = (s, color) => { const m = new THREE.Mesh(geo('rkd', () => new THREE.DodecahedronGeometry(1, 0)), F(color, { r: 0.95 })); m.scale.set(s, s * 0.8, s * 0.9); return m; };
 const tubeM = (len, w, color, e) => { const m = new THREE.Mesh(geo('tube6', () => new THREE.CylinderGeometry(1, 1, 1, 8).rotateZ(Math.PI / 2)), F(color, { r: 0.5, e, ei: e ? 0.5 : 0 })); m.scale.set(len, w, w); return m; };
 const rain = (c, n, h, spread, mk, step, land) => { for (let i = 0; i < n; i++) c.at(i * step, () => { const t = c.to.clone().add(V((Math.random() - 0.5) * spread, 0, (Math.random() - 0.5) * spread)); t.y = 0.15; const m = mk(i); c.fx.shoot(t.clone().add(V((Math.random() - 0.5) * 2, h, (Math.random() - 0.5) * 2)), t, 0.38, m, { spin: 3 }); c.at(0.38, () => land(t, i)); }); };
+const FIN_BODY = { spider: 'leap', frog: 'leap', mammoth: 'rear', chameleon: 'spin', golem: 'rear', dino: 'rear', scorpion: 'spin', tortoise: 'rear', qilin: 'rear', cobra: 'coil', eagle: 'dive', rooster: 'rear', seaborg: 'coil', vulture: 'dive', bat: 'dive' };
 const FIN_TAG = { spider: 'The web closes', frog: 'The ground answers', mammoth: 'Nothing stands in its path', chameleon: 'Every colour at once', golem: 'The mountain remembers', dino: 'The old king roars', scorpion: 'One sting, one end', tortoise: 'The earth sits down', qilin: 'The sky burns gold', cobra: 'Three heads, one verdict', eagle: 'From the high wind', rooster: 'Vive la victoire', seaborg: 'The sea takes its crown', vulture: 'The light draws them in', bat: 'Midnight takes the stage' };
 const FIN_RIG = { spider: 'dive', frog: 'dive', mammoth: 'whip', chameleon: 'orbit', golem: 'dive', dino: 'rise', scorpion: 'whip', tortoise: 'dive', qilin: 'orbit', cobra: 'orbit', eagle: 'dive', rooster: 'whip', seaborg: 'rise', vulture: 'rise', bat: 'orbit' };
 const FIN_PAL = { spider: ['#ffffff', '#b48cff'], frog: ['#c9bfa8', '#ffb347'], mammoth: ['#ffffff', '#c9ccd4'], chameleon: ['#ff4d8d', '#4dd2ff'], golem: ['#c9bfa8', '#a6ff6a'], dino: ['#ffe27a', '#ff6a1f'], scorpion: ['#b6ff5a', '#ffffff'], tortoise: ['#c9bfa8', '#9fc4ff'], qilin: ['#ffd76a', '#ff5a1f'], cobra: ['#7CFF4F', '#ffffff'], eagle: ['#ff4d4d', '#4d7dff'], rooster: ['#4d7dff', '#ffffff'], seaborg: ['#59d7d0', '#ffffff'], vulture: ['#b6ff5a', '#6b7a2a'], bat: ['#b48cff', '#ffffff'] };
@@ -591,6 +591,39 @@ const FIN_FX = {
   vulture(c, B) { c.fx.pillar(c.toBase, '#b6ff5a', 0.9, 12, 1.2); c.fx.glow(c.to.clone().add(V(0, 5, 0)), '#b6ff5a', 1, 3.5, 1.1); for (let i = 0; i < 40; i++) c.at(i * 0.02, () => { const a = Math.random() * TAU, r = 3.5 + Math.random() * 2; c.fx.p({ pos: c.to.clone().add(V(Math.cos(a) * r, Math.random() * 3, Math.sin(a) * r)), pull: c.to.clone(), c: i % 3 ? '#4a5a1a' : '#b6ff5a', life: 0.7, s0: 0.2, s1: 0.04 }); }); c.at(0.7, () => { c.fx.ring(V(c.toBase.x, 0.05, c.toBase.z), '#b6ff5a', 0.3, 5, 0.9); attackFx(c, 'claw', 0, c.to, 2); attackFx(c, 'claw', 1, c.to, 2); c.shake(0.35); }); },
   bat(c, B) { for (let i = 0; i < 24; i++) c.at(i * 0.025, () => { const m = new THREE.Mesh(geo('batW', () => new THREE.ConeGeometry(0.16, 0.5, 3).rotateZ(Math.PI / 2)), glowMat('#b48cff', 0.9)); const a = Math.random() * TAU; c.fx.shoot(c.from.clone().add(V(Math.cos(a) * 1.8, 1 + Math.random() * 2, Math.sin(a) * 1.8)), c.to.clone().add(V((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5))), 0.4, m, { arc: 1, spin: 5 }); }); for (let k = 0; k < 8; k++) c.at(0.3 + k * 0.05, () => c.fx.slash(c.to.clone().add(V((Math.random() - .5) * 1.2, (Math.random() - .5) * 1.2, 0)), k % 2 ? '#b48cff' : '#ffffff', 1.4, c.dir, 0.25, k * 0.8)); c.at(0.7, () => { c.fx.ringFace(c.to, '#b48cff', 0.4, 5, 0.8); c.fx.glow(c.to.clone().add(V(0, 3, 0)), '#ffffff', 2, 6, 0.8, 0.4); }); }
 };
+
+/* ---------- sound effects: tiny synth, no audio files ---------- */
+const SFX = (() => {
+  let ac = null, master = null, on = true; try { on = localStorage.getItem('pr-sfx') !== '0'; } catch (e) { }
+  const ctx = () => { if (!on) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.55; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination); } catch (e) { return null; } } if (ac.state === 'suspended') ac.resume(); return ac; };
+  const tone = (f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) => { const a = ctx(); if (!a) return; const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05); };
+  const noise = (dur, vol, f0, f1, delay = 0, q = 0.8) => { const a = ctx(); if (!a) return; const t = a.currentTime + delay, n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = buf; const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05); };
+  return {
+    get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('pr-sfx', on ? '1' : '0'); } catch (e) { } if (on) ctx(); },
+    unlock() { ctx(); },
+    hit(k = 0.6) { tone(180 * (1.2 - k * 0.4), 50, 0.18, 'triangle', 0.35 * (0.6 + k)); noise(0.14, 0.4 * (0.6 + k), 2400, 500); },
+    slash() { noise(0.18, 0.28, 1200, 5200, 0, 1.4); },
+    whoosh() { noise(0.45, 0.3, 300, 2400, 0, 0.9); },
+    clang() { tone(880, 600, 0.35, 'square', 0.12); tone(1320, 900, 0.3, 'triangle', 0.14); noise(0.08, 0.2, 5000, 3000); },
+    special() { noise(0.55, 0.28, 400, 3000, 0, 1.1); tone(220, 660, 0.5, 'sawtooth', 0.12); },
+    zap() { tone(1200, 200, 0.22, 'sawtooth', 0.14); noise(0.2, 0.2, 6000, 800, 0, 2); },
+    boom() { tone(95, 28, 0.9, 'sine', 0.7); noise(0.7, 0.55, 900, 70); tone(60, 24, 1.2, 'triangle', 0.3, 0.05); },
+    charge(d = 2.2) { tone(80, 640, d, 'sawtooth', 0.12); noise(d, 0.16, 200, 4200, 0, 1.6); tone(160, 1280, d, 'sine', 0.1); },
+    ult() { tone(110, 880, 0.7, 'sawtooth', 0.18); noise(0.6, 0.3, 300, 5000, 0, 1.2); tone(55, 40, 1.0, 'sine', 0.5, 0.45); noise(0.8, 0.3, 1500, 100, 0.45); },
+    fade() { tone(660, 110, 0.7, 'triangle', 0.18); },
+    step() { tone(90 + Math.random() * 30, 50, 0.09, 'sine', 0.16); noise(0.06, 0.07, 900, 400); },
+    chime() { [880, 1108, 1318, 1760].forEach((f, i) => tone(f, f * 1.002, 0.6, 'sine', 0.13, i * 0.09)); },
+    title() { tone(196, 196, 1.4, 'sawtooth', 0.07); tone(294, 294, 1.4, 'triangle', 0.09); tone(392, 392, 1.4, 'sine', 0.09); },
+    tick() { tone(1500, 1400, 0.04, 'square', 0.05); },
+    mut(m) { /* each mutation has its own voice */
+      const base = { 1: 140, 2: 520, 3: 90, 4: 200, 5: 55, 6: 330, 7: 260, 8: 400, 9: 740, 10: 70, 11: 180, 12: 120, 13: 666, 14: 523 }[m] || 200;
+      if (m === 5) { tone(300, 40, 1.6, 'sawtooth', 0.2); noise(1.4, 0.3, 2000, 60); tone(50, 30, 1.8, 'sine', 0.5, 0.3); }
+      else if (m === 14) { [523, 659, 784, 1047, 1318, 1568].forEach((f, i) => { tone(f, f, 0.18, 'square', 0.1, i * 0.22); noise(0.05, 0.2, 3000, 2000, i * 0.22); }); tone(1568, 1568, 1.0, 'sine', 0.15, 1.4); }
+      else { tone(base * 2, base * 0.5, 0.9, 'sawtooth', 0.16); noise(0.7, 0.3, 1500, 120, 0, 0.9); tone(base * 0.5, base * 0.25, 1.0, 'sine', 0.35, 0.15); }
+    },
+    fin(key) { const i = ['spider', 'frog', 'mammoth', 'chameleon', 'golem', 'dino', 'scorpion', 'tortoise', 'qilin', 'cobra', 'eagle', 'rooster', 'seaborg', 'vulture', 'bat'].indexOf(key); const f = 120 * Math.pow(1.0595, (i < 0 ? 0 : i) * 2); tone(f, f * 4, 0.9, 'sawtooth', 0.14); noise(0.7, 0.3, 500, 4000, 0, 1); }
+  };
+})();
 
 /* ---------- viewer + battle ---------- */
 export function createViewer(host, opts = {}) {
@@ -630,8 +663,17 @@ export function createViewer(host, opts = {}) {
   document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
   const onKey = e => { if (e.key && e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { toggleFs(); } else if (e.key === 'Escape' && fsTarget().classList.contains('fs-fake')) { toggleFs(); e.stopPropagation(); } };
   document.addEventListener('keydown', onKey, true);
+  const wkeys = new Set(), WK = { w: 'w', a: 'a', s: 's', d: 'd', arrowup: 'w', arrowleft: 'a', arrowdown: 's', arrowright: 'd' };
+  const inField = () => /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
+  const onWDown = e => { const k = WK[(e.key || '').toLowerCase()]; if (!k || e.ctrlKey || e.metaKey || e.altKey || inField() || mode !== 'inspect' || !host.isConnected || !host.offsetParent) return; if (/^arrow/i.test(e.key)) return; wkeys.add(k); SFX.unlock(); e.preventDefault(); };
+  const onWUp = e => { const k = WK[(e.key || '').toLowerCase()]; if (k) wkeys.delete(k); };
+  const onWBlur = () => wkeys.clear();
+  document.addEventListener('keydown', onWDown, true); document.addEventListener('keyup', onWUp, true); window.addEventListener('blur', onWBlur);
+  const walkHint = document.createElement('div'); walkHint.className = 'ab-walk'; walkHint.innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk';
   const cineEl = document.createElement('div'); cineEl.className = 'ab-cine'; cineEl.innerHTML = '<i class="b1"></i><i class="b2"></i><div class="ct"><small></small><b></b><em></em></div><div class="gr"></div>';
-  host.append(hud, modeBar, over, dmgL, flashEl, cineEl, fsBtn);
+  const sndBtn = document.createElement('button'); sndBtn.type = 'button'; sndBtn.className = 'ab-fs ab-snd'; sndBtn.title = 'Sound effects'; const syncSnd = () => { sndBtn.classList.toggle('muted', !SFX.on); sndBtn.setAttribute('aria-label', SFX.on ? 'Sound on' : 'Sound off'); sndBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/>' + (SFX.on ? '<path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>') + '</svg>'; }; syncSnd();
+  sndBtn.addEventListener('click', () => { SFX.set(!SFX.on); syncSnd(); SFX.on && SFX.chime(); });
+  host.append(hud, modeBar, over, dmgL, flashEl, cineEl, fsBtn, sndBtn, walkHint);
   let cine = null, ts = 1, disposed = false, foeTok = 0, showTok = 0;
   let mode = opts.mode || 'inspect', me = null, foe = null, arena = null, info = null, running = false, raf = 0, last = 0, T = 0, shakeA = 0, timers = [], wins = 0, round = 1, over_ = false, hudT = 0;
   const statsFrom = (st, lvl = 0) => ({ max: Math.round((260 + st[0] * 3.2) * (1 + lvl * 0.12)), atk: (14 + st[1] * 0.32) * (1 + lvl * 0.1), def: st[2], spd: st[3] });
@@ -642,7 +684,7 @@ export function createViewer(host, opts = {}) {
     const up = side < 0 ? Math.min(10, lvl) : 0, aw = side < 0 && lvl >= 11;
     if (up || aw) { st.atk *= 1 + 0.1 * up + (aw ? 0.5 : 0); st.max = Math.round(st.max * (1 + 0.12 * up + (aw ? 0.6 : 0))); st.def *= 1 + 0.05 * up + (aw ? 0.25 : 0); }
     if (aw) { B.awakeOn = true; awaken(B); }
-    return { B, z, info: inf, side, form, aw, st, hp: st.max, en: 0, ultT: 0, cd: { attack: 0, block: 0, special: 0 }, busy: 0, block: 0, move: null, off: 0, dead: 0, hit: 0, home: V(), rotY: 0, think: 1.5 };
+    return { B, z, info: inf, side, form, aw, st, hp: st.max, en: 0, ultT: 0, cd: { attack: 0, block: 0, special: 0, mut: 0 }, busy: 0, block: 0, move: null, off: 0, dead: 0, hit: 0, home: V(), rotY: 0, think: 1.5 };
   }
   function dropFighter(f) { if (!f) return; scene.remove(f.B.root); disposeObj(f.B.root); }
   function place() {
@@ -717,6 +759,7 @@ export function createViewer(host, opts = {}) {
   function dmgText(f, n, kind) { const p = wPos(f.B.anchors.top || f.B.anchors.center).project(cam); const w = host.clientWidth, h = host.clientHeight; const el = document.createElement('span'); el.className = 'ab-num ' + (kind || ''); el.textContent = kind === 'block' ? 'Blocked ' + n : n; el.style.left = ((p.x + 1) / 2 * w + (Math.random() - .5) * 30) + 'px'; el.style.top = ((1 - p.y) / 2 * h) + 'px'; dmgL.appendChild(el); setTimeout(() => el.remove(), 900); }
   function damage(att, def, mult, isCounter) {
     if (!def || mode !== 'battle' || def.dead || over_) return;
+    SFX.hit(Math.min(1, mult * 0.5));
     let d = att.st.atk * mult * (att.ultT > 0 ? 1.45 : 1) * (1 - def.st.def / 320) * (0.9 + Math.random() * 0.2);
     const blocked = def.block > 0; if (blocked) d *= 0.15; else if (def.ultT > 0) def.flawless = false;
     if (blocked && def.counter > 0 && !isCounter) { def.counter = 0; later(0.12, () => { if (!att.dead && !def.dead) { hitSpark(ctxFor(def, att, 1), def.B, wPos(att.B.anchors.center)); damage(def, att, 1.1, true); } }); }
@@ -739,25 +782,26 @@ export function createViewer(host, opts = {}) {
   function canAct(f) { return f && !f.dead && !over_ && !cine && f.busy <= 0; }
   function doAttack(att, def) {
     att.busy = 0.55; att.cd.attack = Math.max(0.5, 0.82 - att.st.spd * 0.003); att.move = { k: 'attack', t: 0, d: 0.55 };
-    later(0.24, () => { const c = ctxFor(att, def, 1); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', 0, p, 1); hitSpark(c, att.B, p); damage(att, def, 0.55); });
+    later(0.24, () => { const c = ctxFor(att, def, 1); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; SFX.slash(); attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', 0, p, 1); hitSpark(c, att.B, p); damage(att, def, 0.55); });
     return 'Attack';
   }
-  function doBlock(f) { f.block = 0.9; f.cd.block = 2.0; f.busy = 0.25; const sh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshStandardMaterial({ color: '#9fe8ff', emissive: '#4fc8ff', emissiveIntensity: 0.8, transparent: true, opacity: 0.28, flatShading: true, depthWrite: false })); const wire = new THREE.LineSegments(new THREE.EdgesGeometry(sh.geometry), new THREE.LineBasicMaterial({ color: '#cff6ff', transparent: true, opacity: 0.85 })); sh.add(wire);
+  function doBlock(f) { SFX.clang(); f.block = 0.9; f.cd.block = 2.0; f.busy = 0.25; const sh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshStandardMaterial({ color: '#9fe8ff', emissive: '#4fc8ff', emissiveIntensity: 0.8, transparent: true, opacity: 0.28, flatShading: true, depthWrite: false })); const wire = new THREE.LineSegments(new THREE.EdgesGeometry(sh.geometry), new THREE.LineBasicMaterial({ color: '#cff6ff', transparent: true, opacity: 0.85 })); sh.add(wire);
     fx.add(sh, 0.95, (o, k) => { wPos(f.B.anchors.center, o.position); const s = k < 0.15 ? ease(k / 0.15) : k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1; o.scale.setScalar(s * f.B.root.scale.x); o.rotation.y += 0.02; o.material.opacity = 0.28 * s; wire.material.opacity = 0.85 * s; });
     return 'Block'; }
-  function doSpecial(att, def, K = 1, label) {
-    att.busy = 1.0; att.cd.special = att.ultT > 0 ? 2.5 : 4.5; att.move = { k: 'special', t: 0, d: 1.0 };
-    const c = ctxFor(att, def, K); const st = specialOf(att.B); const fn = SPECIAL[st] || SPECIAL.breath;
+  function doSpecial(att, def, K = 1, label, sig) {
+    att.busy = sig ? 1.5 : 1.0; if (sig) att.cd.mut = mode === 'battle' ? 30 : 10; else att.cd.special = att.ultT > 0 ? 2.5 : 4.5; att.move = { k: 'special', t: 0, d: sig ? 1.5 : 1.0 };
+    sig ? SFX.mut(att.B.form) : SFX.special();
+    const c = ctxFor(att, def, K); const st = sig ? 'f' + att.B.form : specialOf(att.B); const fn = SPECIAL[st] || SPECIAL.breath;
     const hits = fn(c) || [[0.6, 1]];
     if (att.B.awakeOn) { c.at(0.2, () => { for (let k = 0; k < 3; k++) c.fx.ring(V(c.to.x, 0.05 + k * 0.4, c.to.z), '#ffd76a', 0.2, 1.6 + k * 0.7, 0.7); c.fx.pillar(c.toBase, '#ffd76a', 0.35 * K, 5 * K, 0.8); c.fx.burst(c.to, ['#ffd76a', '#fff3c4'], 30, 4, { g: 2 }); }); }
-    for (const [t, m] of hits) later(t, () => { damage(att, def, m * 2.4 * (K > 1 ? 1.6 : 1)); if (def && mode === 'battle' && !def.dead) { const p = wPos(def.B.anchors.center); if (Math.random() < 0.5) fx.burst(p, ['#ffffff', att.B.fc], 6, 2); } });
+    for (const [t, m] of hits) later(t, () => { damage(att, def, m * (sig ? 3.4 : 2.4) * (K > 1 ? 1.6 : 1)); if (def && mode === 'battle' && !def.dead) { const p = wPos(def.B.anchors.center); if (Math.random() < 0.5) fx.burst(p, ['#ffffff', att.B.fc], 6, 2); } });
     if (def && def === foe && foe.cd.block <= 0 && Math.random() < 0.3 && mode === 'battle') later(0.15, () => { if (canAct(foe)) doBlock(foe); });
     return label;
   }
   function doUlt(f, def) {
-    if (mode === 'inspect') { if (f.ultT > 0) return null; f.ultT = 16; transform(f, true); return 'FRENZY!'; }
+    if (mode === 'inspect') { if (f.ultT > 0) return null; f.ultT = 16; transform(f, true); SFX.ult(); return 'FRENZY!'; }
     if (f.ultT > 0) return null; if (f.en < 100) return null;
-    f.en = 0; f.ultT = 14; transform(f, true); f.busy = 1.2;
+    f.en = 0; f.ultT = 14; transform(f, true); SFX.ult(); f.busy = 1.2;
     later(0.7, () => doSpecial(f, def, 1.8)); f.busy = 1.9; return 'ULTIMATE!';
   }
   function transform(f, on) {
@@ -770,7 +814,7 @@ export function createViewer(host, opts = {}) {
   /* ---- Ultimate moveset: while an Ultimate is active every move changes, and a one-use Finisher unlocks ---- */
   function doUltAttack(att, def) {
     att.busy = 0.8; att.cd.attack = 0.95; att.move = { k: 'attack', t: 0, d: 0.7 };
-    for (let i = 0; i < 3; i++) later(0.14 + i * 0.17, () => { const c = ctxFor(att, def, 1.4); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', i, p, 1.3); hitSpark(c, att.B, p); fx.ring(V(p.x, 0.05, p.z), att.B.fc, 0.2, 1.2 + i * 0.3, 0.4); damage(att, def, 0.62); });
+    for (let i = 0; i < 3; i++) later(0.14 + i * 0.17, () => { const c = ctxFor(att, def, 1.4); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; SFX.slash(); attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', i, p, 1.3); hitSpark(c, att.B, p); fx.ring(V(p.x, 0.05, p.z), att.B.fc, 0.2, 1.2 + i * 0.3, 0.4); damage(att, def, 0.62); });
     return 'Ultimate Combo';
   }
   function doUltBlock(f) { doBlock(f); f.block = 1.5; f.counter = 1.5; f.cd.block = 2.4; return 'Aegis Counter'; }
@@ -809,7 +853,23 @@ export function createViewer(host, opts = {}) {
     const tg = def && mode === 'battle' ? def : null; const to = () => tg ? wPos(tg.B.anchors.center) : root.clone().addScaledVector(dir, 3.2).add(V(0, 1, 0));
     const base2 = (a, b) => (b && mode === 'battle' ? V().lerpVectors(a.B.root.position, b.B.root.position, 0.5) : a.B.root.position.clone().addScaledVector(dir, 1.6));
     const key = modelKeyFor(f.z, f.info.fam), rig = FIN_RIG[key] || 'rise', pal = FIN_PAL[key] || [B.fc, '#ffe7a0'];
-    cine = { t0: T, dur: 6.6, keep, f: (k, t) => {
+    /* the creature itself performs: rear up, gather, then launch itself at the target */
+    const R = B.root, sc0 = R.scale.x, style = FIN_BODY[key] || 'rear', fr = f.rotY;
+    SFX.charge(2.2); later(2.2, () => { SFX.fin(key); SFX.whoosh(); }); later(2.85, () => SFX.boom()); later(0.4, () => SFX.title());
+    const bodyAnim = t => {
+      const a = smooth(0.25, 1.7, t) * (t < 2.25 ? 1 : 0), s1 = t >= 2.2 && t < 3.1 ? Math.sin((t - 2.2) / 0.9 * Math.PI) : 0, run = smooth(2.2, 2.85, t) * (t < 3.0 ? 1 : 1 - smooth(3.0, 3.9, t));
+      const shake = t > 1.0 && t < 2.2 ? (Math.random() - 0.5) * 0.04 * a : 0;
+      let rx = 0, ry = 0, rz = 0, py = 0, fw = 0, sy = 1;
+      if (style === 'rear') { rx = -0.5 * a + 0.75 * s1; py = 0.35 * a; fw = 1.7 * run - 0.4 * a; sy = 1 - 0.05 * a + 0.1 * s1; }
+      else if (style === 'leap') { const air = t > 2.0 && t < 3.0 ? Math.sin((t - 2.0) / 1.0 * Math.PI) : 0; sy = 1 - 0.22 * a * (t < 2.0 ? 1 : 0) + 0.12 * air; py = 3.0 * air; rx = -0.25 * a + 0.55 * air; fw = 2.6 * smooth(2.0, 3.0, t) * (t < 3.0 ? 1 : 1 - smooth(3.0, 4.0, t)); }
+      else if (style === 'coil') { rx = -0.5 * a + 0.8 * s1; fw = 1.3 * run - 0.5 * a; py = 0.2 * a; ry = Math.sin(t * 3) * 0.12 * a; }
+      else if (style === 'spin') { ry = Math.PI * 2 * smooth(1.3, 2.3, t); sy = 1 + 0.06 * a; rx = 0.45 * s1; fw = 1.6 * run; py = 0.3 * smooth(1.3, 2.3, t) * (t < 2.4 ? 1 : 0); }
+      else if (style === 'dive') { py = 2.4 * smooth(0.3, 2.0, t) * (t < 2.2 ? 1 : 1 - smooth(2.2, 3.0, t)) + 0.2; rx = -0.3 * a + 1.0 * s1; fw = 2.8 * run; rz = Math.sin(t * 3.2) * 0.12 * a; }
+      R.rotation.set(rx, fr + ry + shake, rz); R.scale.set(sc0 * (1 + (1 - sy) * 0.4), sc0 * sy, sc0 * (1 + (1 - sy) * 0.4));
+      R.position.copy(f.home).addScaledVector(dir, fw + (f.off || 0)); R.position.y += py;
+    };
+    cine = { t0: T, dur: 6.6, keep, cleanup: () => { R.rotation.set(0, fr, 0); R.scale.setScalar(sc0); }, f: (k, t) => {
+      bodyAnim(t);
       const c = ct(), h = hd(), S = Math.max(1, B.size.y * B.root.scale.x), mid = base2(f, def);
       let pos, look, fov = 40; const tp0 = to();
       if (rig === 'dive') {
@@ -830,7 +890,7 @@ export function createViewer(host, opts = {}) {
       else if (t < 3.0) { const a = smooth(2.2, 3.0, t); pos = c.clone().addScaledVector(dir, -1.5).addScaledVector(side, 1.2 + a * 0.7).add(V(0, 1.4, 0)); look = to().clone().add(V(0, 0.3, 0)); fov = 36 + a * 10; }
       else if (t < 3.9) { const a = smooth(3.0, 3.9, t), tp = to(); pos = tp.clone().addScaledVector(dir, -3.6 + a * 1.0).addScaledVector(side, 1.7 - a * 0.9).add(V(0, 0.7, 0)); look = tp; fov = 36 - a * 9; }
       else { const a = smooth(3.9, 6.4, t); pos = mid.clone().addScaledVector(side, 6.8 + a * 2.6).addScaledVector(dir, -a * 1.5).add(V(0, 1.6 + a * 2.4, 0)); look = mid.clone().add(V(0, 0.8, 0)); fov = 36 + a * 6; }
-      pos.sub(look).multiplyScalar(1.32).add(look); const bl = smooth(0, 0.35, t); cam.position.lerpVectors(keep.p, pos, bl); const tgp = V().lerpVectors(keep.t, look, bl); cam.lookAt(tgp); cam.fov = keep.fov + (fov - keep.fov) * bl; cam.updateProjectionMatrix(); } };
+      pos.sub(look).multiplyScalar(Math.min(2.5, Math.max(1.55, 0.55 + S * 0.5))).add(look); if (t < 2.3) look.lerp(c, 0.55); const bl = smooth(0, 0.35, t); cam.position.lerpVectors(keep.p, pos, bl); const tgp = V().lerpVectors(keep.t, look, bl); cam.lookAt(tgp); cam.fov = keep.fov + (fov - keep.fov) * bl; cam.updateProjectionMatrix(); } };
     host.classList.add('ab-cutting'); cineEl.querySelector('small').textContent = 'ULTIMATE FINISHER · ' + f.info.title; cineEl.querySelector('b').textContent = name; cineEl.querySelector('em').textContent = FIN_TAG[modelKeyFor(f.z, f.info.fam)] || (demo ? 'Demonstration' : 'Direct hit');
     cineEl.classList.remove('on'); void cineEl.offsetWidth; cineEl.classList.add('on'); hud.hidden = true; ctl.enabled = false; ctl.autoRotate = false; flash(B.fc);
     /* beat 1 (0 to 2.2): the beast roars, rings and light gather, the world bends towards it */
@@ -888,11 +948,12 @@ export function createViewer(host, opts = {}) {
     later(6.9, () => { cineEl.classList.add('end'); });
     later(8.1, () => { cineEl.classList.remove('evo'); endCine(); });
   }
-  function endCine() { if (!cine) return; cam.position.copy(cine.keep.p); ctl.target.copy(cine.keep.t); cam.fov = cine.keep.fov || 40; cam.updateProjectionMatrix(); host.classList.remove('ab-charge', 'ab-hit'); ctl.enabled = true; cine = null; ts = 1; cineEl.classList.remove('on', 'end'); host.classList.remove('ab-cutting'); updHud(true); }
+  function endCine() { if (!cine) return; if (cine.cleanup) cine.cleanup(); cam.position.copy(cine.keep.p); ctl.target.copy(cine.keep.t); cam.fov = cine.keep.fov || 40; cam.updateProjectionMatrix(); host.classList.remove('ab-charge', 'ab-hit'); ctl.enabled = true; cine = null; ts = 1; cineEl.classList.remove('on', 'end'); host.classList.remove('ab-cutting'); updHud(true); }
   function act(a) {
     if (!me || cine) return null;
     if (a === 'ult') return doUlt(me, foe);
     if (a === 'finisher') return doFinisher(me, foe);
+    if (a === 'mut') return actMut();
     if (!canAct(me) || me.cd[a] > 0) return null;
     const U = me.ultT > 0;
     if (a === 'attack') return U ? doUltAttack(me, foe) : doAttack(me, foe);
@@ -900,19 +961,44 @@ export function createViewer(host, opts = {}) {
     if (a === 'special') return doSpecial(me, foe, U ? 1.6 : 1, U ? 'Ultimate ' + moveName(me.B, me.info) : moveName(me.B, me.info));
     return null;
   }
+  function actMut() {
+    if (!me || cine || !me.form || !FORM_MOVE[me.form] || !canAct(me) || me.cd.mut > 0) return null;
+    return doSpecial(me, foe, me.ultT > 0 ? 1.4 : 1.15, FORM_MOVE[me.form], true);
+    return null;
+  }
   function ai(dt) {
     if (mode !== 'battle' || !foe || !canAct(foe) || !me || me.dead || cine) return;
     foe.think -= dt; if (foe.think > 0) return;
     foe.think = 0.9 + Math.random() * 0.9 - Math.min(0.4, wins * 0.05);
     if (foe.en >= 100 && foe.ultT <= 0) { doUlt(foe, me); return; }
+    if (foe.form && foe.cd.mut <= 0 && FORM_MOVE[foe.form] && Math.random() < 0.3) { doSpecial(foe, me, 1.1, FORM_MOVE[foe.form], true); return; }
     if (foe.cd.special <= 0 && Math.random() < 0.38) { doSpecial(foe, me, 1); return; }
     if (me.move && me.move.k !== 'attack' && foe.cd.block <= 0 && Math.random() < 0.35) { doBlock(foe); return; }
     if (foe.cd.attack <= 0) doAttack(foe, me);
   }
   /* ---- loop ---- */
   const isSea = f => !!(f && f.B && f.B.S && f.B.S.kind === 'seadragon');
-  const isStill = f => isSea(f) && !f.move && !(f.hit > 0) && !(f.ultT > 0) && !f.dead && !cine;
+  const isStill = f => isSea(f) && !(f.B.pose.walk > 0) && !f.move && !(f.hit > 0) && !(f.ultT > 0) && !f.dead && !cine;
+  let stepT = 0;
+  function walkStep(f, dt) {
+    const p = f.B.pose; let moving = false;
+    if (f === me && mode === 'inspect' && !cine && !f.dead && wkeys.size) {
+      const fw = V(ctl.target.x - cam.position.x, 0, ctl.target.z - cam.position.z); if (fw.lengthSq() < 1e-4) fw.set(0, 0, -1); fw.normalize(); const rt = V(-fw.z, 0, fw.x);
+      const mv = V(); if (wkeys.has('w')) mv.add(fw); if (wkeys.has('s')) mv.sub(fw); if (wkeys.has('d')) mv.sub(rt); if (wkeys.has('a')) mv.add(rt);
+      if (mv.lengthSq() > 0.01 && !(f.move && f.move.k === 'fin')) {
+        mv.normalize(); moving = true; const big = Math.max(1, f.B.size.y * f.B.root.scale.x), sp = (f.ultT > 0 ? 3.6 : 2.5) / Math.sqrt(big);
+        const old = f.home.clone(); f.home.addScaledVector(mv, sp * dt); const R = 4.6; if (f.home.length() > R) f.home.setLength(R);
+        const want = Math.atan2(mv.x, mv.z); let d = want - f.rotY; d = Math.atan2(Math.sin(d), Math.cos(d)); f.rotY += d * Math.min(1, dt * 9);
+        const dl = f.home.clone().sub(old); ctl.target.x += dl.x; ctl.target.z += dl.z; cam.position.x += dl.x; cam.position.z += dl.z; userMoved = performance.now(); ctl.autoRotate = false;
+      }
+    }
+    p.walk = (p.walk || 0) + ((moving ? 1 : 0) - (p.walk || 0)) * Math.min(1, dt * 8);
+    if (p.walk < 0.01) p.walk = 0;
+    if (p.walk) { const sp = f.ultT > 0 ? 9.5 : 7; p.wt = (p.wt || 0) + dt * sp * (0.4 + p.walk * 0.6); stepT += dt * sp * 0.318 * 1; if (stepT > 1 && moving) { stepT = 0; SFX.step(); const q = f.B.root.position; fx.p({ pos: V(q.x, 0.05, q.z), v: V((Math.random() - .5) * 0.6, 0.5, (Math.random() - .5) * 0.6), c: '#d9d4c4', life: 0.5, s0: 0.14, s1: 0.0 }); } }
+    if (!f.dead && mode === 'inspect' && !cine && !f.move) f.B.root.rotation.y = f.rotY;
+  }
   function poseFighter(f, dt) {
+    walkStep(f, dt);
     const B = f.B, p = B.pose, mv = f.move;
     p.jaw = 0; p.lunge = 0; p.rear = 0;
     if (mv) { mv.t += dt; const k = mv.t / mv.d;
@@ -929,18 +1015,18 @@ export function createViewer(host, opts = {}) {
     if (f.hit > 0.5) { B.inner.position.x = (Math.random() - 0.5) * 0.06; }
     for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt * (f.ultT > 0 ? 1.6 : 1));
     f.busy = Math.max(0, f.busy - dt); f.block = Math.max(0, f.block - dt);
-    if (f.ultT > 0 && f.ultT < 1e8) { f.ultT -= dt; if (f.ultT <= 0) { f.ultT = 0; transform(f, false); } }
+    if (f.ultT > 0 && f.ultT < 1e8) { f.ultT -= dt; if (f.ultT <= 0) { f.ultT = 0; transform(f, false); SFX.fade(); } }
     if (f.ultT > 0 && Math.random() < 0.5) { const p2 = f.B.root.position; fx.p({ pos: V(p2.x + (Math.random() - .5) * 1.6, 0.1, p2.z + (Math.random() - .5) * 1.6), v: V(0, 1.5 + Math.random(), 0), c: f.B.fc, life: 0.9, s0: 0.18, s1: 0 }); }
     if (f.B.suck && Math.random() < 0.4) { const c = wPos(f.B.anchors.center); const a = Math.random() * TAU; fx.p({ pos: c.clone().add(V(Math.cos(a) * 1.8, (Math.random() - .5) * 1.2, Math.sin(a) * 1.8)), pull: c, c: '#b48cff', life: 0.6, s0: 0.1, s1: 0.02 }); }
   }
   function updHud(force) {
-    hud.hidden = mode !== 'battle' || !!cine; modeBar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    walkHint.hidden = mode !== 'inspect' || !!cine; hud.hidden = mode !== 'battle' || !!cine; modeBar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     if (mode === 'battle' && me && foe) {
       const sides = hud.querySelectorAll('.ab-side');
       [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = (f.aw ? 'Awakened ' : '') + f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
       hud.querySelector('.ab-rd').textContent = 'Round ' + round + (wins ? ' · ' + wins + ' win' + (wins > 1 ? 's' : '') : '');
     }
-    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5) }, energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' ? !(me.ultT > 0) : (me.en >= 100 && !(me.ultT > 0)), ultLeft: Math.max(0, me.ultT), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: moveName(me.B, me.info) });
+    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5), mut: me.cd.mut / (mode === 'battle' ? 30 : 10) }, mutName: me.form ? FORM_MOVE[me.form] : '', mutSec: Math.ceil(me.cd.mut), ultFrac: Math.max(0, me.ultT) / (mode === 'battle' ? 14 : 16), energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' ? !(me.ultT > 0) : (me.en >= 100 && !(me.ultT > 0)), ultLeft: Math.max(0, me.ultT), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: moveName(me.B, me.info) });
   }
   function loop() {
     raf = requestAnimationFrame(loop); if (!host.isConnected) { dispose(); return; }
@@ -961,7 +1047,7 @@ export function createViewer(host, opts = {}) {
   function setMode(m) { if (m === mode) return; endCine(); mode = m; clearTimers(); fx.clear(); over.hidden = true; over_ = false; if (me) { if (me.ultT > 0) { me.ultT = 0; applyForm(me.B, me.form, false); } me.hp = me.st.max; me.en = 0; me.dead = 0; me.move = null; me.off = 0; }
     if (mode === 'battle' && (!foe || foe.dead)) { wins = 0; round = 1; newFoe(); } if (opts.onMode) opts.onMode(mode); place(); updHud(true); }
   modeBar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
-  function dispose() { disposed = true; document.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('webkitfullscreenchange', onFsChange); if (isFs()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } fsTarget().classList.remove('fs-fake'); document.documentElement.classList.remove('atx-fs'); cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
+  function dispose() { disposed = true; document.removeEventListener('keydown', onWDown, true); document.removeEventListener('keyup', onWUp, true); window.removeEventListener('blur', onWBlur); document.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('webkitfullscreenchange', onFsChange); if (isFs()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } fsTarget().classList.remove('fs-fake'); document.documentElement.classList.remove('atx-fs'); cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
   resize();
   return { show, evolve: () => { if (me) show(me.z, me.info, me.form, false, 11, true); }, act, dispose, setMode, mode: () => mode, isUlt: () => !!(me && me.ultT > 0), special: () => me ? specialOf(me.B) : '' };
 }

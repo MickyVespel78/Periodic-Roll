@@ -153,14 +153,14 @@ export function buildModel(B, key) {
 }
 
 /* ---------- animation ---------- */
-const sin = Math.sin;
+const sin = Math.sin, cos = Math.cos;
 const tmpE = new THREE.Euler();
 export function animateModel(B, t, dt) {
   const M = B.model, p = B.pose; if (!M) return;
   const { bones, objs } = M;
-  const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0;
+  const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0, wk = p.walk || 0, wt = p.wt || 0;
   const key = M.key;
-  if (key === 'seaborg' && !lunge && !rear && !jaw) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
+  if (key === 'seaborg' && !lunge && !rear && !jaw && !wk) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
   M.still = 0;
   const hit = p.hit || 0;
   /* idle gestures: a slow look-around, a yawn and a stretch, each on its own long cycle */
@@ -172,7 +172,7 @@ export function animateModel(B, t, dt) {
     const b = bones[i], o = objs[i]; let rx = 0, ry = 0, rz = 0, py = 0; const ci = b.ci, ph = b.i * 0.37;
     switch (b.k) {
       case 'spine':
-        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1 - hit * 0.1; py = sin(t * 1.3) * 0.004 * M.H * 0.1;
+        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1 - hit * 0.1 + wk * 0.04; py = sin(t * 1.3) * 0.004 * M.H * 0.1; if (wk && (key === 'seaborg' || key === 'cobra')) ry = sin(wt * 0.7 - ci * 0.55) * 0.22 * wk;
         if (b.n === 'Root') rx = 0;
         break;
       case 'neck':
@@ -213,17 +213,21 @@ export function animateModel(B, t, dt) {
       case 'leg': {
         const front = /^(F|Arm|UpArm|Leg[01]|Leg_[LR][12]|Claw|Pinch|Hand)/.test(b.n);
         rx = sin(t * 1.3 + ph) * 0.02 + (front ? -lunge * 0.3 + rear * 0.3 : lunge * 0.14 - rear * 0.1);
+        if (wk) { const wph = (b.side > 0 ? 0 : Math.PI) + (front ? 0 : Math.PI) + (key === 'spider' || key === 'scorpion' ? b.i * 1.3 : 0); rx += sin(wt + wph) * (key === 'spider' || key === 'scorpion' ? 0.42 : 0.55) * wk; if (key === 'spider' || key === 'scorpion') rz = b.side * cos(wt + wph) * 0.2 * wk; }
         if (key === 'spider') { rz = b.side * (sin(t * 2.4 + ph) * 0.035 + (front ? rear * 0.3 : 0)); rx += sin(t * 3 + ph) * 0.02; }
         if (key === 'scorpion') { rz = b.side * sin(t * 1.6 + ph) * 0.03; if (/^(Arm|Claw|Pinch)/.test(b.n)) { rx += lunge * -0.25; ry = b.side * -lunge * 0.3; if (/^Pinch/.test(b.n)) rz = b.side * (0.05 + sin(t * 2) * 0.04 + jaw * 0.35); } }
         if (key === 'golem') { rx += front ? 0 : 0; if (/^(UpArm|ForeArm|Hand)/.test(b.n)) { rx = -lunge * 0.7 + sin(t * 1.1 + b.side) * 0.03 - rear * 0.4; } }
         break; }
       default: rx = sin(t * 1.1 + ph) * 0.01;
     }
+    if (wk && b.k === 'tail' && key !== 'seaborg') { ry += sin(wt * 0.5 - ci * 0.6) * 0.2 * wk; rx += sin(wt - ci * 0.4) * 0.05 * wk; }
+    if (wk && b.k === 'wing') { rz += b.side * sin(wt * 1.3) * 0.35 * wk; }
+    if (wk && (b.k === 'neck' || b.k === 'head')) rx += sin(wt * 2) * 0.05 * wk;
     o.rotation.set(rx, ry, rz);
     if (py) o.position.y = o.userData.rest.y + py;
   }
   if (B.float) B.inner.position.y = B.baseY + sin(t * 1.6) * 0.07 * (M.key === 'bat' ? 1.6 : 1);
-  else B.inner.position.y = B.baseY;
+  else B.inner.position.y = B.baseY + Math.abs(sin(wt)) * 0.07 * wk;
   B.inner.rotation.x = -rear * 0.12 + lunge * 0.06 - hit * 0.1;
   /* breathing and a slow weight shift */
   const br = 1 + sin(t * 1.7) * 0.007 + rear * 0.015; B.inner.scale.set(B.inner.userData.s0x || (B.inner.userData.s0x = B.inner.scale.x), 1, 1); const s0 = B.inner.userData.s0x; B.inner.scale.set(s0 * (1 + (br - 1) * 0.5), s0 * br, s0 * (1 + (br - 1) * 0.5));

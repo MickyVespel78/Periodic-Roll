@@ -247,3 +247,27 @@ body{
 .ab-cine .ct{bottom:15%;text-shadow:none}
 .ab-cine .ct b{text-shadow:none;filter:drop-shadow(0 2px 10px rgba(0,0,0,.85))}
 .ab-cine .ct small,.ab-cine .ct em{text-shadow:0 1px 8px rgba(0,0,0,.9)}
+
+/* Frenzy hourglass: the Ultimate button becomes a sand timer while it runs */
+.atx-moves .mv.ul .hg,.atx-moves .mv.ul .hgt{display:none}
+.atx-moves .mv.ul.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:#ffd24a;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:default;opacity:1!important}
+.atx-moves .mv.ul.on b,.atx-moves .mv.ul.on kbd,.atx-moves .mv.ul.on .en{display:none}
+.atx-moves .mv.ul.on .hg{display:block;width:30px;height:42px;filter:drop-shadow(0 0 8px rgba(255,200,80,.6))}
+.atx-moves .mv.ul.on .hgt{display:block;font:700 11px var(--f-mono);letter-spacing:.08em}
+.mv.ul .hgf{fill:none;stroke:#ffd98a;stroke-width:2.4;stroke-linecap:round}
+.mv.ul .sandT,.mv.ul .sandB{fill:#ffcf5a}
+.mv.ul .sandT{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(var(--f,1));transition:transform .12s linear}
+.mv.ul .sandB{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(calc(1 - var(--f,1)));transition:transform .12s linear}
+.mv.ul .hgs{stroke:#ffcf5a;stroke-width:1.6;stroke-dasharray:3 3;animation:hgFall .5s linear infinite}
+@keyframes hgFall{to{stroke-dashoffset:-6}}
+.atx-moves .mv.ul.on.flip .hg{animation:hgFlip .7s cubic-bezier(.3,.8,.3,1)}
+@keyframes hgFlip{from{transform:rotate(-180deg) scale(.6)}to{transform:none}}
+/* mutation move button */
+.atx-moves .mv.mvm{border-color:var(--mc,#b48cff);background:linear-gradient(135deg,color-mix(in srgb,var(--mc,#b48cff) 30%,#0b0d18),#0b0d18);box-shadow:0 0 14px color-mix(in srgb,var(--mc,#b48cff) 40%,transparent)}
+.atx-moves .mv.mvm small{display:block;font:600 9px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+.atx-moves .mv.mvm.cool{filter:saturate(.5)}
+/* walking hint and sound button */
+.ab-walk{position:absolute;left:12px;bottom:78px;z-index:4;font:600 10px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.8);background:rgba(8,10,20,.55);backdrop-filter:blur(6px);padding:6px 10px;border-radius:999px;pointer-events:none;display:flex;gap:4px;align-items:center}
+.ab-walk[hidden]{display:none}
+.ab-walk kbd{font:700 10px var(--f-mono);padding:1px 5px;border-radius:5px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08)}
+.ab-snd{right:136px;width:38px;padding:0;justify-content:center}.ab-snd.muted{opacity:.6}@media (max-width:520px){.ab-snd{right:56px}}
