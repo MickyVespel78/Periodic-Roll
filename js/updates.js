@@ -76,6 +76,7 @@ var UPDATES=[
 ];
 /* Notice log: small fixes and tweaks. Only big updates go in UPDATES above. Newest first. */
 var NOTICES=[
+ {d:'2026-12-21',t:"Redid all the sound effects so they sound like hits, metal and air instead of beeps. Snakes and Seaborgium now slither when you walk instead of hopping. The mutation move cooldown is 30 seconds everywhere, and Frenzy doesn't speed it up. The Finisher has more flashes: strobes while it charges and a burst on impact."},
  {d:'2026-12-15',t:"Every creature has its own basic attack now: claw rakes, horn sweeps, ground slams, tongue lashes, venom bites, stinger stabs and beak flurries. In AI battles the stronger mutation takes the arena, and a tie splits it in half. Awakened Atomix keep their mutation's world and special, with gold on top. Seaborgium's Black Hole ultimate no longer puts the black hole on its head."},
  {d:'2026-12-15',t:"New light mode, a brighter Black Hole form so Seaborgium's head is easy to see, and the yellow star on the Atomix tiles is gone."},
  {d:'2026-12-15',t:"Every mutation has its own named special on the F button, including Brilliant Move for Chess. Americium's Freedom Blast throws feathers instead of stars."},

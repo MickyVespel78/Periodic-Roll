@@ -594,36 +594,76 @@ const FIN_FX = {
 
 /* ---------- sound effects: tiny synth, no audio files ---------- */
 const SFX = (() => {
-  let ac = null, master = null, on = true; try { on = localStorage.getItem('pr-sfx') !== '0'; } catch (e) { }
-  const ctx = () => { if (!on) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.55; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination); } catch (e) { return null; } } if (ac.state === 'suspended') ac.resume(); return ac; };
-  const tone = (f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) => { const a = ctx(); if (!a) return; const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05); };
-  const noise = (dur, vol, f0, f1, delay = 0, q = 0.8) => { const a = ctx(); if (!a) return; const t = a.currentTime + delay, n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = buf; const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05); };
+  /* Sound is built from filtered noise, short body thumps and inharmonic metal partials with a little room reverb.
+     No saw sweeps or rising beeps, so it sounds like things hitting things instead of a synth. */
+  let ac = null, master = null, rev = null, on = true; try { on = localStorage.getItem('pr-sfx') !== '0'; } catch (e) { }
+  const ctx = () => {
+    if (!on) return null;
+    if (!ac) {
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.7;
+        const cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; master.connect(cp); cp.connect(ac.destination);
+        const n = Math.floor(ac.sampleRate * 1.3), b = ac.createBuffer(2, n, ac.sampleRate);
+        for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+        rev = ac.createConvolver(); rev.buffer = b; const rg = ac.createGain(); rg.gain.value = 0.5; rev.connect(rg); rg.connect(master);
+      } catch (e) { return null; }
+    }
+    if (ac.state === 'suspended') ac.resume(); return ac;
+  };
+  const out = (node, wet = 0.2) => { node.connect(master); if (rev && wet > 0) { const s = ac.createGain(); s.gain.value = wet; node.connect(s); s.connect(rev); } };
+  const env = (g, t, att, dur, vol) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + Math.max(0.002, att)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
+  let nbuf = null;
+  const noiseBuf = a => { if (!nbuf) { nbuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nbuf; };
+  /* filtered noise: sweeps f0 to f1, rises over att seconds, dies at dur */
+  const nz = (dur, vol, f0, f1, o = {}) => {
+    const a = ctx(); if (!a) return; const t = a.currentTime + (o.d || 0), s = a.createBufferSource(); s.buffer = noiseBuf(a); s.loop = true; s.playbackRate.value = 0.85 + Math.random() * 0.3;
+    const f = a.createBiquadFilter(); f.type = o.type || 'bandpass'; f.Q.value = o.q == null ? 0.9 : o.q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    const g = a.createGain(); env(g, t, o.att == null ? 0.004 : o.att, dur, vol); s.connect(f); f.connect(g); out(g, o.wet == null ? 0.2 : o.wet); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  };
+  /* body thump: a sine that drops fast, like a drum skin or a punch to the chest */
+  const th = (f0, f1, dur, vol, d = 0, wet = 0.15) => {
+    const a = ctx(); if (!a) return; const t = a.currentTime + d, o = a.createOscillator(), g = a.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur * 0.7); env(g, t, 0.003, dur, vol); o.connect(g); out(g, wet); o.start(t); o.stop(t + dur + 0.05);
+  };
+  /* metal: a few inharmonic partials that ring and fade, like a struck blade or shield */
+  const metal = (f, dur, vol, d = 0, wet = 0.3) => {
+    const a = ctx(); if (!a) return; const t = a.currentTime + d;
+    [1, 2.76, 5.4, 8.93].forEach((r, i) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f * r * (1 + (Math.random() - 0.5) * 0.01); env(g, t, 0.002, dur / (1 + i * 0.7), vol / (1 + i * 0.9)); o.connect(g); out(g, wet); o.start(t); o.stop(t + dur + 0.05); });
+    nz(0.03, vol * 0.8, 6000, 3000, { d, type: 'highpass', q: 0.5, wet: 0.05 });
+  };
+  const wood = (f, vol, d = 0) => { th(f, f * 0.6, 0.07, vol, d, 0.25); nz(0.035, vol * 0.7, 1800, 900, { d, q: 2, wet: 0.2 }); };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const GROWL = { spider: [900, 2400, 0.5], frog: [260, 700, 0.9], mammoth: [180, 520, 1.2], chameleon: [1400, 3000, 0.4], golem: [150, 420, 1.3], dino: [320, 1100, 1.0], scorpion: [1800, 3600, 0.5], tortoise: [140, 360, 1.4], qilin: [500, 1500, 0.9], cobra: [2000, 4200, 0.8], eagle: [1300, 3200, 0.8], rooster: [900, 2800, 0.7], seaborg: [220, 800, 1.2], vulture: [700, 1900, 0.8], bat: [2500, 5000, 0.5] };
   return {
     get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('pr-sfx', on ? '1' : '0'); } catch (e) { } if (on) ctx(); },
     unlock() { ctx(); },
-    hit(k = 0.6) { tone(180 * (1.2 - k * 0.4), 50, 0.18, 'triangle', 0.35 * (0.6 + k)); noise(0.14, 0.4 * (0.6 + k), 2400, 500); },
-    slash() { noise(0.18, 0.28, 1200, 5200, 0, 1.4); },
-    whoosh() { noise(0.45, 0.3, 300, 2400, 0, 0.9); },
-    clang() { tone(880, 600, 0.35, 'square', 0.12); tone(1320, 900, 0.3, 'triangle', 0.14); noise(0.08, 0.2, 5000, 3000); },
-    special() { noise(0.55, 0.28, 400, 3000, 0, 1.1); tone(220, 660, 0.5, 'sawtooth', 0.12); },
-    zap() { tone(1200, 200, 0.22, 'sawtooth', 0.14); noise(0.2, 0.2, 6000, 800, 0, 2); },
-    boom() { tone(95, 28, 0.9, 'sine', 0.7); noise(0.7, 0.55, 900, 70); tone(60, 24, 1.2, 'triangle', 0.3, 0.05); },
-    charge(d = 2.2) { tone(80, 640, d, 'sawtooth', 0.12); noise(d, 0.16, 200, 4200, 0, 1.6); tone(160, 1280, d, 'sine', 0.1); },
-    ult() { tone(110, 880, 0.7, 'sawtooth', 0.18); noise(0.6, 0.3, 300, 5000, 0, 1.2); tone(55, 40, 1.0, 'sine', 0.5, 0.45); noise(0.8, 0.3, 1500, 100, 0.45); },
-    fade() { tone(660, 110, 0.7, 'triangle', 0.18); },
-    step() { tone(90 + Math.random() * 30, 50, 0.09, 'sine', 0.16); noise(0.06, 0.07, 900, 400); },
-    chime() { [880, 1108, 1318, 1760].forEach((f, i) => tone(f, f * 1.002, 0.6, 'sine', 0.13, i * 0.09)); },
-    title() { tone(196, 196, 1.4, 'sawtooth', 0.07); tone(294, 294, 1.4, 'triangle', 0.09); tone(392, 392, 1.4, 'sine', 0.09); },
-    tick() { tone(1500, 1400, 0.04, 'square', 0.05); },
+    hit(k = 0.6) { const s = 0.6 + k * 0.6; th(rnd(120, 150) * (1.3 - k * 0.3), 42, 0.16 + k * 0.1, 0.55 * s); nz(0.07, 0.4 * s, 2600, 500, { type: 'lowpass', q: 0.4 }); nz(0.16, 0.25 * s, 320, 140, { q: 1.2 }); },
+    slash() { nz(0.16, 0.3, 2600, 7200, { type: 'highpass', q: 0.6, att: 0.05, wet: 0.1 }); nz(0.2, 0.2, 900, 2600, { att: 0.07, q: 1.2 }); },
+    whoosh() { nz(0.5, 0.32, 260, 1900, { att: 0.2, q: 0.9 }); nz(0.4, 0.14, 2400, 600, { att: 0.15, d: 0.1, q: 1.2 }); },
+    clang() { metal(rnd(520, 600), 0.7, 0.2); th(150, 70, 0.1, 0.35); },
+    special() { nz(0.6, 0.32, 200, 2600, { att: 0.25, q: 1 }); th(70, 38, 0.5, 0.5, 0.28); nz(0.5, 0.2, 700, 200, { d: 0.28, type: 'lowpass', q: 0.5 }); },
+    zap() { for (let i = 0; i < 9; i++) nz(0.03 + Math.random() * 0.04, 0.22, rnd(2500, 7000), 1500, { d: i * 0.025 + Math.random() * 0.02, type: 'highpass', q: 3, wet: 0.1 }); nz(0.3, 0.1, 3000, 400, { q: 1.5 }); },
+    boom() { th(80, 28, 1.1, 0.85, 0, 0.3); nz(0.9, 0.5, 1200, 60, { type: 'lowpass', q: 0.4, wet: 0.35 }); nz(1.6, 0.25, 300, 50, { d: 0.12, type: 'lowpass', q: 0.5, wet: 0.5 }); },
+    /* charge: a pulse that speeds up like a heartbeat, under a swell of air */
+    charge(d = 2.2) { nz(d, 0.34, 120, 3200, { att: d * 0.85, q: 1.4, wet: 0.3 }); nz(d, 0.22, 90, 400, { att: d * 0.8, type: 'lowpass', q: 0.5 }); let t = 0, gap = 0.5; while (t < d - 0.1) { th(70, 40, 0.18, 0.2 + 0.4 * (t / d), t, 0.2); t += gap; gap = Math.max(0.13, gap * 0.86); } },
+    ult() { nz(0.8, 0.4, 150, 3500, { att: 0.45, q: 1.1, wet: 0.35 }); th(60, 30, 1.1, 0.8, 0.4, 0.4); nz(1.0, 0.35, 900, 90, { d: 0.4, type: 'lowpass', q: 0.4, wet: 0.4 }); metal(330, 1.4, 0.1, 0.42, 0.5); },
+    fade() { nz(0.9, 0.22, 1800, 220, { att: 0.05, q: 0.8, wet: 0.4 }); th(90, 45, 0.5, 0.25, 0.05); },
+    step(snake) { if (snake) { nz(0.28, 0.12, 3200, 1500, { att: 0.09, q: 1.6, wet: 0.05 }); return; } th(rnd(80, 110), 45, 0.1, 0.3); nz(0.05, 0.12, 700, 250, { type: 'lowpass', q: 0.5, wet: 0.05 }); },
+    chime() { [1, 1.5, 2].forEach((r, i) => metal(660 * r, 1.3, 0.09, i * 0.11, 0.5)); },
+    title() { th(55, 34, 1.8, 0.7, 0, 0.5); nz(1.5, 0.25, 500, 90, { type: 'lowpass', q: 0.5, wet: 0.5 }); metal(220, 2.2, 0.08, 0.05, 0.6); },
+    tick() { wood(1400, 0.1); },
     mut(m) { /* each mutation has its own voice */
-      const base = { 1: 140, 2: 520, 3: 90, 4: 200, 5: 55, 6: 330, 7: 260, 8: 400, 9: 740, 10: 70, 11: 180, 12: 120, 13: 666, 14: 523 }[m] || 200;
-      if (m === 5) { tone(300, 40, 1.6, 'sawtooth', 0.2); noise(1.4, 0.3, 2000, 60); tone(50, 30, 1.8, 'sine', 0.5, 0.3); }
-      else if (m === 14) { [523, 659, 784, 1047, 1318, 1568].forEach((f, i) => { tone(f, f, 0.18, 'square', 0.1, i * 0.22); noise(0.05, 0.2, 3000, 2000, i * 0.22); }); tone(1568, 1568, 1.0, 'sine', 0.15, 1.4); }
-      else { tone(base * 2, base * 0.5, 0.9, 'sawtooth', 0.16); noise(0.7, 0.3, 1500, 120, 0, 0.9); tone(base * 0.5, base * 0.25, 1.0, 'sine', 0.35, 0.15); }
+      const low = { 1: 260, 2: 1400, 3: 200, 4: 420, 6: 600, 7: 500, 8: 1100, 9: 2000, 10: 150, 11: 380, 12: 240, 13: 800 }[m] || 500;
+      if (m === 5) { nz(1.6, 0.4, 3000, 60, { att: 0.2, q: 1.4, wet: 0.5 }); th(48, 24, 2.0, 0.9, 0.3, 0.5); nz(1.8, 0.3, 200, 40, { type: 'lowpass', q: 0.4, d: 0.3, wet: 0.5 }); }
+      else if (m === 14) { [440, 520, 600, 700, 800, 940].forEach((f, i) => wood(f, 0.32, i * 0.22)); metal(1046, 1.6, 0.14, 1.4, 0.5); th(60, 30, 0.7, 0.5, 1.4); }
+      else if (m === 13) { for (let i = 0; i < 7; i++) nz(0.05, 0.3, rnd(300, 6000), rnd(300, 6000), { d: i * 0.07 + Math.random() * 0.05, q: 4, wet: 0.1 }); th(55, 30, 0.9, 0.6, 0.4, 0.4); }
+      else { nz(0.8, 0.34, low * 1.4, low * 0.25, { att: 0.12, q: 1.1, wet: 0.35 }); th(low * 0.2, 35, 0.9, 0.7, 0.12, 0.35); nz(0.9, 0.22, low * 0.6, 80, { d: 0.1, type: 'lowpass', q: 0.5, wet: 0.4 }); }
     },
-    fin(key) { const i = ['spider', 'frog', 'mammoth', 'chameleon', 'golem', 'dino', 'scorpion', 'tortoise', 'qilin', 'cobra', 'eagle', 'rooster', 'seaborg', 'vulture', 'bat'].indexOf(key); const f = 120 * Math.pow(1.0595, (i < 0 ? 0 : i) * 2); tone(f, f * 4, 0.9, 'sawtooth', 0.14); noise(0.7, 0.3, 500, 4000, 0, 1); }
+    fin(key) { const g = GROWL[key] || [400, 1200, 0.9]; nz(g[2], 0.38, g[0], g[1], { att: g[2] * 0.3, q: 4, wet: 0.35 }); nz(g[2], 0.28, g[0] * 2.3, g[1] * 1.6, { att: g[2] * 0.3, q: 5, wet: 0.35 }); nz(0.5, 0.3, 200, 2200, { d: g[2] * 0.7, att: 0.2, q: 0.9 }); }
   };
 })();
+
+const SNAKE = { cobra: 1, seaborg: 1 };
 
 /* ---------- viewer + battle ---------- */
 export function createViewer(host, opts = {}) {
@@ -789,7 +829,7 @@ export function createViewer(host, opts = {}) {
     fx.add(sh, 0.95, (o, k) => { wPos(f.B.anchors.center, o.position); const s = k < 0.15 ? ease(k / 0.15) : k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1; o.scale.setScalar(s * f.B.root.scale.x); o.rotation.y += 0.02; o.material.opacity = 0.28 * s; wire.material.opacity = 0.85 * s; });
     return 'Block'; }
   function doSpecial(att, def, K = 1, label, sig) {
-    att.busy = sig ? 1.5 : 1.0; if (sig) att.cd.mut = mode === 'battle' ? 30 : 10; else att.cd.special = att.ultT > 0 ? 2.5 : 4.5; att.move = { k: 'special', t: 0, d: sig ? 1.5 : 1.0 };
+    att.busy = sig ? 1.5 : 1.0; if (sig) att.cd.mut = 30; else att.cd.special = att.ultT > 0 ? 2.5 : 4.5; att.move = { k: 'special', t: 0, d: sig ? 1.5 : 1.0 };
     sig ? SFX.mut(att.B.form) : SFX.special();
     const c = ctxFor(att, def, K); const st = sig ? 'f' + att.B.form : specialOf(att.B); const fn = SPECIAL[st] || SPECIAL.breath;
     const hits = fn(c) || [[0.6, 1]];
@@ -898,6 +938,10 @@ export function createViewer(host, opts = {}) {
     later(0.2, () => { fx.pillar(V(root.x, 0, root.z), B.fc, 0.42, 9, 1.8); fx.glow(ct(), B.fc, 1, 3.2, 1.6, 0.55); });
     for (let i = 0; i < 60; i++) later(i * 0.035, () => { const a = Math.random() * TAU, c = ct(); fx.p({ pos: c.clone().add(V(Math.cos(a) * 2.8, Math.random() * 2.2 - 0.8, Math.sin(a) * 2.8)), pull: c, c: i % 3 ? B.fc : '#ffffff', life: 0.75, s0: 0.2, s1: 0.02 }); });
     later(1.5, () => { host.classList.add('ab-charge'); });
+    /* strobe flashes: a few quick pulses while it charges, a burst of them on impact, then a last one as the camera leaves */
+    [0.55, 0.95, 1.3, 1.6, 1.85, 2.0, 2.1].forEach((tt, i) => later(tt, () => { flash(i % 2 ? '#ffffff' : B.fc); }));
+    [2.95, 3.05, 3.2, 3.4, 3.7].forEach((tt, i) => later(tt, () => { flash(i % 2 ? pal[0] : '#ffffff'); shakeA = Math.max(shakeA, 0.45); }));
+    later(4.3, () => flash('#ffffff'));
     /* beat 2 (2.2): the strike. The special plays at double size */
     later(2.2, () => { host.classList.remove('ab-charge'); const c = ctxFor(f, def, 2.4); if (FIN_FX[key]) FIN_FX[key](c, B); else { const fn = SPECIAL[specialOf(B)] || SPECIAL.breath; fn(c); fx.beam(wPos(B.anchors.mouth), to(), B.fc, 0.5, 0.7); } flash('#ffffff'); shakeA = 0.5; });
     /* beat 3 (2.85): impact. The world nearly stops, the camera punches in */
@@ -994,7 +1038,7 @@ export function createViewer(host, opts = {}) {
     }
     p.walk = (p.walk || 0) + ((moving ? 1 : 0) - (p.walk || 0)) * Math.min(1, dt * 8);
     if (p.walk < 0.01) p.walk = 0;
-    if (p.walk) { const sp = f.ultT > 0 ? 9.5 : 7; p.wt = (p.wt || 0) + dt * sp * (0.4 + p.walk * 0.6); stepT += dt * sp * 0.318 * 1; if (stepT > 1 && moving) { stepT = 0; SFX.step(); const q = f.B.root.position; fx.p({ pos: V(q.x, 0.05, q.z), v: V((Math.random() - .5) * 0.6, 0.5, (Math.random() - .5) * 0.6), c: '#d9d4c4', life: 0.5, s0: 0.14, s1: 0.0 }); } }
+    if (p.walk) { const sp = f.ultT > 0 ? 9.5 : 7; const snk = SNAKE[modelKeyFor(f.z, f.info.fam)]; p.wt = (p.wt || 0) + dt * sp * (snk ? 0.5 : 1) * (0.4 + p.walk * 0.6); stepT += dt * sp * (snk ? 0.2 : 0.318); if (stepT > 1 && moving) { stepT = 0; SFX.step(!!snk); const q = f.B.root.position; fx.p({ pos: V(q.x, 0.05, q.z), v: V((Math.random() - .5) * 0.6, 0.5, (Math.random() - .5) * 0.6), c: '#d9d4c4', life: 0.5, s0: 0.14, s1: 0.0 }); } }
     if (!f.dead && mode === 'inspect' && !cine && !f.move) f.B.root.rotation.y = f.rotY;
   }
   function poseFighter(f, dt) {
@@ -1013,7 +1057,7 @@ export function createViewer(host, opts = {}) {
     if (B.awake) { const a = B.awake, tt = T; a.ring.rotation.z = tt * 0.9; a.ring2.rotation.z = -tt * 1.4; a.ring.scale.setScalar(1 + Math.sin(tt * 2) * 0.05); a.halo.material.opacity = 0.08 + Math.sin(tt * 1.6) * 0.03; }
       const still = isStill(f); if (!still || B.model) animateBeast(B, T + f.side * 3, dt); if (!still) tickForm(B, T);
     if (f.hit > 0.5) { B.inner.position.x = (Math.random() - 0.5) * 0.06; }
-    for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt * (f.ultT > 0 ? 1.6 : 1));
+    for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k] - dt * (f.ultT > 0 && k !== 'mut' ? 1.6 : 1));
     f.busy = Math.max(0, f.busy - dt); f.block = Math.max(0, f.block - dt);
     if (f.ultT > 0 && f.ultT < 1e8) { f.ultT -= dt; if (f.ultT <= 0) { f.ultT = 0; transform(f, false); SFX.fade(); } }
     if (f.ultT > 0 && Math.random() < 0.5) { const p2 = f.B.root.position; fx.p({ pos: V(p2.x + (Math.random() - .5) * 1.6, 0.1, p2.z + (Math.random() - .5) * 1.6), v: V(0, 1.5 + Math.random(), 0), c: f.B.fc, life: 0.9, s0: 0.18, s1: 0 }); }
@@ -1026,7 +1070,7 @@ export function createViewer(host, opts = {}) {
       [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = (f.aw ? 'Awakened ' : '') + f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
       hud.querySelector('.ab-rd').textContent = 'Round ' + round + (wins ? ' · ' + wins + ' win' + (wins > 1 ? 's' : '') : '');
     }
-    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5), mut: me.cd.mut / (mode === 'battle' ? 30 : 10) }, mutName: me.form ? FORM_MOVE[me.form] : '', mutSec: Math.ceil(me.cd.mut), ultFrac: Math.max(0, me.ultT) / (mode === 'battle' ? 14 : 16), energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' ? !(me.ultT > 0) : (me.en >= 100 && !(me.ultT > 0)), ultLeft: Math.max(0, me.ultT), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: moveName(me.B, me.info) });
+    if (opts.onHud && me) opts.onHud({ mode, cd: { attack: me.cd.attack / 0.82, block: me.cd.block / 2, special: me.cd.special / (me.ultT > 0 ? 2.5 : 4.5), mut: me.cd.mut / 30 }, mutName: me.form ? FORM_MOVE[me.form] : '', mutSec: Math.ceil(me.cd.mut), ultFrac: Math.max(0, me.ultT) / (mode === 'battle' ? 14 : 16), energy: me.en, ult: me.ultT > 0, ultReady: mode === 'inspect' ? !(me.ultT > 0) : (me.en >= 100 && !(me.ultT > 0)), ultLeft: Math.max(0, me.ultT), busy: me.busy > 0 || over_ || !!cine, fin: { on: me.ultT > 0, used: !!me.finUsed, flawless: me.flawless !== false, name: finName(me) }, special: moveName(me.B, me.info) });
   }
   function loop() {
     raf = requestAnimationFrame(loop); if (!host.isConnected) { dispose(); return; }

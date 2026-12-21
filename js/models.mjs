@@ -159,7 +159,7 @@ export function animateModel(B, t, dt) {
   const M = B.model, p = B.pose; if (!M) return;
   const { bones, objs } = M;
   const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0, wk = p.walk || 0, wt = p.wt || 0;
-  const key = M.key;
+  const key = M.key; const snk = key === 'seaborg' || key === 'cobra';
   if (key === 'seaborg' && !lunge && !rear && !jaw && !wk) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
   M.still = 0;
   const hit = p.hit || 0;
@@ -172,7 +172,7 @@ export function animateModel(B, t, dt) {
     const b = bones[i], o = objs[i]; let rx = 0, ry = 0, rz = 0, py = 0; const ci = b.ci, ph = b.i * 0.37;
     switch (b.k) {
       case 'spine':
-        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1 - hit * 0.1 + wk * 0.04; py = sin(t * 1.3) * 0.004 * M.H * 0.1; if (wk && (key === 'seaborg' || key === 'cobra')) ry = sin(wt * 0.7 - ci * 0.55) * 0.22 * wk;
+        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1 - hit * 0.1 + wk * 0.04; py = sin(t * 1.3) * 0.004 * M.H * 0.1; if (wk && snk) { const w = wt * 0.45 - ci * 0.5; ry = sin(w) * (key === 'seaborg' ? 0.1 : 0.26) * wk; rz = cos(w) * 0.04 * wk; }
         if (b.n === 'Root') rx = 0;
         break;
       case 'neck':
@@ -220,14 +220,15 @@ export function animateModel(B, t, dt) {
         break; }
       default: rx = sin(t * 1.1 + ph) * 0.01;
     }
-    if (wk && b.k === 'tail' && key !== 'seaborg') { ry += sin(wt * 0.5 - ci * 0.6) * 0.2 * wk; rx += sin(wt - ci * 0.4) * 0.05 * wk; }
+    if (wk && snk && (b.k === 'neck' || b.k === 'head' || b.k === 'tail')) { const w = wt * 0.45 - ci * 0.5 - 0.8; ry += sin(w) * (b.k === 'tail' ? 0.3 : 0.14) * wk; }
+    if (wk && b.k === 'tail' && key !== 'seaborg' && !snk) { ry += sin(wt * 0.5 - ci * 0.6) * 0.2 * wk; rx += sin(wt - ci * 0.4) * 0.05 * wk; }
     if (wk && b.k === 'wing') { rz += b.side * sin(wt * 1.3) * 0.35 * wk; }
     if (wk && (b.k === 'neck' || b.k === 'head')) rx += sin(wt * 2) * 0.05 * wk;
     o.rotation.set(rx, ry, rz);
     if (py) o.position.y = o.userData.rest.y + py;
   }
   if (B.float) B.inner.position.y = B.baseY + sin(t * 1.6) * 0.07 * (M.key === 'bat' ? 1.6 : 1);
-  else B.inner.position.y = B.baseY + Math.abs(sin(wt)) * 0.07 * wk;
+  else B.inner.position.y = B.baseY + (snk ? 0 : Math.abs(sin(wt)) * 0.07 * wk);
   B.inner.rotation.x = -rear * 0.12 + lunge * 0.06 - hit * 0.1;
   /* breathing and a slow weight shift */
   const br = 1 + sin(t * 1.7) * 0.007 + rear * 0.015; B.inner.scale.set(B.inner.userData.s0x || (B.inner.userData.s0x = B.inner.scale.x), 1, 1); const s0 = B.inner.userData.s0x; B.inner.scale.set(s0 * (1 + (br - 1) * 0.5), s0 * br, s0 * (1 + (br - 1) * 0.5));
