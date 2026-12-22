@@ -172,7 +172,7 @@ export function animateModel(B, t, dt) {
     const b = bones[i], o = objs[i]; let rx = 0, ry = 0, rz = 0, py = 0; const ci = b.ci, ph = b.i * 0.37;
     switch (b.k) {
       case 'spine':
-        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1 - hit * 0.1 + wk * 0.04; py = sin(t * 1.3) * 0.004 * M.H * 0.1; if (wk && snk) { const w = wt * 0.45 - ci * 0.5; ry = sin(w) * (key === 'seaborg' ? 0.1 : 0.26) * wk; rz = cos(w) * 0.04 * wk; }
+        rx = sin(t * 1.3 + ph) * 0.012 + lunge * 0.07 - rear * 0.1 - hit * 0.1 + (snk ? 0 : wk * 0.03); py = sin(t * 1.3) * 0.004 * M.H * 0.1; if (wk && snk) { const w = wt * 0.45 - ci * 0.5; ry = sin(w) * (key === 'seaborg' ? 0.06 : 0.12) * wk; rz = 0; }
         if (b.n === 'Root') rx = 0;
         break;
       case 'neck':
@@ -220,7 +220,7 @@ export function animateModel(B, t, dt) {
         break; }
       default: rx = sin(t * 1.1 + ph) * 0.01;
     }
-    if (wk && snk && (b.k === 'neck' || b.k === 'head' || b.k === 'tail')) { const w = wt * 0.45 - ci * 0.5 - 0.8; ry += sin(w) * (b.k === 'tail' ? 0.3 : 0.14) * wk; }
+    if (wk && snk && (b.k === 'neck' || b.k === 'head' || b.k === 'tail')) { const w = wt * 0.45 - ci * 0.5 - 0.8; ry += sin(w) * (b.k === 'tail' ? 0.16 : 0.07) * wk; }
     if (wk && b.k === 'tail' && key !== 'seaborg' && !snk) { ry += sin(wt * 0.5 - ci * 0.6) * 0.2 * wk; rx += sin(wt - ci * 0.4) * 0.05 * wk; }
     if (wk && b.k === 'wing') { rz += b.side * sin(wt * 1.3) * 0.35 * wk; }
     if (wk && (b.k === 'neck' || b.k === 'head')) rx += sin(wt * 2) * 0.05 * wk;

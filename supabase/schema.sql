@@ -52,3 +52,17 @@ create or replace view public.leaderboard as
   where s.life > 0;
 grant select on public.leaderboard to anon, authenticated;
 grant select on public.profiles to anon, authenticated;
+
+-- friends: a asked b; status becomes accepted when b accepts. Only the edge function reads and writes it.
+create table if not exists public.friendships (
+  id bigint generated always as identity primary key,
+  a uuid not null references auth.users(id) on delete cascade,
+  b uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted')),
+  created_at timestamptz not null default now(),
+  check (a <> b)
+);
+create unique index if not exists friendships_pair on public.friendships (least(a,b), greatest(a,b));
+alter table public.friendships enable row level security;
+
+alter table public.profiles add column if not exists allow_requests boolean not null default true;

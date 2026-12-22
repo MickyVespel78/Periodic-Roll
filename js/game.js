@@ -326,14 +326,15 @@ function applyRemote(res){
   if(res.bl>0) boostUntil=Date.now()+res.bl;
   if(res.Q){ Q=res.Q; try{ renderShards(); renderQuests(); }catch(e){} }
   else if(res.stats&&typeof res.stats.shards==='number'&&Q){ Q.shards=res.stats.shards; try{ renderShards(); }catch(e){} }
+  if(res.FW){ window.PRFW=res.FW; try{ window.dispatchEvent(new Event('pr-fw')); }catch(e){} }
   if(res.shGain) setTimeout(()=>toastQ('Rare roll  +'+fmt(res.shGain)+' shards'),600);
-  if(res.newAch&&res.newAch.length) res.newAch.forEach((a,i)=>setTimeout(()=>toastQ('Achievement: '+a.name+'  +'+a.shards+' shards'),i*2600));
+  if(res.newAch&&res.newAch.length) res.newAch.forEach((a,i)=>setTimeout(()=>toastQ('Achievement: '+a.name+'  (claim it in Quests)'),i*2600));
 }
 /* quests, achievements, shards: all numbers come from the server */
 let Q=null, qTab='d';
 function toastQ(t){ const d=document.createElement('div'); d.className='toastq'; d.setAttribute('role','status'); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 function renderShards(){ const b=$('shardBox'); if(!b) return; b.hidden=!(REMOTE()&&Q); if(Q) $('shards').textContent=fmt(Q.shards);
-  const dot=$('qDot'); if(dot&&Q){ dot.hidden=!['d','w','a'].some(s=>Q.q[s].some(x=>x.done&&!x.claimed)); } }
+  const dot=$('qDot'); if(dot&&Q){ dot.hidden=!(['d','w','a'].some(s=>Q.q[s].some(x=>x.done&&!x.claimed))||(Q.ach||[]).some(a=>a.done&&!a.claimed)); } }
 const qTime=ms=>{ const m=Math.max(0,Math.floor(ms/6e4)), d=Math.floor(m/1440), h=Math.floor(m%1440/60); return d>0?d+'d '+h+'h':h+'h '+(m%60)+'m'; };
 function renderQuests(){
   const box=$('qBody'); if(!box) return;
@@ -342,9 +343,12 @@ function renderQuests(){
   if(!Q){ box.innerHTML='<p class="info">Loading…</p>'; return; }
   let h='';
   if(qTab==='ach'){
-    const n=Q.ach.filter(a=>a.done).length;
-    h+='<p class="q-time">'+n+' / '+Q.ach.length+' unlocked · '+fmt(Q.shards)+' '+'<svg class="shard-ico sm" aria-hidden="true"><use href="#i-shard"/></svg>'+' shards</p>';
-    Q.ach.forEach(a=>{ h+='<div class="q-row'+(a.done?' done':'')+'"><div><b>'+a.name+'</b><small>'+a.desc+'</small></div><span class="info">+'+a.shards+' '+'<svg class="shard-ico sm" aria-hidden="true"><use href="#i-shard"/></svg>'+'</span><progress max="1" value="'+(a.goal?Math.min(1,a.prog/a.goal):1)+'"></progress></div>'; });
+    const n=Q.ach.filter(a=>a.done).length, cl=Q.ach.filter(a=>a.done&&!a.claimed), SI='<svg class="shard-ico sm" aria-hidden="true"><use href="#i-shard"/></svg>';
+    h+='<p class="q-time">'+n+' / '+Q.ach.length+' unlocked · '+fmt(Q.shards)+' '+SI+' shards</p>';
+    if(cl.length) h+='<div class="q-row done"><div><b>'+cl.length+' achievement'+(cl.length>1?'s':'')+' ready</b><small>Claim every one at once</small></div><button type="button" class="buy" data-ach="all">Claim all +'+fmt(cl.length*cl[0].shards)+'</button></div>';
+    Q.ach.forEach(a=>{ h+='<div class="q-row'+(a.done?' done':'')+'"><div><b>'+a.name+'</b><small>'+a.desc+'</small></div>'
+      +(a.done?(a.claimed?'<span class="info">Claimed</span>':'<button type="button" class="buy" data-ach="'+a.id+'">Claim +'+fmt(a.shards)+'</button>'):'<span class="info">+'+fmt(a.shards)+' '+SI+'</span>')
+      +'<progress max="1" value="'+(a.goal?Math.min(1,a.prog/a.goal):1)+'"></progress></div>'; })
   } else {
     h+='<p class="q-time">'+(qTab==='d'?'Resets in '+qTime(Q.resetD):qTab==='w'?'Resets in '+qTime(Q.resetW):'Never resets')+'</p>';
     Q.q[qTab].forEach(x=>{ h+='<div class="q-row'+(x.done?' done':'')+'"><div><b>'+x.title+'</b><small>'+fmt(x.prog)+' / '+fmt(x.goal)+' · reward '+fmt(x.reward)+' EXP</small></div>'
@@ -361,7 +365,8 @@ function initQuests(){
   pn.addEventListener('click',e=>{ if(e.target===pn) set(false); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!pn.hidden) set(false); });
   document.querySelectorAll('.q-tabs .gbtn').forEach(b=>b.addEventListener('click',()=>{ qTab=b.dataset.t; renderQuests(); }));
-  $('qBody').addEventListener('click',e=>{ const b=e.target.closest('button[data-q]'); if(!b||b.disabled) return; b.disabled=true;
+  $('qBody').addEventListener('click',e=>{ const ab=e.target.closest('button[data-ach]'); if(ab&&!ab.disabled){ ab.disabled=true; PRAuth.call('claimach',ab.dataset.ach==='all'?{}:{id:ab.dataset.ach}).then(res=>{ applyRemote(res); msg.textContent='Claimed +'+fmt(res.claimed||0)+' shards.'; },e2=>{ msg.textContent=e2.message; renderQuests(); }); return; }
+    const b=e.target.closest('button[data-q]'); if(!b||b.disabled) return; b.disabled=true;
     PRAuth.call('claim',{q:b.dataset.q}).then(res=>{ applyRemote(res); renderWallet(); updateUps(); renderRebirth(); msg.textContent='Claimed +'+fmt(res.claimed||0)+' EXP.'; },e2=>{ msg.textContent=e2.message; renderQuests(); }); });
   renderShards();
 }
@@ -765,7 +770,7 @@ async function renderBoard(){
       const li=document.createElement('li'); if(r.id===myId) li.className='me';
       const rk=document.createElement('span'); rk.className='rk'; rk.textContent=String(i+1);
       const who=document.createElement('div'); who.className='who';
-      const nm=document.createElement('span'); nm.className='nmx'; const p=ps[r.id]; nm.textContent=(p&&p.name)||r.name||'Player';
+      const nm=document.createElement('span'); nm.className='nmx'; const p=ps[r.id]; nm.textContent=(p&&p.name)||r.name||'Player'; li.style.cursor='pointer'; li.title='View profile'; li.addEventListener('click',()=>{ const n=(p&&p.name)||r.name; if(n&&window.PRSocial&&REMOTE()) PRSocial.view(n); });
       if(r.owner){ const ow=document.createElement('b'); ow.className='ownertag'; ow.textContent='OWNER'; nm.appendChild(ow); }
       if(r.id===myId){ const em=document.createElement('em'); em.textContent='you'; nm.appendChild(em); }
       who.appendChild(nm);
@@ -2941,6 +2946,6 @@ try{
   if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.ready(start);
   else{ const d=window.claude&&window.claude.hot?window.claude.hot.data:null; if(window.PRAuth&&window.PRAuth.enabled) window.PRAuth.boot().then(()=>start(d),()=>start(d)); else start(d); }
 }catch(e){try{console.error(e&&e.stack?e.stack:e);}catch(_){} init();}
-window.PRGame={S:S,SYM:SYM,NAME:NAME,MUTN:MUTN,mutMap:mutMap,busy:()=>busy,remote:()=>REMOTE(),shards:()=>(Q?Q.shards:0),atxLevel:z=>((Q&&Q.atxl&&Q.atxl[z])||0),
+window.PRGame={fmt:fmt,apply:applyRemote,S:S,SYM:SYM,NAME:NAME,MUTN:MUTN,mutMap:mutMap,busy:()=>busy,remote:()=>REMOTE(),shards:()=>(Q?Q.shards:0),atxLevel:z=>((Q&&Q.atxl&&Q.atxl[z])||0),
   upgradeAtx:z=>PRAuth.call('atxup',{z}).then(res=>{ applyRemote(res); return res; })};
 })();

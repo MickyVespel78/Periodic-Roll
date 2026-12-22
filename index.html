@@ -17,6 +17,7 @@
 <script>try{var t=localStorage.getItem("periodic-roll-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <link rel="stylesheet" href="css/style.css?v=24">
 <link rel="stylesheet" href="css/v24.css?v=24">
+<link rel="stylesheet" href="css/v30.css?v=30">
 </head>
 <body>
 
@@ -30,6 +31,9 @@
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
     <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
     <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
     <symbol id="i-news" viewBox="0 0 24 24"><path d="M12 2.5l2.2 5.3 5.8.5-4.4 3.8 1.4 5.6L12 14.6 7 17.7l1.4-5.6L4 8.3l5.8-.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 21h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
   </defs>
@@ -59,6 +63,9 @@
     <button type="button" class="dk" id="logBtn" aria-expanded="false" aria-controls="logPanel"><svg><use href="#i-news"/></svg>Updates<span class="qdot" id="logDot" hidden></span></button>
     <button type="button" class="dk" id="qBtn" aria-expanded="false" aria-controls="qPanel"><svg><use href="#i-flag"/></svg>Quests<span class="qdot" id="qDot" hidden></span></button>
     <button type="button" class="dk" id="rarBtn" aria-expanded="false" aria-controls="rarPanel"><svg><use href="#i-dice"/></svg>Rarity guide</button>
+    <button type="button" class="dk fwb" id="fwBtn"><svg><use href="#i-globe"/></svg>Free World</button>
+    <button type="button" class="dk" id="pfBtn" aria-expanded="false" aria-controls="pfPanel"><svg><use href="#i-user"/></svg>Profile<span class="qdot" id="pfBtnDot" hidden></span></button>
+    <button type="button" class="dk" id="setBtn" aria-expanded="false" aria-controls="setPanel"><svg><use href="#i-gear"/></svg>Settings</button>
     <button type="button" class="dk own" id="ownBtn" hidden><svg><use href="#i-crown"/></svg>Owner</button>
   </nav>
 </header>
@@ -164,7 +171,7 @@
 <div id="atxPanel" class="rar" hidden role="dialog" aria-modal="true" aria-labelledby="atxTitle">
   <div class="rar-card atx-card">
     <div class="sec-head"><h2 id="atxTitle">Atomix <em class="beta">beta</em></h2><button type="button" class="gbtn" id="atxClose">Close</button></div>
-    <p class="info">Every element has its own Atomix. Get any mutation on an element to unlock its Atomix and view it. Viewing only for now: battles come later.</p>
+    <p class="info">Every element has its own Atomix. Get any mutation on an element to unlock it. Walk it around here with W A S D, then take it into the Free World to fight bosses and find crystals.</p>
     <div class="atx-filter" role="group" aria-label="Filter Atomix"><button type="button" class="gbtn on" data-f="all">All</button><button type="button" class="gbtn" data-f="got">Unlocked</button><span class="info" id="atxCount"></span></div>
     <div class="atx-body">
       <div class="atx-grid" id="atxGrid"></div>
@@ -303,10 +310,13 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/config.js"></script>
 <script src="js/accounts.js"></script>
 <script src="js/game.js"></script>
 <script src="js/updates.js"></script>
 <script src="js/atomix.js"></script>
+<script src="js/social.js"></script>
+<script src="js/freeworld.js"></script>
 </body>
 </html>

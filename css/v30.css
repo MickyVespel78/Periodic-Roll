@@ -1,0 +1,68 @@
+/* v3.0: settings, profile and friends, Free World */
+.set-card,.pf-wrap{width:min(560px,100%);max-height:88vh;overflow:auto}
+.set-h{margin:16px 0 6px;font:700 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.set-row span{display:flex;flex-direction:column;gap:2px;min-width:0}.set-row b{font-weight:600}.set-row small{color:var(--muted);font-size:12.5px}
+.set-sw{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;border:0}
+.set-sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .2s}
+.set-sw:checked{background:var(--accent)}.set-sw:checked::after{transform:translateX(18px)}
+.set-sw:focus-visible,.set-rg:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.set-rg{width:170px;accent-color:var(--accent)}
+.set-foot{display:flex;justify-content:flex-end;padding-top:14px}
+.pf-card{display:grid;gap:14px;padding:4px 0}
+.pf-top{display:flex;align-items:center;gap:14px}.pf-top h3{margin:0;font-size:22px}.pf-top small{color:var(--muted)}
+.pf-av{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#2fd0ff);color:#fff;font:800 24px var(--f-head,inherit)}
+.pf-av.sm{width:34px;height:34px;border-radius:10px;font-size:15px;flex:none}
+.pf-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.pf-stat{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}.pf-stat b{display:block;font-size:17px}.pf-stat small{color:var(--muted);font-size:11.5px}
+.pf-fav{margin:0;color:var(--muted)}.pf-fav b{color:var(--ink)}.pf-row{display:flex;gap:8px}
+.pf-li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pf-name{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer;padding:0;min-width:0}
+.pf-name small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.pf-search{width:100%;margin:6px 0 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+#pfTabs .qdot{position:static;display:inline-block;margin-left:6px;vertical-align:middle}
+.dk.fwb{color:var(--ink)}.dk.fwb.loading{opacity:.6;pointer-events:none}
+.info.warn{color:#e0a84a}
+/* ---------- Free World ---------- */
+body.fw-open{overflow:hidden}
+.fw{position:fixed;inset:0;z-index:70;background:#000;color:#fff;font-family:inherit}.fw.hide{visibility:hidden}
+.fw-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}.fw-cv:active{cursor:grabbing}
+.fw-hud{position:absolute;inset:0;pointer-events:none}.fw-hud button,.fw-hud .fw-map{pointer-events:auto}
+.fw-top{display:flex;align-items:flex-start;gap:12px;padding:12px;flex-wrap:wrap}
+.fw-reg{padding:10px 14px;border-radius:14px;background:rgba(8,12,28,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);min-width:170px}
+.fw-reg b{display:block;font-size:18px}.fw-reg small{display:block;color:#b8c2ee;font-size:12px;margin-top:2px;max-width:340px}
+.fw-chips{display:flex;gap:6px;flex-wrap:wrap;flex:1;align-items:center;padding-top:6px}
+.fw-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:rgba(8,12,28,.62);border:1px solid color-mix(in srgb,var(--cc,#fff) 60%,transparent);font:700 12.5px var(--f-mono,monospace);color:#fff}
+.fw-chip i{width:10px;height:10px;background:var(--cc,#fff);transform:rotate(45deg);box-shadow:0 0 8px var(--cc,#fff)}.fw-chip.none{border-color:rgba(255,255,255,.2);color:#b8c2ee}
+.fw-chips.big .fw-chip{cursor:pointer;font-size:13.5px;padding:8px 14px}.fw-chip.pick:hover{background:color-mix(in srgb,var(--cc) 30%,#0a0f2c)}
+.fw-btns{display:flex;gap:8px;margin-left:auto}.fw-btns .gbtn{background:rgba(8,12,28,.7);color:#fff;border-color:rgba(255,255,255,.2)}
+.fw-btns kbd,.fw-keys kbd,.fw-prompt kbd{font:700 11px var(--f-mono,monospace);background:rgba(255,255,255,.18);border-radius:5px;padding:1px 6px;margin:0 1px}
+.fw-map{position:absolute;right:14px;bottom:14px;width:150px;height:150px;border-radius:50%;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.fw-prompt{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);padding:10px 18px;border-radius:99px;background:rgba(8,12,28,.78);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);font-weight:600;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.fw-keys{position:absolute;left:14px;bottom:14px;padding:8px 12px;border-radius:12px;background:rgba(8,12,28,.55);font-size:12.5px;color:#d6dcff}
+.fw-toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:rgba(8,12,28,.82);border:1px solid rgba(255,255,255,.2);max-width:min(560px,92vw);text-align:center}
+.fw-sense{position:absolute;left:14px;top:96px;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:99px;background:rgba(8,12,28,.62);font-size:13px;border:1px solid rgba(255,255,255,.14)}
+.fw-sense i{width:14px;height:14px;border-radius:50%;background:#6fa8ff;animation:fwPulse 2s ease-in-out infinite}
+.fw-sense.warm i{background:#ffd24a}.fw-sense.hot i{background:#ff5a3a}
+@keyframes fwPulse{0%,100%{transform:scale(.7);opacity:.6}50%{transform:scale(1.25);opacity:1}}
+.fw-modal{position:absolute;inset:0;background:rgba(6,9,22,.6);display:grid;place-items:center;padding:16px;z-index:3}.fw-modal[hidden]{display:none}
+.fw-card{width:min(600px,100%);max-height:88vh;overflow:auto;background:var(--surface,#0e1430);color:var(--ink,#fff);border:1px solid var(--edge,rgba(255,255,255,.15));border-radius:20px;padding:18px 20px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.fw-card .sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.fw-card h2{margin:0;font-size:20px}
+.fw-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}.fw-row div{flex:1;display:flex;flex-direction:column}.fw-row small{color:var(--muted,#9aa)}
+.fw-gem{width:18px;height:18px;flex:none;background:var(--cc,#fff);transform:rotate(45deg);border-radius:3px;box-shadow:0 0 12px var(--cc,#fff)}
+.fw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:210px;overflow:auto;padding:2px}
+.fw-ax{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1px solid var(--line,#333);background:var(--raise,#141b3d);color:inherit;cursor:pointer}
+.fw-ax b{font-size:17px;color:var(--gc)}.fw-ax small{font-size:10.5px;color:var(--muted,#9aa);text-align:center;line-height:1.15}.fw-ax.on{border-color:var(--gc);box-shadow:0 0 0 2px color-mix(in srgb,var(--gc) 45%,transparent)}
+.fw-forms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fw-lootrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.fw-loot{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--cc,#fff) 55%,transparent);background:var(--raise,#141b3d);font-weight:600}
+.fw-load{position:absolute;inset:0;display:grid;place-items:center;background:#06091a;font-size:18px;z-index:5}
+.atx-crystal{margin:8px 0 0;padding:8px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--cc) 55%,transparent);font-size:13px}.atx-crystal.none{border-color:var(--line);color:var(--muted)}
+/* boss fights reuse the Atomix stage and sit above the world */
+#atxPanel.fight{z-index:90}
+#atxPanel.fight #atxGrid,#atxPanel.fight .atx-filter,#atxPanel.fight .atx-forms,#atxPanel.fight .atx-h~*{display:none!important}
+#atxPanel.fight .atx-side,#atxPanel.fight .atx-intro{display:none!important}
+@media (max-width:640px){.fw-keys{display:none}.fw-map{width:110px;height:110px}.fw-top{padding:8px}.fw-btns{margin-left:0}.set-rg{width:120px}}
+#atxPanel.fight .atx-card>.info,#atxPanel.fight .atx-card>.atx-filter{display:none!important}#atxPanel.fight .atx-body{display:block!important}
+.fw-sense[hidden],.fw-prompt[hidden],.fw-toast[hidden]{display:none}
+#atxPanel.fight .atx-h{display:none!important}
+.ab-mode[hidden]{display:none!important}

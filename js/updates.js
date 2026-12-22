@@ -2,6 +2,17 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'3.0',date:'2026-12-22',title:'Free World',tag:'Biggest update yet',
+  sum:"There's a whole world to walk around in now. You play as a person with a scroll, summon your Atomix from it, fight bosses, dig up treasure and collect crystals. Battle mode is gone, and profiles and friends are in.",
+  sec:[
+   {h:'Free World',li:["There's a new Free World button on the main screen. It's a singleplayer world where you walk around as a person with a scroll (WASD to move, Shift to run, drag to look).","Open the scroll (Q) and pick any Atomix you've unlocked, in its base form or with a mutation. It follows you around.","Atomix only come out through the scroll now. The old Battle mode is gone, and fights happen against bosses in the world."]},
+   {h:'Regions and bosses',li:["Six regions, each with its own look and its own crystal odds: Verdant Meadows, Ember Wastes, Storm Plains, Murk Marsh, Frostfields and the Rift.","Every region has a boss. Beat it and it drops crystals, and sometimes a Harmony Crystal. Tougher regions have tougher bosses and better loot."]},
+   {h:'Treasure hunting',li:["Each region hides a few dig spots that change every day. Walk around and the treasure sense tells you if you're cold or hot, then press E to dig."]},
+   {h:'Crystals',li:["Earth, water, fire, ice, thunder, light, dark and void. Sell them in the shop at camp for shards, or attune one to an Atomix so it hits harder and gets that element's feel (fire burns, thunder zaps, light heals, dark steals life, and so on).","Attuning a mutation form needs a Harmony Crystal. Without one you'll get an 'unable to coexist' message."]},
+   {h:'Profiles and friends',li:["Tap a name on a leaderboard to see their profile. You can add them as a friend from there, and see who sent you a request and accept or decline it.","Settings has a switch to stop getting friend requests."]},
+   {h:'Settings',li:["A new Settings panel has sound and volume, field of view, camera sensitivity, and switches for screen shake and flashing effects. The old sound button inside Atomix is gone."]},
+   {h:'Fixes',li:["Achievement shards can be claimed again. Go to Quests, then Achievements, and press Claim.","A and D were backwards when walking an Atomix. They're right now.","Snakes and Seaborgium no longer sag down when they slither."]}
+  ]},
  {id:'2.8',date:'2026-12-16',title:'Walk, fight, hear it',tag:'Atomix update',
   sum:"You can finally walk your Atomix around, Frenzy has a real hourglass, every mutation has its own big move, the Finishers actually animate now, and the game has sound.",
   sec:[

@@ -23,8 +23,8 @@ const DEFS: Record<string, { max: number; cost: (l: number) => number }> = {
   speed: { max: 10, cost: (l) => Math.round(40000 * Math.pow(2, l)) },
   luck: { max: 20, cost: (l) => Math.round(150 * Math.pow(1.9, l)) },
 };
-const fresh = (): any => ({ exp: 0, life: 0, rolls: 0, tot: 0, up: { auto: 0, speed: 0, luck: 0 }, autoOn: false, found: {}, words: {}, rx: {}, best: null, top: [], recent: [], last: null, rebirths: 0, atx: {}, atxl: {}, trb: 0, shards: 0, ach: {}, qs: {}, dets: {}, secs: {}, chess: {}, outers: {}, stars: {}, impacts: {}, systems: {}, holes: {}, beyonds: {}, multis: {}, unis: {}, omnis: {}, absolutes: {}, ones: {} });
-const KEEP = ["atx", "atxl", "trb", "shards", "ach", "qs", "rolls", "found", "words", "rx", "top", "recent", "secs", "dets", "chess", "tot", "life", "best", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
+const fresh = (): any => ({ exp: 0, life: 0, rolls: 0, tot: 0, up: { auto: 0, speed: 0, luck: 0 }, autoOn: false, found: {}, words: {}, rx: {}, best: null, top: [], recent: [], last: null, rebirths: 0, atx: {}, atxl: {}, trb: 0, shards: 0, ach: {}, achc: {}, fw: {}, qs: {}, dets: {}, secs: {}, chess: {}, outers: {}, stars: {}, impacts: {}, systems: {}, holes: {}, beyonds: {}, multis: {}, unis: {}, omnis: {}, absolutes: {}, ones: {} });
+const KEEP = ["atx", "atxl", "achc", "fw", "trb", "shards", "ach", "qs", "rolls", "found", "words", "rx", "top", "recent", "secs", "dets", "chess", "tot", "life", "best", "outers", "stars", "impacts", "systems", "holes", "beyonds", "multis", "unis", "omnis", "absolutes", "ones"];
 function merge(S: any, d: any) {
   if (!d || typeof d !== "object") return;
   for (const k of Object.keys(S)) {
@@ -86,7 +86,7 @@ function syncQ(S: any, now: number) {
 function bump(S: any, ev: Record<string, number>) { for (const sc of ["d", "w"]) for (const k in ev) S.qs[sc].p[k] = (S.qs[sc].p[k] || 0) + ev[k]; }
 function checkAch(S: any, now: number) {
   const got: any[] = [];
-  for (const [id, name, , key, goal, sh] of ACH) if (!S.ach[id] && metric(key, S) >= goal) { S.ach[id] = now; S.shards += ACH_SHARDS; got.push({ name, shards: ACH_SHARDS }); }
+  for (const [id, name, , key, goal, sh] of ACH) if (!S.ach[id] && metric(key, S) >= goal) { S.ach[id] = now; got.push({ name, shards: ACH_SHARDS }); }
   return got;
 }
 const QR: Record<string, number> = { d_n: 1e8, d_x: 1.5e8, d_w: 2e8, d_o: 3e8, w_n: 1e9, w_x: 1.5e9, w_o: 3e9, w_m: 5e9,
@@ -96,8 +96,30 @@ const qprog = (sc: string, key: string, S: any) => sc === "a" ? metric(key, S) :
 function view(S: any, now: number) {
   const q: any = {};
   for (const sc of ["d", "w", "a"]) q[sc] = QD[sc].map(([id, title, key, goal]) => { const pr = qprog(sc, key, S); return { id, title, prog: Math.min(pr, goal), goal, done: pr >= goal, claimed: !!S.qs[sc].c[id], reward: reward(id) }; });
-  const ach = ACH.map(([id, name, desc, key, goal, sh]) => ({ id, name, desc, prog: Math.min(metric(key, S), goal), goal, shards: ACH_SHARDS, done: !!S.ach[id] }));
+  const ach = ACH.map(([id, name, desc, key, goal, sh]) => ({ id, name, desc, prog: Math.min(metric(key, S), goal), goal, shards: ACH_SHARDS, done: !!S.ach[id], claimed: !!(S.achc && S.achc[id]) }));
   return { shards: S.shards, atxl: S.atxl || {}, q, ach, resetD: (dayId(now) + 1) * 864e5 - now, resetW: (weekId(now) * 7 - 3 + 7) * 864e5 - now };
+}
+
+
+// ---- Free World: crystals from bosses and treasure, a shop, and crystal attunement ----
+const CRYS = ["earth", "water", "fire", "ice", "thunder", "light", "dark", "void"];
+const REGIONS: Record<string, { tier: number; w: Record<string, number> }> = {
+  meadow: { tier: 1, w: { earth: 45, water: 20, light: 25, thunder: 5, fire: 5 } },
+  ember: { tier: 2, w: { fire: 50, earth: 25, thunder: 15, dark: 10 } },
+  storm: { tier: 3, w: { thunder: 45, ice: 20, light: 20, water: 10, void: 5 } },
+  marsh: { tier: 3, w: { dark: 45, water: 25, earth: 15, void: 15 } },
+  frost: { tier: 4, w: { ice: 45, water: 25, light: 20, thunder: 10 } },
+  rift: { tier: 5, w: { void: 40, dark: 30, thunder: 15, fire: 10, light: 5 } },
+};
+const CR_PRICE: Record<string, number> = { earth: 4000, water: 4000, fire: 7000, ice: 7000, thunder: 10000, light: 12000, dark: 12000, void: 35000, harmony: 120000 };
+const BOSS_CD = 90000;
+const pickCr = (rg: string) => { const w = REGIONS[rg].w; let t = 0; for (const k in w) t += w[k]; let r = Math.random() * t; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return "earth"; };
+const fwOf = (S: any) => { const F = S.fw && typeof S.fw === "object" ? S.fw : (S.fw = {}); F.cr = F.cr || {}; F.att = F.att || {}; F.dug = F.dug || {}; F.boss = F.boss || {}; F.kills = F.kills || 0; return F; };
+const addCr = (F: any, k: string, n = 1) => { F.cr[k] = (F.cr[k] || 0) + n; };
+function fwView(S: any, now: number) {
+  const F = fwOf(S), d = String(dayId(now)), boss: any = {};
+  for (const rg in REGIONS) { const l = (F.boss[rg] || 0) + BOSS_CD - now; if (l > 0) boss[rg] = l; }
+  return { cr: F.cr, att: F.att, day: dayId(now), dug: Object.keys(F.dug).filter((k) => k.startsWith(d + ":")), boss, kills: F.kills };
 }
 
 Deno.serve(async (req) => {
@@ -199,7 +221,60 @@ Deno.serve(async (req) => {
       if (qprog(sc, def[2], S) < def[3]) return j({ error: "Not finished yet." }, 400);
       const rw = reward(id); S.qs[sc].c[id] = 1; S.exp += rw; S.life += rw; out.claimed = rw;
     }
-    else if (act === "reset") { const k = { shards: S.shards, ach: S.ach, qs: S.qs, atxl: S.atxl }; Object.assign(S, fresh(), k); bu = 0; pb = false; }
+    else if (act === "claimach") {
+      S.achc = S.achc || {}; let n = 0;
+      for (const [id] of ACH) { if (body.id && body.id !== id) continue; if (S.ach[id] && !S.achc[id]) { S.achc[id] = 1; n++; } }
+      if (!n) return j({ error: "Nothing to claim." }, 400);
+      S.shards = (S.shards || 0) + n * ACH_SHARDS; out.claimed = n * ACH_SHARDS; out.claimedN = n;
+    }
+    else if (act === "fwboss") {
+      const rg = String(body.region || ""), R = REGIONS[rg]; if (!R) return j({ error: "Unknown region." }, 400);
+      const F = fwOf(S);
+      if (body.phase === "start") {
+        const left = (F.boss[rg] || 0) + BOSS_CD - now; if (left > 0) return j({ error: "The boss is still recovering. Back in " + Math.ceil(left / 1000) + "s." }, 400);
+        F.bt = { r: rg, t: now };
+      } else {
+        const bt = F.bt; F.bt = null;
+        if (body.win) {
+          if (!bt || bt.r !== rg || now - bt.t < 8000 || now - bt.t > 30 * 60000) return j({ error: "That fight could not be counted." }, 400);
+          const loot: any = {}, n = 2 + (Math.random() < 0.5 ? 1 : 0) + (R.tier >= 4 ? 1 : 0);
+          for (let i = 0; i < n; i++) { const k = pickCr(rg); addCr(F, k); loot[k] = (loot[k] || 0) + 1; }
+          if (Math.random() < 0.03 + 0.01 * R.tier) { addCr(F, "harmony"); loot.harmony = 1; }
+          const sh = Math.round(15000 * R.tier + Math.random() * 10000); S.shards = (S.shards || 0) + sh;
+          F.boss[rg] = now; F.kills++; out.loot = { cr: loot, shards: sh };
+        }
+      }
+    }
+    else if (act === "fwdig") {
+      const rg = String(body.region || ""), R = REGIONS[rg], i = Math.floor(Number(body.i));
+      if (!R || !(i >= 0 && i < 5)) return j({ error: "Nothing to dig there." }, 400);
+      const F = fwOf(S), d = String(dayId(now)), key = d + ":" + rg + ":" + i;
+      if (F.dug[key]) return j({ error: "You already dug this one today." }, 400);
+      for (const k of Object.keys(F.dug)) if (!k.startsWith(d + ":")) delete F.dug[k];
+      F.dug[key] = 1;
+      const loot: any = {}, n = 1 + (Math.random() < 0.35 ? 1 : 0);
+      for (let k = 0; k < n; k++) { const c = pickCr(rg); addCr(F, c); loot[c] = (loot[c] || 0) + 1; }
+      if (Math.random() < 0.05) { addCr(F, "harmony"); loot.harmony = 1; }
+      let sh = 0; if (Math.random() < 0.3) { sh = Math.round(6000 + Math.random() * 12000); S.shards = (S.shards || 0) + sh; }
+      out.loot = { cr: loot, shards: sh };
+    }
+    else if (act === "fwsell") {
+      const F = fwOf(S), k = String(body.type || ""), n = Math.floor(Number(body.n));
+      if (!CR_PRICE[k] || !(n >= 1)) return j({ error: "You can't sell that." }, 400);
+      if ((F.cr[k] || 0) < n) return j({ error: "You don't have that many." }, 400);
+      F.cr[k] -= n; const g = n * CR_PRICE[k]; S.shards = (S.shards || 0) + g; out.sold = g;
+    }
+    else if (act === "fwattune") {
+      const F = fwOf(S), z = Math.floor(Number(body.z)), form = Math.floor(Number(body.form) || 0), k = String(body.type || "");
+      if (!(z >= 1 && z <= 118) || !atxUnlocked(S, z)) return j({ error: "That Atomix is locked." }, 400);
+      if (CRYS.indexOf(k) < 0) return j({ error: "Pick an element crystal." }, 400);
+      if (form < 0 || form > 14) return j({ error: "Unknown form." }, 400);
+      if (form > 0 && !(mutMap(S, form) && mutMap(S, form)[z])) return j({ error: "You don't have that form yet." }, 400);
+      if ((F.cr[k] || 0) < 1) return j({ error: "You don't have that crystal." }, 400);
+      if (form > 0) { if ((F.cr.harmony || 0) < 1) return j({ error: "This crystal is unable to coexist with a mutation. You need a Harmony Crystal." }, 400); F.cr.harmony--; }
+      F.cr[k]--; F.att[z + ":" + form] = k;
+    }
+    else if (act === "reset") { const k = { shards: S.shards, ach: S.ach, achc: S.achc, fw: S.fw, qs: S.qs, atxl: S.atxl }; Object.assign(S, fresh(), k); bu = 0; pb = false; }
     else return j({ error: "unknown action" }, 400);
 
     out.newAch = checkAch(S, now);
@@ -214,7 +289,7 @@ Deno.serve(async (req) => {
       });
       if (we) return j({ error: "Could not save: " + we.message }, 500);
     }
-    return j({ S, bl: Math.max(0, bu - now), Q: view(S, now), ...out });
+    return j({ S, bl: Math.max(0, bu - now), Q: view(S, now), FW: fwView(S, now), ...out });
   } catch (e) {
     return j({ error: String((e as Error)?.message || e) }, 500);
   }

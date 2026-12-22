@@ -40,6 +40,12 @@ A.call=async function(action,extra){
   if(r.data&&r.data.error) throw new Error(r.data.error);
   return r.data;
 };
+A.social=async function(action,extra){
+  const r=await A.client.functions.invoke('social',{body:Object.assign({action},extra||{})});
+  if(r.error){ let m='Could not reach the server.'; try{ const j=await r.error.context.json(); if(j&&j.error) m=j.error; }catch(e){} throw new Error(m); }
+  if(r.data&&r.data.error) throw new Error(r.data.error);
+  return r.data;
+};
 A.push=async function(row){
   if(!A.enabled||!A.user) return false;
   const {error}=await A.client.from('saves').upsert(Object.assign({user_id:A.user.id,updated_at:new Date().toISOString()},row));

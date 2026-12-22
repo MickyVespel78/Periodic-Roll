@@ -5,6 +5,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { V, rng, canvasTex, dotTex, F, M, put, geo, OCT, DOD, ICO, buildBeast, animateBeast, TYPE_NAME, kindOf, preloadModel, modelKeyFor } from './atomix-beasts.mjs';
 export { TYPE_NAME, kindOf, modelKeyFor };
 export { MODEL_NAME } from './models.mjs';
+export { tickForm };
 export const preloadFor = (z, inf) => preloadModel(modelKeyFor(z, inf.fam));
 /* names of the strongest move (the Finisher) of every model */
 const FIN_NAME = { spider: 'Silk of Ruin', frog: 'Tremor Leap', mammoth: 'Titan Stampede', chameleon: 'Prismatic Lash', golem: 'Mountain Fall', dino: 'Primal Roar', scorpion: 'Venom Sovereign', tortoise: 'Gaia Collapse', qilin: 'Divine Inferno', cobra: 'Triple Fission', eagle: 'Liberty Dive', rooster: 'Baguette Barrage', seaborg: 'Tidal Crown', vulture: 'Carrion Beacon', bat: 'Midnight Requiem' };
@@ -596,9 +597,9 @@ const FIN_FX = {
 const SFX = (() => {
   /* Sound is built from filtered noise, short body thumps and inharmonic metal partials with a little room reverb.
      No saw sweeps or rising beeps, so it sounds like things hitting things instead of a synth. */
-  let ac = null, master = null, rev = null, on = true; try { on = localStorage.getItem('pr-sfx') !== '0'; } catch (e) { }
+  let ac = null, master = null, rev = null; const PS = () => window.PRSettings, isOn = () => !PS() || !!PS().get('sfx'), vol = () => (PS() ? PS().get('vol') : 70) / 100;
   const ctx = () => {
-    if (!on) return null;
+    if (!isOn()) return null;
     if (!ac) {
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.7;
@@ -608,7 +609,7 @@ const SFX = (() => {
         rev = ac.createConvolver(); rev.buffer = b; const rg = ac.createGain(); rg.gain.value = 0.5; rev.connect(rg); rg.connect(master);
       } catch (e) { return null; }
     }
-    if (ac.state === 'suspended') ac.resume(); return ac;
+    if (master) master.gain.value = 0.9 * vol(); if (ac.state === 'suspended') ac.resume(); return ac;
   };
   const out = (node, wet = 0.2) => { node.connect(master); if (rev && wet > 0) { const s = ac.createGain(); s.gain.value = wet; node.connect(s); s.connect(rev); } };
   const env = (g, t, att, dur, vol) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + Math.max(0.002, att)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
@@ -635,7 +636,7 @@ const SFX = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const GROWL = { spider: [900, 2400, 0.5], frog: [260, 700, 0.9], mammoth: [180, 520, 1.2], chameleon: [1400, 3000, 0.4], golem: [150, 420, 1.3], dino: [320, 1100, 1.0], scorpion: [1800, 3600, 0.5], tortoise: [140, 360, 1.4], qilin: [500, 1500, 0.9], cobra: [2000, 4200, 0.8], eagle: [1300, 3200, 0.8], rooster: [900, 2800, 0.7], seaborg: [220, 800, 1.2], vulture: [700, 1900, 0.8], bat: [2500, 5000, 0.5] };
   return {
-    get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('pr-sfx', on ? '1' : '0'); } catch (e) { } if (on) ctx(); },
+    get on() { return isOn(); }, set(v) { if (PS()) PS().set('sfx', !!v); },
     unlock() { ctx(); },
     hit(k = 0.6) { const s = 0.6 + k * 0.6; th(rnd(120, 150) * (1.3 - k * 0.3), 42, 0.16 + k * 0.1, 0.55 * s); nz(0.07, 0.4 * s, 2600, 500, { type: 'lowpass', q: 0.4 }); nz(0.16, 0.25 * s, 320, 140, { q: 1.2 }); },
     slash() { nz(0.16, 0.3, 2600, 7200, { type: 'highpass', q: 0.6, att: 0.05, wet: 0.1 }); nz(0.2, 0.2, 900, 2600, { att: 0.07, q: 1.2 }); },
@@ -664,6 +665,8 @@ const SFX = (() => {
 })();
 
 const SNAKE = { cobra: 1, seaborg: 1 };
+/* element crystals attuned to an Atomix: more damage, a glow, and a small perk of their own */
+export const CRYSTAL = { earth: { c: '#9a7a4a', n: 'Earth' }, water: { c: '#3aa0ff', n: 'Water' }, fire: { c: '#ff6a2a', n: 'Fire' }, ice: { c: '#9fe8ff', n: 'Ice' }, thunder: { c: '#ffe14a', n: 'Thunder' }, light: { c: '#fff3b0', n: 'Light' }, dark: { c: '#6b3aa8', n: 'Dark' }, void: { c: '#b44aff', n: 'Void' } };
 
 /* ---------- viewer + battle ---------- */
 export function createViewer(host, opts = {}) {
@@ -675,8 +678,11 @@ export function createViewer(host, opts = {}) {
   scene.add(new THREE.HemisphereLight('#e6efff', '#30283a', 1.0));
   const key = new THREE.DirectionalLight('#fff6e8', 2.6); key.position.set(3, 7, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -3 }); key.shadow.bias = -0.0006; scene.add(key);
   const rimL = new THREE.DirectionalLight('#9fc4ff', 1.5); rimL.position.set(-4, 3, -5); scene.add(rimL);
-  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+  const BASEFOV = () => (window.PRSettings ? PRSettings.get('fov') : 40);
+  const cam = new THREE.PerspectiveCamera(BASEFOV(), 1, 0.1, 80);
   const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 3; ctl.maxDistance = 16; ctl.maxPolarAngle = Math.PI * 0.52;
+  const applySens = () => { const v = window.PRSettings ? PRSettings.get('sens') : 1; ctl.rotateSpeed = v; ctl.zoomSpeed = v; }; applySens();
+  if (window.PRSettings) PRSettings.on(k => { if (k === 'sens') applySens(); if (k === 'fov' && !cine) { cam.fov = BASEFOV(); cam.updateProjectionMatrix(); } });
   let userMoved = 0; ctl.addEventListener('start', () => { userMoved = performance.now(); ctl.autoRotate = false; });
   const fx = new FX(scene);
   /* HUD */
@@ -711,9 +717,8 @@ export function createViewer(host, opts = {}) {
   document.addEventListener('keydown', onWDown, true); document.addEventListener('keyup', onWUp, true); window.addEventListener('blur', onWBlur);
   const walkHint = document.createElement('div'); walkHint.className = 'ab-walk'; walkHint.innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk';
   const cineEl = document.createElement('div'); cineEl.className = 'ab-cine'; cineEl.innerHTML = '<i class="b1"></i><i class="b2"></i><div class="ct"><small></small><b></b><em></em></div><div class="gr"></div>';
-  const sndBtn = document.createElement('button'); sndBtn.type = 'button'; sndBtn.className = 'ab-fs ab-snd'; sndBtn.title = 'Sound effects'; const syncSnd = () => { sndBtn.classList.toggle('muted', !SFX.on); sndBtn.setAttribute('aria-label', SFX.on ? 'Sound on' : 'Sound off'); sndBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/>' + (SFX.on ? '<path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>') + '</svg>'; }; syncSnd();
-  sndBtn.addEventListener('click', () => { SFX.set(!SFX.on); syncSnd(); SFX.on && SFX.chime(); });
-  host.append(hud, modeBar, over, dmgL, flashEl, cineEl, fsBtn, sndBtn, walkHint);
+  if (opts.inspectOnly || opts.boss) modeBar.hidden = true;
+  host.append(hud, modeBar, over, dmgL, flashEl, cineEl, fsBtn, walkHint);
   let cine = null, ts = 1, disposed = false, foeTok = 0, showTok = 0;
   let mode = opts.mode || 'inspect', me = null, foe = null, arena = null, info = null, running = false, raf = 0, last = 0, T = 0, shakeA = 0, timers = [], wins = 0, round = 1, over_ = false, hudT = 0;
   const statsFrom = (st, lvl = 0) => ({ max: Math.round((260 + st[0] * 3.2) * (1 + lvl * 0.12)), atk: (14 + st[1] * 0.32) * (1 + lvl * 0.1), def: st[2], spd: st[3] });
@@ -724,6 +729,8 @@ export function createViewer(host, opts = {}) {
     const up = side < 0 ? Math.min(10, lvl) : 0, aw = side < 0 && lvl >= 11;
     if (up || aw) { st.atk *= 1 + 0.1 * up + (aw ? 0.5 : 0); st.max = Math.round(st.max * (1 + 0.12 * up + (aw ? 0.6 : 0))); st.def *= 1 + 0.05 * up + (aw ? 0.25 : 0); }
     if (aw) { B.awakeOn = true; awaken(B); }
+    const cr = side < 0 && opts.crystal && CRYSTAL[opts.crystal];
+    if (cr) { st.atk *= 1.25; if (opts.crystal === 'earth') st.def *= 1.15; orbiters(B, 3, 1.5, i => new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: cr.c })), 0.9, 0.3, 1.1); }
     return { B, z, info: inf, side, form, aw, st, hp: st.max, en: 0, ultT: 0, cd: { attack: 0, block: 0, special: 0, mut: 0 }, busy: 0, block: 0, move: null, off: 0, dead: 0, hit: 0, home: V(), rotY: 0, think: 1.5 };
   }
   function dropFighter(f) { if (!f) return; scene.remove(f.B.root); disposeObj(f.B.root); }
@@ -767,14 +774,14 @@ export function createViewer(host, opts = {}) {
   function pickFoe() { const pool = []; for (let z = 1; z <= 118; z++) if (z !== me.z) pool.push(z); return pool[Math.floor(Math.random() * pool.length)]; }
   function newFoe() {
     dropFighter(foe); foe = null; if (!opts.infoOf) return;
-    const z = pickFoe(), inf = opts.infoOf(z); const forms = [0, 0, 0, 1, 2, 3, 5, 6, 11, 7, 8, 12, 4, 9, 10, 13]; const fm = wins < 2 ? 0 : forms[Math.min(forms.length - 1, Math.floor(Math.random() * Math.min(forms.length, 3 + wins * 2)))];
+    const bs = opts.boss, z = bs ? bs.z : pickFoe(), inf = opts.infoOf(z); const forms = [0, 0, 0, 1, 2, 3, 5, 6, 11, 7, 8, 12, 4, 9, 10, 13]; const fm = bs ? bs.form : wins < 2 ? 0 : forms[Math.min(forms.length - 1, Math.floor(Math.random() * Math.min(forms.length, 3 + wins * 2)))];
     const tok = ++foeTok;
-    preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok !== foeTok || disposed || !me) return; foe = mkFighter(z, inf, fm, false, 1); foe.think = 2.2; if (mode === 'battle') { place(); updHud(true); } else foe.B.root.visible = false; });
+    preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok !== foeTok || disposed || !me) return; foe = mkFighter(z, inf, fm, false, 1); foe.think = bs ? 1.6 : 2.2; if (bs) { foe.st.max = Math.round(foe.st.max * bs.hpMul); foe.hp = foe.st.max; foe.st.atk *= bs.atkMul; foe.boss = 1; } if (mode === 'battle') { place(); updHud(true); } else foe.B.root.visible = false; });
   }
   let lvl = 0;
   function show(z, inf, form, ult, lv, evo) { lvl = lv | 0; const tok = ++showTok; clearTimers(); preloadModel(modelKeyFor(z, inf.fam)).then(() => { if (tok === showTok && !disposed) _show(z, inf, form, ult, evo); }); }
   function _show(z, inf, form, ult, evo) {
-    cine = null; ts = 1; cam.fov = 40; cam.updateProjectionMatrix(); const lvKeep = lvl; if (evo) lvl = Math.min(10, lvl); cineEl.classList.remove('on'); ctl.enabled = true; clearTimers(); fx.clear(); over.hidden = true; over_ = false;
+    cine = null; ts = 1; cam.fov = BASEFOV(); cam.updateProjectionMatrix(); const lvKeep = lvl; if (evo) lvl = Math.min(10, lvl); cineEl.classList.remove('on'); ctl.enabled = true; clearTimers(); fx.clear(); over.hidden = true; over_ = false;
     dropFighter(me); info = inf; me = mkFighter(z, inf, form || 0, false, -1);
     if (ult && mode === 'inspect') { me.ultT = 16; me.flawless = true; me.finUsed = false; applyForm(me.B, me.form, true); }
     setArena(me.B, me.form, me.aw); lvl = lvKeep;
@@ -795,7 +802,7 @@ export function createViewer(host, opts = {}) {
   function later(t, fn) { timers.push({ t: T + t, fn }); }
   function clearTimers() { timers = []; }
   function glitchScreen() { host.classList.remove('ab-glitch'); void host.offsetWidth; host.classList.add('ab-glitch'); }
-  function flash(c) { flashEl.style.background = c; flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
+  function flash(c) { if (window.PRSettings && !PRSettings.get('flash')) return; flashEl.style.background = c; flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
   function dmgText(f, n, kind) { const p = wPos(f.B.anchors.top || f.B.anchors.center).project(cam); const w = host.clientWidth, h = host.clientHeight; const el = document.createElement('span'); el.className = 'ab-num ' + (kind || ''); el.textContent = kind === 'block' ? 'Blocked ' + n : n; el.style.left = ((p.x + 1) / 2 * w + (Math.random() - .5) * 30) + 'px'; el.style.top = ((1 - p.y) / 2 * h) + 'px'; dmgL.appendChild(el); setTimeout(() => el.remove(), 900); }
   function damage(att, def, mult, isCounter) {
     if (!def || mode !== 'battle' || def.dead || over_) return;
@@ -803,7 +810,14 @@ export function createViewer(host, opts = {}) {
     let d = att.st.atk * mult * (att.ultT > 0 ? 1.45 : 1) * (1 - def.st.def / 320) * (0.9 + Math.random() * 0.2);
     const blocked = def.block > 0; if (blocked) d *= 0.15; else if (def.ultT > 0) def.flawless = false;
     if (blocked && def.counter > 0 && !isCounter) { def.counter = 0; later(0.12, () => { if (!att.dead && !def.dead) { hitSpark(ctxFor(def, att, 1), def.B, wPos(att.B.anchors.center)); damage(def, att, 1.1, true); } }); }
+    const ck = att.side < 0 && opts.crystal, cc = ck && CRYSTAL[ck];
+    if (cc && !blocked) {
+      if (ck === 'fire' || ck === 'void') d *= 1.1; if (ck === 'thunder' && Math.random() < 0.12) { d *= 1.6; fx.zap && fx.zap(wPos(att.B.anchors.center), wPos(def.B.anchors.center), cc.c); }
+      if (ck === 'ice') def.busy += 0.25;
+      fx.burst(wPos(def.B.anchors.center), [cc.c, '#ffffff'], 14, 3);
+    }
     d = Math.max(1, Math.round(d)); def.hp = Math.max(0, def.hp - d); def.hit = 1;
+    if (cc && !blocked) { if (ck === 'light') att.hp = Math.min(att.st.max, att.hp + d * 0.04); if (ck === 'dark') att.hp = Math.min(att.st.max, att.hp + d * 0.06); if (ck === 'water') att.en = Math.min(100, att.en + 4); }
     def.en = Math.min(100, def.en + (blocked ? 16 : 7)); att.en = Math.min(100, att.en + (blocked ? 3 : mult >= 1 ? 6 : 10 * mult + 4));
     dmgText(def, d, blocked ? 'block' : mult >= 1 ? 'big' : '');
     if (blocked) { fx.burst(wPos(def.B.anchors.center), ['#9fe8ff', '#ffffff'], 12, 2.5); }
@@ -812,13 +826,14 @@ export function createViewer(host, opts = {}) {
   function ko(def, att) {
     def.dead = 1; over_ = true; const win = def === foe;
     later(0.2, () => { fx.flash(wPos(def.B.anchors.center), '#ffffff', 0.3, 2.2, 0.5); fx.burst(wPos(def.B.anchors.center), ['#ffffff', def.B.fc], 60, 4); shakeA = 0.35; });
-    later(1.3, () => { if (win) { wins++; } over.querySelector('h4').textContent = win ? 'Victory!' : 'Defeated'; over.querySelector('p').textContent = win ? (wins + (wins === 1 ? ' win' : ' wins') + ' in a row. The next opponent is stronger.') : 'Your Atomix fainted after ' + wins + (wins === 1 ? ' win' : ' wins') + '.'; over.querySelector('.ab-next').textContent = win ? 'Next battle' : 'Try again'; over.hidden = false; over.classList.toggle('win', win); });
+    later(1.3, () => { if (win) { wins++; } if (opts.boss) { over.querySelector('h4').textContent = win ? 'Boss defeated!' : 'Defeated'; over.querySelector('p').textContent = win ? 'The ' + opts.boss.name + ' falls. Collect your loot.' : 'Your Atomix fainted. The boss will wait for you.'; over.querySelector('.ab-next').textContent = win ? 'Collect loot' : 'Leave'; over.hidden = false; over.classList.toggle('win', win); return; }
+    over.querySelector('h4').textContent = win ? 'Victory!' : 'Defeated'; over.querySelector('p').textContent = win ? (wins + (wins === 1 ? ' win' : ' wins') + ' in a row. The next opponent is stronger.') : 'Your Atomix fainted after ' + wins + (wins === 1 ? ' win' : ' wins') + '.'; over.querySelector('.ab-next').textContent = win ? 'Next battle' : 'Try again'; over.hidden = false; over.classList.toggle('win', win); });
   }
   function nextRound() { const won = foe && foe.dead; over.hidden = true; over_ = false; if (!won) { wins = 0; round = 1; } else round++; clearTimers(); fx.clear();
     if (me.ultT > 0) { me.ultT = 0; applyForm(me.B, me.form, false); }
     me.hp = me.st.max; me.en = 0; me.dead = 0; me.B.root.rotation.set(0, me.rotY, 0); me.cd = { attack: 0, block: 0, special: 0 }; me.busy = 0;
     newFoe(); place(); updHud(true); }
-  over.querySelector('.ab-next').addEventListener('click', nextRound);
+  over.querySelector('.ab-next').addEventListener('click', () => { if (opts.boss) { if (opts.onBossEnd) opts.onBossEnd(!!(foe && foe.dead)); } else nextRound(); });
   function canAct(f) { return f && !f.dead && !over_ && !cine && f.busy <= 0; }
   function doAttack(att, def) {
     att.busy = 0.55; att.cd.attack = Math.max(0.5, 0.82 - att.st.spd * 0.003); att.move = { k: 'attack', t: 0, d: 0.55 };
@@ -911,7 +926,7 @@ export function createViewer(host, opts = {}) {
     cine = { t0: T, dur: 6.6, keep, cleanup: () => { R.rotation.set(0, fr, 0); R.scale.setScalar(sc0); }, f: (k, t) => {
       bodyAnim(t);
       const c = ct(), h = hd(), S = Math.max(1, B.size.y * B.root.scale.x), mid = base2(f, def);
-      let pos, look, fov = 40; const tp0 = to();
+      let pos, look, fov = BASEFOV(); const tp0 = to();
       if (rig === 'dive') {
         if (t < 1.3) { const a = smooth(0, 1.3, t); pos = c.clone().addScaledVector(dir, 3.8 - a * 0.8).addScaledVector(side, 1.4).add(V(0, -1.0 + a * 0.7, 0)); look = h.clone().add(V(0, 0.3, 0)); fov = 52 - a * 12; }
         else if (t < 2.4) { const a = smooth(1.3, 2.4, t); pos = c.clone().addScaledVector(dir, -2.6 + a * 1.2).add(V(0, 1.2 + a * 5.0, 0)).addScaledVector(side, 1.0); look = c.clone().lerp(tp0, a * 0.7); fov = 40; }
@@ -1028,7 +1043,7 @@ export function createViewer(host, opts = {}) {
     const p = f.B.pose; let moving = false;
     if (f === me && mode === 'inspect' && !cine && !f.dead && wkeys.size) {
       const fw = V(ctl.target.x - cam.position.x, 0, ctl.target.z - cam.position.z); if (fw.lengthSq() < 1e-4) fw.set(0, 0, -1); fw.normalize(); const rt = V(-fw.z, 0, fw.x);
-      const mv = V(); if (wkeys.has('w')) mv.add(fw); if (wkeys.has('s')) mv.sub(fw); if (wkeys.has('d')) mv.sub(rt); if (wkeys.has('a')) mv.add(rt);
+      const mv = V(); if (wkeys.has('w')) mv.add(fw); if (wkeys.has('s')) mv.sub(fw); if (wkeys.has('d')) mv.add(rt); if (wkeys.has('a')) mv.sub(rt);
       if (mv.lengthSq() > 0.01 && !(f.move && f.move.k === 'fin')) {
         mv.normalize(); moving = true; const big = Math.max(1, f.B.size.y * f.B.root.scale.x), sp = (f.ultT > 0 ? 3.6 : 2.5) / Math.sqrt(big);
         const old = f.home.clone(); f.home.addScaledVector(mv, sp * dt); const R = 4.6; if (f.home.length() > R) f.home.setLength(R);
@@ -1083,7 +1098,7 @@ export function createViewer(host, opts = {}) {
     fx.tick(dt);
     if (me && isSea(me)) ctl.autoRotate = false; else if (mode === 'inspect' && !ctl.autoRotate && performance.now() - userMoved > 4000) ctl.autoRotate = true;
     ctl.update();
-    const sh = shakeA; shakeA = Math.max(0, shakeA - dt * 1.4); const off = V((Math.random() - .5) * sh * 0.3, (Math.random() - .5) * sh * 0.3, 0); cam.position.add(off);
+    const sh = (window.PRSettings && !PRSettings.get('shake')) ? 0 : shakeA; shakeA = Math.max(0, shakeA - dt * 1.4); const off = V((Math.random() - .5) * sh * 0.3, (Math.random() - .5) * sh * 0.3, 0); cam.position.add(off);
     renderer.render(scene, cam); cam.position.sub(off);
     hudT -= dt; if (hudT <= 0) { hudT = 0.08; updHud(); }
   }
@@ -1108,3 +1123,4 @@ export function thumb(z, inf, form) {
   TR.r.render(TR.sc, TR.c); const url = TR.r.domElement.toDataURL('image/png');
   TR.sc.remove(B.root); disposeObj(B.root); return url;
 }
+
