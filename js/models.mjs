@@ -155,12 +155,46 @@ export function buildModel(B, key) {
 /* ---------- animation ---------- */
 const sin = Math.sin, cos = Math.cos;
 const tmpE = new THREE.Euler();
+
+/* ---------- snakes: when they walk, the whole body uncoils and slithers behind the head ---------- */
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _T = new THREE.Vector3(), _hv = new THREE.Vector3(), _hm = new THREE.Matrix4();
+function snakeChain(M) {
+  if (M.chain) return M.chain;
+  const { bones, idx } = M, isCh = b => /^(Tail_|Spine_|Neck_|Head)/.test(b.n), list = [], at = {}; let nb = 0;
+  bones.forEach((b, i) => {
+    if (!isCh(b)) return;
+    const r = new THREE.Vector3(b.t[0] - b.h[0], b.t[1] - b.h[1], b.t[2] - b.h[2]); if (r.lengthSq() < 1e-6) r.set(0, 0, 1); r.normalize();
+    const pi = b.p != null ? idx[b.p] : undefined, pe = pi !== undefined && at[pi] !== undefined ? at[pi] : -1, k = /^Neck_/.test(b.n) ? 'neck' : /^Head/.test(b.n) ? 'head' : 'body';
+    const e = { i, r, k, pe, side: /_L(_|\d|$)/.test(b.n) ? 1 : /_R(_|\d|$)/.test(b.n) ? -1 : 0, n: k === 'body' ? nb++ : 0, ci: 0, W: new THREE.Quaternion() };
+    if (k !== 'body' && pe >= 0 && list[pe].k === k) e.ci = list[pe].ci + 1;
+    at[i] = list.length; list.push(e);
+  });
+  list.nb = Math.max(1, nb); const hd = list.find(e => e.k === 'head' && e.side === 0) || list.find(e => e.k === 'head'); list.head = hd ? hd.i : 0;
+  return M.chain = list;
+}
+function snakeSlither(M, wt, s, key) {
+  const ch = snakeChain(M), objs = M.objs, N = ch.nb, A = key === 'cobra' ? 0.46 : 0.42;
+  for (const e of ch) {
+    let th, pt;
+    if (e.k === 'body') { th = A * (0.35 + 0.65 * (1 - e.n / N)) * Math.sin(wt * 0.55 - e.n * 0.45); pt = e.n >= N - 4 ? 0.1 * (e.n - (N - 4) + 1) : 0; }
+    else if (e.k === 'neck') { th = e.side * 0.3 + A * 0.2 * Math.sin(wt * 0.55 - (N + e.ci) * 0.45); pt = 0.4 + 0.06 * e.ci; }
+    else { th = e.side * 0.3; pt = 0.25; }
+    _T.set(Math.sin(th) * Math.cos(pt), Math.sin(pt), Math.cos(th) * Math.cos(pt));
+    _q.setFromUnitVectors(e.r, _T); _q2.identity().slerp(_q, s); e.W.copy(_q2);
+    if (e.pe >= 0) { _qi.copy(ch[e.pe].W).invert(); objs[e.i].quaternion.copy(_qi).multiply(e.W); } else objs[e.i].quaternion.copy(e.W);
+  }
+  /* keep the head where it was and let the body trail out behind it, flat on the ground */
+  M.holder.position.set(0, 0, 0); M.holder.updateMatrixWorld(true);
+  _hv.setFromMatrixPosition(objs[ch.head].matrixWorld).applyMatrix4(_hm.copy(M.holder.matrixWorld).invert());
+  const h0 = M.bones[ch.head].h; M.holder.position.set(h0[0] - _hv.x, 0, h0[2] - _hv.z);
+}
+
 export function animateModel(B, t, dt) {
   const M = B.model, p = B.pose; if (!M) return;
   const { bones, objs } = M;
   const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0, wk = p.walk || 0, wt = p.wt || 0;
   const key = M.key; const snk = key === 'seaborg' || key === 'cobra';
-  if (key === 'seaborg' && !lunge && !rear && !jaw && !wk) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
+  if (key === 'seaborg' && !lunge && !rear && !jaw && !wk) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.holder.position.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
   M.still = 0;
   const hit = p.hit || 0;
   /* idle gestures: a slow look-around, a yawn and a stretch, each on its own long cycle */
@@ -227,6 +261,7 @@ export function animateModel(B, t, dt) {
     o.rotation.set(rx, ry, rz);
     if (py) o.position.y = o.userData.rest.y + py;
   }
+  if (snk) { if (wk > 0.01) snakeSlither(M, wt, wk * wk * (3 - 2 * wk), key); else M.holder.position.set(0, 0, 0); }
   if (B.float) B.inner.position.y = B.baseY + sin(t * 1.6) * 0.07 * (M.key === 'bat' ? 1.6 : 1);
   else B.inner.position.y = B.baseY + (snk ? 0 : Math.abs(sin(wt)) * 0.07 * wk);
   B.inner.rotation.x = -rear * 0.12 + lunge * 0.06 - hit * 0.1;

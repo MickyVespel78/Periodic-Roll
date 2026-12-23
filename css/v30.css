@@ -94,3 +94,7 @@ body.fw-open{overflow:hidden}
 .pf-inc{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 12%,var(--raise));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));display:grid;gap:8px}
 .pf-li.inc{padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--raise));margin-bottom:6px}
 .pf-empty{padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.fw-pet{position:absolute;left:12px;top:150px;width:240px;padding:8px 12px;border-radius:12px;background:rgba(8,12,28,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);font-size:12px;color:#dfe6ff}.fw-pet[hidden]{display:none}
+.fw-pet b{display:block;margin-bottom:5px;font-size:13px}.fw-pet .fw-hpb i{background:linear-gradient(90deg,#4aa8ff,#9fe8ff)}.fw-pet.down .fw-hpb i{background:#555}.fw-pet.down small{color:#ff9a9a}
+.fw-abil{left:auto;right:176px;transform:none;bottom:20px}.fw-abil button{pointer-events:none;width:64px;height:64px}
+@media (max-width:640px){.fw-abil{right:128px}.fw-pet{top:128px;width:180px}}

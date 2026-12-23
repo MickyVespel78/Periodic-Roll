@@ -44,10 +44,11 @@ function makeWorld() {
     + '<div class="fw-hud"><div class="fw-top"><div class="fw-reg"><b id="fwRegN">Camp</b><small id="fwRegS"></small></div><div class="fw-chips" id="fwChips"></div>'
     + '<div class="fw-btns"><button type="button" class="gbtn" id="fwScrollB">Scroll <kbd>Q</kbd></button><button type="button" class="gbtn" id="fwBagB">Bag <kbd>B</kbd></button><button type="button" class="gbtn" id="fwExit">Leave</button></div></div>'
     + '<canvas class="fw-map" id="fwMap" width="150" height="150"></canvas><div class="fw-sense" id="fwSense" hidden><i></i><span></span></div>'
-    + '<div class="fw-prompt" id="fwPrompt" hidden></div><div class="fw-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> dodge · <kbd>J</kbd> strike · <kbd>F</kbd> special · <kbd>C</kbd> mutation · <kbd>E</kbd> interact · <kbd>Q</kbd> scroll</div><div class="fw-toast" id="fwToast" hidden></div></div>'
+    + '<div class="fw-prompt" id="fwPrompt" hidden></div><div class="fw-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>E</kbd> interact · <kbd>Q</kbd> scroll</div><div class="fw-toast" id="fwToast" hidden></div></div>'
     + '<div class="fw-hp"><div class="fw-hpb"><i id="fwHpI"></i></div><span id="fwHpT"></span></div>'
     + '<div class="fw-boss" id="fwBoss" hidden><b id="fwBossN"></b><div class="fw-bossb"><i id="fwBossI"></i></div><small id="fwBossS"></small></div>'
-    + '<div class="fw-abil" id="fwAbil" hidden><button type="button" data-k="atk"><b>J</b><span>Strike</span><i></i></button><button type="button" data-k="spc"><b>F</b><span>Special</span><i></i></button><button type="button" data-k="mut" hidden><b>C</b><span>Mutation</span><i></i></button><button type="button" data-k="dodge"><b>Space</b><span>Dodge</span><i></i></button></div>'
+    + '<div class="fw-pet" id="fwPet" hidden><b id="fwPetN"></b><div class="fw-hpb"><i id="fwPetI"></i></div><small id="fwPetT"></small></div>'
+    + '<div class="fw-abil" id="fwAbil" hidden><button type="button" data-k="atk"><b>Auto</b><span>Strike</span><i></i></button><button type="button" data-k="spc"><b>Auto</b><span>Special</span><i></i></button><button type="button" data-k="mut" hidden><b>Auto</b><span>Mutation</span><i></i></button></div>'
     + '<div class="fw-nums" id="fwNums"></div><div class="fw-vig" id="fwVig"></div><div class="fw-dead" id="fwDead" hidden>Knocked out</div>'
     + '<div class="fw-modal" id="fwModal" hidden></div><div class="fw-load" id="fwLoad">Entering the Free World…</div>';
   document.body.appendChild(root); document.body.classList.add('fw-open');
@@ -281,10 +282,9 @@ function makeWorld() {
     const B = buildBeast(z, inf); applyForm(B, form || 0, false);
     B.root.scale.setScalar(COMP_SC); B.pose = Object.assign(POSE0(), B.pose);
     const p = you.pos; B.root.position.set(p.x - 2, p.y, p.z - 1.6); scene.add(B.root);
-    state.comp = { B, z, form: form || 0, pos: B.root.position, walk: 0, wt: 0, atk: null };
+    const st0 = cstats(); state.comp = { B, z, form: form || 0, pos: B.root.position, walk: 0, wt: 0, atk: null, max: Math.round(400 * st0.hpm), hp: Math.round(400 * st0.hpm), dead: 0, rt: 0 };
     state.sel = { z, form: form || 0 };
     try { localStorage.setItem('periodic-roll-summon', JSON.stringify(state.sel)); } catch (e) { }
-    if (!lock) { P.max = Math.round(100 * cstats().hpm); P.hp = P.max; }
     P.cast = 1; burst(V(p.x, p.y + 1, p.z - 1.6), '#fff6c0', 26, 3, 3); ringFx(V(B.root.position.x, p.y, B.root.position.z), '#fff6c0', 5); pillarFx(V(B.root.position.x, p.y, B.root.position.z), '#fff6c0', 10, 1.2, 0.6);
     say(A.SIG[z - 1][0] + ' answers the scroll.'); refreshAbil();
   }
@@ -390,7 +390,7 @@ function makeWorld() {
 
   /* ---------- fighting bosses for real ----------
      A boss wanders its arena and chases you if you come close. The first hit your Atomix lands seals the arena:
-     you can't leave until the boss or you go down. Only your Atomix can hurt it. You dodge, it strikes. */
+     you can't leave until the boss or you go down. Only your Atomix can hurt it, and it fights on its own. Your Atomix fights for you. */
   const ABIL = { atk: { cd: 0.7 }, spc: { cd: 6 }, mut: { cd: 30 } };
   const hpI = $('fwHpI'), hpT = $('fwHpT'), bossBox = $('fwBoss'), vig = $('fwVig'), deadEl = $('fwDead'), abilEl = $('fwAbil');
   const teles = [], projs = [];
@@ -424,7 +424,7 @@ function makeWorld() {
   function knockout() {
     const b = lock; P.dead = 1; state.keys.clear(); deadEl.hidden = false;
     if (b) call('fwboss', { phase: 'end', region: b.r.id, win: false }).catch(() => { });
-    setTimeout(() => { if (!W) return; P.dead = 0; P.hp = P.max; P.inv = 1.5; you.pos.set(0, 0, 12); you.vel.set(0, 0, 0); deadEl.hidden = true; if (b) resetBoss(b); if (state.comp) state.comp.pos.set(-2, 0, 11); say('You wake up at camp. The boss healed back to full.'); }, 2400);
+    setTimeout(() => { if (!W) return; P.dead = 0; P.hp = P.max; P.inv = 1.5; you.pos.set(0, 0, 12); you.vel.set(0, 0, 0); deadEl.hidden = true; if (b) resetBoss(b); if (state.comp) { state.comp.pos.set(-2, 0, 11); state.comp.dead = 0; state.comp.hp = state.comp.max; state.comp.B.root.visible = true; } say('You wake up at camp. The boss healed back to full.'); }, 2400);
   }
   function giveUpModal() {
     openModal('<div class="sec-head"><h2>Give up the fight?</h2></div><p class="info">The arena stays sealed until the ' + esc(lock.r.boss.name) + ' falls or you do. If you leave now it heals back to full and you get nothing.</p><button type="button" class="buy" data-give>Give up</button> <button type="button" class="gbtn" data-x>Keep fighting</button>', e => {
@@ -441,20 +441,31 @@ function makeWorld() {
     }, er => say(er.message));
   }
   function target() { if (lock) return lock; let best = null, bd = 1e9; for (const b of bosses) { if (!b.B || b.st === 'dead' || bossLeft(b.r) > 0) continue; const d = Math.hypot(you.pos.x - b.home.x, you.pos.z - b.home.z); if (d < ARENA_R + 14 && d < bd) { bd = d; best = b; } } return best; }
-  function useAbil(k) {
-    if (state.modal || P.dead || P.roll > 0) return; const c = state.comp;
-    if (!c) { say('Summon an Atomix first. Open your scroll with Q.'); return; }
-    if (c.atk || (k === 'mut' && !c.form) || P.cd[k] > 0) return;
-    const b = target(); if (!b) { say('Nothing to fight here. Head for a beam of light: that is a boss arena.'); return; }
-    P.cd[k] = ABIL[k].cd * (cstats().at === 'water' ? 0.92 : 1); P.cast = 0.6;
-    c.atk = { k, t: 0, tgt: b, hit: false, dur: k === 'atk' ? 0.6 : k === 'spc' ? 1.0 : 1.5 };
+  /* your Atomix is a pet: it fights on its own. It has 400 health, and if a boss takes it down it comes back after 60 seconds. */
+  const PET_RESPAWN = 60;
+  function petUse(k) {
+    const c = state.comp; if (!c || c.dead || c.atk || P.dead || (k === 'mut' && !c.form) || P.cd[k] > 0) return false;
+    const b = target(); if (!b) return false;
+    P.cd[k] = ABIL[k].cd * (cstats().at === 'water' ? 0.92 : 1);
+    c.atk = { k, t: 0, tgt: b, hit: false, dur: k === 'atk' ? 0.6 : k === 'spc' ? 1.0 : 1.5 }; return true;
   }
-  function dodge() {
-    if (state.modal || P.dead || P.roll > 0 || P.rcd > 0) return;
-    const K = state.keys, fwd = V(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)), rgt = V(Math.cos(state.yaw), 0, -Math.sin(state.yaw)), d = V();
-    if (K.has('w')) d.add(fwd); if (K.has('s')) d.sub(fwd); if (K.has('d')) d.add(rgt); if (K.has('a')) d.sub(rgt);
-    if (d.lengthSq() < 0.01) d.set(Math.sin(you.face), 0, Math.cos(you.face)); P.rollDir.copy(d.normalize()); you.face = Math.atan2(d.x, d.z); P.roll = 0.42; P.inv = 0.46; P.rcd = 0.9; burst(V(you.pos.x, you.pos.y + 0.2, you.pos.z), '#ffffff', 6, 1.6, 0.8);
+  function petAI() {
+    const c = state.comp; if (!c || c.dead || c.atk || state.modal) return; const b = target(); if (!b) return;
+    if (!b.engaged && Math.hypot(you.pos.x - b.B.root.position.x, you.pos.z - b.B.root.position.z) > 40) return;
+    if (c.form && petUse('mut')) return; if (petUse('spc')) return; petUse('atk');
   }
+  function hurtPet(d, from) {
+    const c = state.comp; if (!c || c.dead) return; d = Math.max(1, Math.round(d * cstats().def)); c.hp = Math.max(0, c.hp - d); c.B.pose.hit = 1;
+    dmgNum(V(c.pos.x, c.pos.y + 2.2, c.pos.z), '-' + d, 'hurt'); burst(V(c.pos.x, c.pos.y + 1.2, c.pos.z), '#ff6a5a', 10, 2.4, 2);
+    if (c.hp <= 0) { c.dead = 1; c.rt = PET_RESPAWN; c.atk = null; c.B.root.visible = false; burst(V(c.pos.x, c.pos.y + 1.2, c.pos.z), '#ffffff', 40, 6, 5); ringFx(V(c.pos.x, c.pos.y, c.pos.z), '#ff8a8a', 8); say('Your Atomix was knocked out. It returns in ' + PET_RESPAWN + ' seconds.', 4200); }
+  }
+  function petTick(dt) {
+    const c = state.comp; if (!c || !c.dead) return; c.rt -= dt;
+    if (c.rt <= 0) { c.dead = 0; c.hp = c.max; c.B.root.visible = true; c.pos.set(you.pos.x - 2, you.pos.y, you.pos.z - 1.6); c.B.root.position.copy(c.pos); burst(V(c.pos.x, c.pos.y + 1, c.pos.z), '#fff6c0', 30, 4, 4); ringFx(V(c.pos.x, c.pos.y, c.pos.z), '#fff6c0', 6); pillarFx(V(c.pos.x, c.pos.y, c.pos.z), '#fff6c0', 12, 1.2, 0.6); say('Your Atomix is back.'); }
+  }
+  /* what a boss is after: the pet while it's up, you when it isn't */
+  const bossTarget = () => (state.comp && !state.comp.dead && state.comp.B.root.visible ? state.comp.pos : you.pos);
+  function victims() { const v = []; if (!P.dead) v.push({ pos: you.pos, hit: (d, f) => hurt(d, f) }); const c = state.comp; if (c && !c.dead) v.push({ pos: c.pos, hit: (d, f) => hurtPet(d, f) }); return v; }
   function dealBoss(b, base, kind) {
     const s = cstats(); let d = base * s.dm * rnd(0.92, 1.08), crit = false;
     if (s.at === 'thunder' && Math.random() < 0.12) { d *= 1.6; crit = true; }
@@ -491,21 +502,21 @@ function makeWorld() {
   /* boss brain */
   function pickAtk(b, dp) { const r = Math.random(), rage = b.hp / b.max < 0.4; if (dp < b.rad + 7) return r < 0.45 ? 'swipe' : r < 0.8 ? 'slam' : 'charge'; if (dp < 28) return r < 0.4 ? 'charge' : r < 0.75 ? 'orb' : (rage ? 'rain' : 'orb'); return rage ? 'rain' : 'orb'; }
   function startAtk(b, kind, dp) {
-    const pos = b.B.root.position, dir = V(you.pos.x - pos.x, 0, you.pos.z - pos.z); if (dir.lengthSq() < 0.01) dir.set(0, 0, 1); dir.normalize();
+    const pos = b.B.root.position, tg0 = bossTarget(), dir = V(tg0.x - pos.x, 0, tg0.z - pos.z); if (dir.lengthSq() < 0.01) dir.set(0, 0, 1); dir.normalize();
     const rage = b.hp / b.max < 0.4, t0 = { swipe: 0.7, slam: 1.0, charge: 0.85, orb: 0.6, rain: 1.2 }[kind] * (rage ? 0.8 : 1), t = { kind, t: 0, t0, dir, m: [], tg: [] };
     if (kind === 'swipe') t.m.push(teleCone(pos.x, pos.z, b.rad + 5.5, dir, 1.75));
     if (kind === 'slam') t.m.push(teleDisc(pos.x, pos.z, b.rad + 7.5));
     if (kind === 'charge') { t.len = clamp(dp + 5, 12, 38); t.m.push(teleLine(pos, dir, t.len, 4.6)); }
-    if (kind === 'rain') for (let i = 0; i < 4; i++) { const a = rnd(0, TAU), d = i ? rnd(3, 11) : 0; let x = you.pos.x + Math.cos(a) * d, z = you.pos.z + Math.sin(a) * d; const dd = Math.hypot(x - b.home.x, z - b.home.z); if (dd > ARENA_R - 3) { x = b.home.x + (x - b.home.x) * (ARENA_R - 3) / dd; z = b.home.z + (z - b.home.z) * (ARENA_R - 3) / dd; } t.tg.push([x, z]); t.m.push(teleDisc(x, z, 4.6)); }
+    if (kind === 'rain') for (let i = 0; i < 4; i++) { const a = rnd(0, TAU), d = i ? rnd(3, 11) : 0; let x = tg0.x + Math.cos(a) * d, z = tg0.z + Math.sin(a) * d; const dd = Math.hypot(x - b.home.x, z - b.home.z); if (dd > ARENA_R - 3) { x = b.home.x + (x - b.home.x) * (ARENA_R - 3) / dd; z = b.home.z + (z - b.home.z) * (ARENA_R - 3) / dd; } t.tg.push([x, z]); t.m.push(teleDisc(x, z, 4.6)); }
     b.tele = t; b.st = 'tele'; b.B.pose.rear = kind === 'slam' || kind === 'rain' ? 1 : 0.4; b.B.pose.jaw = 1;
   }
   function strike(b) {
-    const t = b.tele, pos = b.B.root.position, atk = b.r.boss.atkMul, pp = you.pos, col = GL[b.r.id], rage = b.hp / b.max < 0.4, pose = b.B.pose; const kind = t.kind, dir = t.dir, tg = t.tg; clearTele(b);
-    if (kind === 'swipe') { const to = V(pp.x - pos.x, 0, pp.z - pos.z), d = to.length(); if (d < b.rad + 5.5 && Math.acos(clamp(to.normalize().dot(dir), -1, 1)) < 0.875) hurt(20 * atk, pos); pose.lunge = 1; slashFx(V(pos.x + dir.x * (b.rad + 1.5), 1.8, pos.z + dir.z * (b.rad + 1.5)), Math.atan2(dir.x, dir.z), col, 4.5); }
-    else if (kind === 'slam') { if (Math.hypot(pp.x - pos.x, pp.z - pos.z) < b.rad + 7.5) hurt(24 * atk, pos); ringFx(V(pos.x, 0, pos.z), col, b.rad + 9); burst(V(pos.x, 0.5, pos.z), '#b9a98a', 30, 8, 4); state.shake = Math.max(state.shake, 0.6); }
-    else if (kind === 'charge') { b.st = 'dash'; b.dash = { t: 0, dur: t.len / 34, dir, hit: false }; return; }
+    const t = b.tele, pos = b.B.root.position, atk = b.r.boss.atkMul, col = GL[b.r.id], rage = b.hp / b.max < 0.4, pose = b.B.pose; const kind = t.kind, dir = t.dir, tg = t.tg; clearTele(b);
+    if (kind === 'swipe') { victims().forEach(vc => { const to = V(vc.pos.x - pos.x, 0, vc.pos.z - pos.z), d = to.length(); if (d < b.rad + 5.5 && Math.acos(clamp(to.normalize().dot(dir), -1, 1)) < 0.875) vc.hit(20 * atk, pos); }); pose.lunge = 1; slashFx(V(pos.x + dir.x * (b.rad + 1.5), 1.8, pos.z + dir.z * (b.rad + 1.5)), Math.atan2(dir.x, dir.z), col, 4.5); }
+    else if (kind === 'slam') { victims().forEach(vc => { if (Math.hypot(vc.pos.x - pos.x, vc.pos.z - pos.z) < b.rad + 7.5) vc.hit(24 * atk, pos); }); ringFx(V(pos.x, 0, pos.z), col, b.rad + 9); burst(V(pos.x, 0.5, pos.z), '#b9a98a', 30, 8, 4); state.shake = Math.max(state.shake, 0.6); }
+    else if (kind === 'charge') { b.st = 'dash'; b.dash = { t: 0, dur: t.len / 34, dir, hit: {} }; return; }
     else if (kind === 'orb') { for (let i = -1; i <= 1; i++) { const a = Math.atan2(dir.x, dir.z) + i * 0.26, d = V(Math.sin(a), 0, Math.cos(a)), m = mesh('sph', glow(col, 2), [pos.x + d.x * b.rad, 1.7, pos.z + d.z * b.rad], 0.55); scene.add(m); projs.push({ m, v: d.multiplyScalar(15), life: 3.2, dmg: 14 * atk }); } pose.lunge = 0.8; }
-    else if (kind === 'rain') { tg.forEach(([x, z]) => { ringFx(V(x, 0, z), col, 5, 0.6); pillarFx(V(x, 0, z), col, 26, 2, 0.5); burst(V(x, 0.6, z), col, 12, 3, 3); if (Math.hypot(pp.x - x, pp.z - z) < 4.6) hurt(18 * atk, V(x, 0, z)); }); state.shake = Math.max(state.shake, 0.35); }
+    else if (kind === 'rain') { tg.forEach(([x, z]) => { ringFx(V(x, 0, z), col, 5, 0.6); pillarFx(V(x, 0, z), col, 26, 2, 0.5); burst(V(x, 0.6, z), col, 12, 3, 3); victims().forEach(vc => { if (Math.hypot(vc.pos.x - x, vc.pos.z - z) < 4.6) vc.hit(18 * atk, V(x, 0, z)); }); }); state.shake = Math.max(state.shake, 0.35); }
     b.cd = (rage ? 0.6 : 1.1) + rnd(0, 0.5); b.st = 'recover'; b.rec = 0.45;
   }
   function bossUpdate(b, dt, T) {
@@ -513,7 +524,7 @@ function makeWorld() {
     pose.hit = Math.max(0, pose.hit - dt * 3); pose.lunge *= Math.exp(-dt * 6); pose.rear *= Math.exp(-dt * 4); pose.jaw *= Math.exp(-dt * 4);
     if (b.st === 'dead') { b.deadT += dt; root.rotation.z = Math.min(1.4, b.deadT * 1.5); root.position.y = -Math.min(2, b.deadT * 0.9); if (b.deadT > 1.8) root.visible = false; if (bossLeft(b.r) <= 0 && b.deadT > 3) resetBoss(b); animateBeast(B, T, dt); return; }
     if (left > 0) { root.visible = false; return; } root.visible = true;
-    const toP = V(you.pos.x - pos.x, 0, you.pos.z - pos.z), dp = toP.length(), rage = b.hp / b.max < 0.4, inLeash = Math.hypot(you.pos.x - b.home.x, you.pos.z - b.home.z) < ARENA_R + 6;
+    const tgp = b.engaged ? bossTarget() : you.pos, toP = V(tgp.x - pos.x, 0, tgp.z - pos.z), dp = toP.length(), rage = b.hp / b.max < 0.4, inLeash = Math.hypot(you.pos.x - b.home.x, you.pos.z - b.home.z) < ARENA_R + 6;
     b.cd -= dt; b.slow = Math.max(0, b.slow - dt); const spd = (rage ? 8.4 : 6.4) * (b.slow > 0 ? 0.55 : 1) * (b.r.boss.atkMul > 1.2 ? 1.1 : 1);
     let moving = 0, want = null, faceTo = null;
     if (b.st === 'idle') {
@@ -522,7 +533,7 @@ function makeWorld() {
       else { if (!b.wander || V(b.wander.x - pos.x, 0, b.wander.z - pos.z).length() < 1.5) { const a = rnd(0, TAU), d = rnd(0, 18); b.wander = V(b.home.x + Math.cos(a) * d, 0, b.home.z + Math.sin(a) * d); } want = b.wander; moving = 2.2; }
     } else if (b.st === 'chase') {
       if (!b.engaged && (!inLeash || P.dead)) b.st = 'idle';
-      else { faceTo = toP; if (dp > b.rad + 2.6) { want = you.pos; moving = spd; } if (b.cd <= 0 && dp < 40 && !P.dead) startAtk(b, pickAtk(b, dp), dp); }
+      else { faceTo = toP; if (dp > b.rad + 2.6) { want = tgp; moving = spd; } if (b.cd <= 0 && dp < 40 && !P.dead) startAtk(b, pickAtk(b, dp), dp); }
     } else if (b.st === 'tele') {
       const t = b.tele; t.t += dt; const u = t.t / t.t0; t.m.forEach(m => { m.material.opacity = 0.18 + 0.4 * u + Math.sin(T * 22) * 0.04; });
       if (t.kind === 'swipe' || t.kind === 'slam') t.m.forEach(m => m.position.set(pos.x, 0.16, pos.z));
@@ -530,7 +541,7 @@ function makeWorld() {
       if (t.t >= t.t0) strike(b);
     } else if (b.st === 'dash') {
       const d = b.dash; d.t += dt; pos.x += d.dir.x * 34 * dt; pos.z += d.dir.z * 34 * dt; moving = 20; faceTo = V(d.dir.x, 0, d.dir.z);
-      if (!d.hit && dp < b.rad + 1.8) { d.hit = true; hurt(28 * b.r.boss.atkMul, pos); }
+      victims().forEach((vc, i) => { if (!d.hit[i] && Math.hypot(vc.pos.x - pos.x, vc.pos.z - pos.z) < b.rad + 1.8) { d.hit[i] = 1; vc.hit(28 * b.r.boss.atkMul, pos); } });
       if (d.t >= d.dur) { b.st = 'recover'; b.rec = 0.6; b.cd = (rage ? 0.7 : 1.3) + rnd(0, 0.5); pose.lunge = 0.5; }
     } else if (b.st === 'recover') { b.rec -= dt; if (b.rec <= 0) b.st = 'chase'; }
     if (want && moving) { const to = V(want.x - pos.x, 0, want.z - pos.z), L = to.length(); if (L > 0.1) { to.normalize(); pos.x += to.x * Math.min(L, moving * dt); pos.z += to.z * Math.min(L, moving * dt); if (!faceTo) faceTo = to; } }
@@ -541,13 +552,14 @@ function makeWorld() {
   }
   function projTick(dt) {
     for (let i = projs.length - 1; i >= 0; i--) { const p = projs[i]; p.life -= dt; p.m.position.addScaledVector(p.v, dt); p.m.scale.setScalar(0.55 + Math.sin(performance.now() * 0.02) * 0.1); if (Math.random() < 0.5) burst(p.m.position, '#ffffff', 1, 0.3, 0.2);
-      const d = Math.hypot(p.m.position.x - you.pos.x, p.m.position.z - you.pos.z); if (d < 1.4 && P.inv <= 0 && !P.dead) { hurt(p.dmg, p.m.position); p.life = 0; burst(p.m.position, '#ff6a5a', 12, 3, 2); }
+      for (const vc of victims()) { if (Math.hypot(p.m.position.x - vc.pos.x, p.m.position.z - vc.pos.z) < 1.8 && (vc.pos !== you.pos || P.inv <= 0)) { vc.hit(p.dmg, p.m.position); p.life = 0; burst(p.m.position, '#ff6a5a', 12, 3, 2); break; } }
       if (p.life <= 0) { scene.remove(p.m); projs.splice(i, 1); } }
   }
   function hudTick() {
     hpI.style.width = (P.hp / P.max * 100) + '%'; hpT.textContent = Math.ceil(P.hp) + ' / ' + P.max; vig.style.opacity = P.hurt > 0 ? 0.65 * P.hurt / 0.35 : (P.hp / P.max < 0.25 && !P.dead ? 0.25 : 0);
     const b = lock; bossBox.hidden = !b; if (b) { $('fwBossN').textContent = b.r.boss.name; $('fwBossI').style.width = (b.hp / b.max * 100) + '%'; $('fwBossS').textContent = b.hp / b.max < 0.4 ? 'Enraged' : 'Sealed in'; bossBox.classList.toggle('rage', b.hp / b.max < 0.4); }
-    abilEl.querySelectorAll('button').forEach(el => { const k = el.dataset.k, cd = k === 'dodge' ? [P.rcd, 0.9] : [P.cd[k], ABIL[k].cd]; el.style.setProperty('--cd', cd[0] / cd[1]); el.classList.toggle('rdy', cd[0] <= 0); });
+    abilEl.querySelectorAll('button').forEach(el => { const k = el.dataset.k, cd = [P.cd[k], ABIL[k].cd]; el.style.setProperty('--cd', cd[0] / cd[1]); el.classList.toggle('rdy', cd[0] <= 0); });
+    const pc = state.comp, pe = $('fwPet'); pe.hidden = !pc; if (pc) { $('fwPetN').textContent = window.PRAtomix.SIG[pc.z - 1][0]; $('fwPetI').style.width = (pc.dead ? 0 : pc.hp / pc.max * 100) + '%'; $('fwPetT').textContent = pc.dead ? 'Knocked out · back in ' + Math.ceil(pc.rt) + 's' : Math.ceil(pc.hp) + ' / ' + pc.max; pe.classList.toggle('down', !!pc.dead); }
   }
 
   /* ---------- input ---------- */
@@ -559,10 +571,7 @@ function makeWorld() {
     if (k === 'e') { interact(); return; }
     if (k === 'q') { scrollModal(); return; }
     if (k === 'b') { bagModal(); return; }
-    if (k === 'j') { useAbil('atk'); return; }
-    if (k === 'f') { useAbil('spc'); return; }
-    if (k === 'c') { useAbil('mut'); return; }
-    if (k === ' ') { e.preventDefault(); dodge(); return; }
+    if (k === ' ') { e.preventDefault(); return; }
     if ('wasd'.includes(k) && k.length === 1) { state.keys.add(k); e.preventDefault(); }
     if (k === 'shift') state.keys.add('shift');
   };
@@ -572,10 +581,9 @@ function makeWorld() {
   let drag = null;
   cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => { if (!drag) return; const s = (window.PRSettings ? PRSettings.get('sens') : 1) * 0.005; state.yaw -= (e.clientX - drag.x) * s; state.pitch = Math.max(0.08, Math.min(1.25, state.pitch + (e.clientY - drag.y) * s)); drag.x = e.clientX; drag.y = e.clientY; });
-  cv.addEventListener('pointerup', e => { if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5 && target()) useAbil('atk'); drag = null; });
+  cv.addEventListener('pointerup', () => { drag = null; });
   cv.addEventListener('wheel', e => { e.preventDefault(); state.dist = Math.max(3.5, Math.min(18, state.dist + e.deltaY * 0.01 * (window.PRSettings ? PRSettings.get('sens') : 1))); }, { passive: false });
   $('fwScrollB').addEventListener('click', scrollModal); $('fwBagB').addEventListener('click', bagModal); $('fwExit').addEventListener('click', () => { if (lock) giveUpModal(); else exit(); });
-  abilEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'dodge') dodge(); else useAbil(b.dataset.k); });
 
   /* ---------- main loop ---------- */
   let raf = 0, last = performance.now();
@@ -603,8 +611,7 @@ function makeWorld() {
     const fwd = V(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)), rgt = V(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
     const dir = V().addScaledVector(fwd, mz).addScaledVector(rgt, mx); const moving = dir.lengthSq() > 0;
     const run = K.has('shift') ? 1 : 0, sp = moving ? (run ? 9.5 : 5.4) : 0;
-    if (P.roll > 0) { P.roll -= dt; you.vel.copy(P.rollDir).multiplyScalar(14); }
-    else { if (moving) { dir.normalize(); you.face = Math.atan2(dir.x, dir.z); } you.vel.lerp(dir.multiplyScalar(sp), 1 - Math.exp(-dt * 12)); }
+    { if (moving) { dir.normalize(); you.face = Math.atan2(dir.x, dir.z); } you.vel.lerp(dir.multiplyScalar(sp), 1 - Math.exp(-dt * 12)); }
     you.pos.x += you.vel.x * dt; you.pos.z += you.vel.z * dt;
     const dd = Math.hypot(you.pos.x, you.pos.z); if (dd > WORLD_R) { you.pos.x *= WORLD_R / dd; you.pos.z *= WORLD_R / dd; }
     if (lock) { const dl = Math.hypot(you.pos.x - lock.home.x, you.pos.z - lock.home.z), lim = ARENA_R - 1.5; if (dl > lim) { you.pos.x = lock.home.x + (you.pos.x - lock.home.x) * lim / dl; you.pos.z = lock.home.z + (you.pos.z - lock.home.z) * lim / dl; } }
@@ -612,11 +619,11 @@ function makeWorld() {
     const spd = you.vel.length(); you.walk += (Math.min(1, spd / 5) - you.walk) * Math.min(1, dt * 10); you.wt += dt * (4.2 + spd * 1.15);
     let dy = you.face - pl.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); pl.g.rotation.y += dy * Math.min(1, dt * 12);
     poseHuman(pl, you.walk, you.wt, T, P.cast, run);
-    if (P.roll > 0) { pl.body.rotation.x = (1 - P.roll / 0.42) * TAU; pl.body.position.y = 0.2; }
     pl.g.rotation.x += ((P.dead ? -1.4 : 0) - pl.g.rotation.x) * Math.min(1, dt * 8); pl.scroll.visible = true; pl.sg.material = P.cast > 0 ? glow('#fff6c0', 2.4) : glow('#9fe8ff', 1.4);
     /* companion */
+    petTick(dt); petAI();
     const c = state.comp;
-    if (c) {
+    if (c && !c.dead) {
       const pose = c.B.pose; pose.hit = Math.max(0, pose.hit - dt * 3); pose.lunge *= Math.exp(-dt * 6); pose.rear *= Math.exp(-dt * 5); pose.jaw *= Math.exp(-dt * 5);
       if (c.atk) compAttack(c, dt);
       else {
@@ -669,7 +676,7 @@ function makeWorld() {
     if (sv && window.PRAtomix && PRAtomix.unlocked(sv.z)) summon(sv.z, sv.form);
     loadBosses();
   }, er => { $('fwLoad').textContent = er.message || 'Could not load.'; setTimeout(exit, 1800); });
-  const api = { exit, you, state, REG, spotPos, bosses, P, heightAt, tp: (x, z) => { you.pos.set(x, 0, z); you.vel.set(0, 0, 0); }, dmg: (i, n) => { const b = bosses[i]; if (b && b.B) dealBoss(b, n || 50, 'big'); }, hurtMe: n => hurt(n, null), lockOf: () => lock };
+  const api = { exit, you, state, REG, spotPos, bosses, P, heightAt, tp: (x, z) => { you.pos.set(x, 0, z); you.vel.set(0, 0, 0); }, dmg: (i, n) => { const b = bosses[i]; if (b && b.B) dealBoss(b, n || 50, 'big'); }, hurtMe: n => hurt(n, null), hurtPet: n => hurtPet(n),  lockOf: () => lock };
   if (location.hash === '#fwdebug') window.PRFWDebug = api;
   return api;
 }

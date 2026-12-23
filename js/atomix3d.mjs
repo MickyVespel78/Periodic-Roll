@@ -820,7 +820,7 @@ export function createViewer(host, opts = {}) {
     if (cc && !blocked) { if (ck === 'light') att.hp = Math.min(att.st.max, att.hp + d * 0.04); if (ck === 'dark') att.hp = Math.min(att.st.max, att.hp + d * 0.06); if (ck === 'water') att.en = Math.min(100, att.en + 4); }
     def.en = Math.min(100, def.en + (blocked ? 16 : 7)); att.en = Math.min(100, att.en + (blocked ? 3 : mult >= 1 ? 6 : 10 * mult + 4));
     dmgText(def, d, blocked ? 'block' : mult >= 1 ? 'big' : '');
-    if (blocked) { fx.burst(wPos(def.B.anchors.center), ['#9fe8ff', '#ffffff'], 12, 2.5); }
+    if (blocked) { def.shieldFlash = 1; fx.burst(wPos(def.B.anchors.center), ['#9fe8ff', '#ffffff'], 12, 2.5); }
     if (def.hp <= 0) ko(def, att);
   }
   function ko(def, att) {
@@ -840,8 +840,24 @@ export function createViewer(host, opts = {}) {
     later(0.24, () => { const c = ctxFor(att, def, 1); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; SFX.slash(); attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', 0, p, 1); hitSpark(c, att.B, p); damage(att, def, 0.55); });
     return 'Attack';
   }
-  function doBlock(f) { SFX.clang(); f.block = 0.9; f.cd.block = 2.0; f.busy = 0.25; const sh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshStandardMaterial({ color: '#9fe8ff', emissive: '#4fc8ff', emissiveIntensity: 0.8, transparent: true, opacity: 0.28, flatShading: true, depthWrite: false })); const wire = new THREE.LineSegments(new THREE.EdgesGeometry(sh.geometry), new THREE.LineBasicMaterial({ color: '#cff6ff', transparent: true, opacity: 0.85 })); sh.add(wire);
-    fx.add(sh, 0.95, (o, k) => { wPos(f.B.anchors.center, o.position); const s = k < 0.15 ? ease(k / 0.15) : k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1; o.scale.setScalar(s * f.B.root.scale.x); o.rotation.y += 0.02; o.material.opacity = 0.28 * s; wire.material.opacity = 0.85 * s; });
+  function doBlock(f, dur = 0.95) {
+    SFX.clang(); f.block = dur - 0.05; f.cd.block = 2.0; f.busy = 0.25; f.shieldFlash = 0;
+    /* a front-facing hex barrier: half a faceted dome, a glowing rim on the ground, and the creature braces behind it */
+    const g0 = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), pp = g0.attributes.position, arr = [], cols = [];
+    for (let i = 0; i < pp.count; i += 3) { const cz = (pp.getZ(i) + pp.getZ(i + 1) + pp.getZ(i + 2)) / 3, cy = (pp.getY(i) + pp.getY(i + 1) + pp.getY(i + 2)) / 3; if (cz < -0.05 || cy < -0.12) continue; const v = 0.55 + Math.random() * 0.45; for (let k = 0; k < 3; k++) { arr.push(pp.getX(i + k), pp.getY(i + k), pp.getZ(i + k)); cols.push(0.35 * v, 0.85 * v, v); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+    const sh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    const wire = new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), new THREE.LineBasicMaterial({ color: '#d8f8ff', transparent: true, opacity: 0.9 })); sh.add(wire);
+    const rim = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48, 1, -Math.PI / 2, Math.PI), new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rim.rotation.x = -Math.PI / 2; sh.add(rim);
+    fx.add(sh, dur, (o, k) => {
+      const sc = f.B.root.scale.x, ry = f.B.root.rotation.y, R = 1.7 * sc;
+      wPos(f.B.anchors.center, o.position); o.position.x += Math.sin(ry) * R * 0.55; o.position.z += Math.cos(ry) * R * 0.55; o.position.y = Math.max(0.02, o.position.y - R * 0.45); o.rotation.y = ry;
+      const pop = k < 0.12 ? 1 + 0.12 * Math.sin(k / 0.12 * Math.PI) * (1 - k / 0.12) * 2 : 1, inn = k < 0.12 ? ease(k / 0.12) : 1, out = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1, bell = Math.min(inn, out);
+      f.shieldFlash = Math.max(0, (f.shieldFlash || 0) - 0.05);
+      o.scale.setScalar(R * (0.55 + 0.45 * inn) * pop * (1 + f.shieldFlash * 0.05 + Math.sin(k * 26) * 0.01));
+      o.material.opacity = (0.22 + 0.12 * Math.sin(k * 18) + f.shieldFlash * 0.4) * bell; wire.material.opacity = (0.85 + f.shieldFlash * 0.15) * bell; rim.material.opacity = 0.9 * bell;
+      f.B.pose.rear = Math.max(f.B.pose.rear || 0, 0.5 * bell); f.B.pose.lunge = 0;
+    });
     return 'Block'; }
   function doSpecial(att, def, K = 1, label, sig) {
     att.busy = sig ? 1.5 : 1.0; if (sig) att.cd.mut = 30; else att.cd.special = att.ultT > 0 ? 2.5 : 4.5; att.move = { k: 'special', t: 0, d: sig ? 1.5 : 1.0 };
@@ -872,7 +888,7 @@ export function createViewer(host, opts = {}) {
     for (let i = 0; i < 3; i++) later(0.14 + i * 0.17, () => { const c = ctxFor(att, def, 1.4); const p = def && mode === 'battle' ? wPos(def.B.anchors.center) : c.to; SFX.slash(); attackFx(c, ATK_KIND[modelKeyFor(att.z, att.info.fam)] || 'claw', i, p, 1.3); hitSpark(c, att.B, p); fx.ring(V(p.x, 0.05, p.z), att.B.fc, 0.2, 1.2 + i * 0.3, 0.4); damage(att, def, 0.62); });
     return 'Ultimate Combo';
   }
-  function doUltBlock(f) { doBlock(f); f.block = 1.5; f.counter = 1.5; f.cd.block = 2.4; return 'Aegis Counter'; }
+  function doUltBlock(f) { doBlock(f, 1.55); f.block = 1.5; f.counter = 1.5; f.cd.block = 2.4; return 'Aegis Counter'; }
   const finName = f => FIN_NAME[modelKeyFor(f.z, f.info.fam)] || ('Final ' + f.info.special);
   const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   function rawDamage(att, def, amount) {
