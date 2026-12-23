@@ -8,19 +8,24 @@ var fmt=function(n){ return window.PRGame&&PRGame.fmt?PRGame.fmt(n):Number(n).to
 var tab='me', viewName=null, cache={};
 function atxName(z){ var A=window.PRAtomix; return A&&z&&A.SIG[z-1]?A.SIG[z-1][0]:'None yet'; }
 function stat(l,v){ return '<div class="pf-stat"><b>'+esc(v)+'</b><small>'+l+'</small></div>'; }
+function ini(n){ return esc(n.slice(0,1).toUpperCase()); }
+function hue(n){ var h=0; for(var i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))%360; return h; }
+function tile(ic,l,v){ return '<div class="pf-stat"><i>'+ic+'</i><b>'+esc(v)+'</b><small>'+l+'</small></div>'; }
 function card(p,status,rid){
-  var h='<div class="pf-card"><div class="pf-top"><div class="pf-av">'+esc(p.name.slice(0,1).toUpperCase())+'</div><div><h3>'+esc(p.name)+'</h3><small>Level '+p.level+' · joined '+new Date(p.joined).toLocaleDateString()+'</small></div></div>'
-   +'<div class="pf-stats">'+stat('Rolls',fmt(p.rolls))+stat('Elements found',p.found)+stat('Rebirths',p.rebirths)+stat('True rebirths',p.trb)+stat('Best roll','1 in '+fmt(p.best))+stat('Atomix',p.atomix)+stat('Awakened',p.awakened)+stat('Bosses beaten',p.kills)+'</div>'
-   +'<p class="pf-fav">Strongest Atomix: <b>'+esc(atxName(p.topAtomix))+'</b>'+(p.topLevel?' · level '+Math.min(10,p.topLevel)+(p.topLevel>=11?' · Awakened':''):'')+'</p>';
+  var A=window.PRAtomix, fam=A&&p.topAtomix?A.FAM[A.famOf(p.topAtomix)].c:'#8b6cff', hh=hue(p.name);
+  var h='<div class="pf-card" style="--pc:'+fam+';--ph:'+hh+'"><div class="pf-cover"><div class="pf-av big">'+ini(p.name)+'</div></div>'
+   +'<div class="pf-id"><h3>'+esc(p.name)+(status==='me'?' <em>you</em>':'')+'</h3><div class="pf-pills"><span class="pf-pill">Level '+p.level+'</span><span class="pf-pill">Joined '+new Date(p.joined).toLocaleDateString()+'</span>'+(p.awakened?'<span class="pf-pill gold">'+p.awakened+' Awakened</span>':'')+'</div></div>'
+   +'<div class="pf-stats">'+tile('◎','Rolls',fmt(p.rolls))+tile('⚛','Elements found',p.found)+tile('↻','Rebirths',p.rebirths)+tile('✦','True rebirths',p.trb)+tile('★','Best roll','1 in '+fmt(p.best))+tile('🐉','Atomix',p.atomix)+tile('⚔','Bosses beaten',p.kills||0)+tile('◈','Best square',p.bestSq?('1 in '+fmt(p.bestSq)):'-')+'</div>'
+   +'<div class="pf-fav"><small>Strongest Atomix</small><b>'+esc(atxName(p.topAtomix))+'</b><span>'+(p.topLevel?'Level '+Math.min(10,p.topLevel)+(p.topLevel>=11?' · Awakened':''):'Not upgraded yet')+'</span></div>';
   if(status==='none') h+=p.accepting?'<button type="button" class="buy" data-do="request" data-name="'+esc(p.name)+'">Add friend</button>':'<button type="button" class="buy" disabled>Not accepting requests</button>';
   else if(status==='sent') h+='<button type="button" class="gbtn" data-do="cancel" data-rid="'+rid+'">Request sent · cancel</button>';
-  else if(status==='incoming') h+='<div class="pf-row"><button type="button" class="buy" data-do="accept" data-rid="'+rid+'">Accept</button><button type="button" class="gbtn" data-do="decline" data-rid="'+rid+'">Decline</button></div>';
+  else if(status==='incoming') h+='<div class="pf-inc"><b>'+esc(p.name)+' sent you a friend request</b><div class="pf-row"><button type="button" class="buy" data-do="accept" data-rid="'+rid+'">Accept</button><button type="button" class="gbtn" data-do="decline" data-rid="'+rid+'">Decline</button></div></div>';
   else if(status==='friends') h+='<button type="button" class="gbtn" data-do="remove" data-rid="'+rid+'">Friends · remove</button>';
   return h+'</div>';
 }
 function list(arr,kind){
-  if(!arr.length) return '<p class="info">'+(kind==='in'?'No requests waiting.':kind==='out'?'No requests sent.':'No friends yet. Open someone\'s profile and press Add friend.')+'</p>';
-  return arr.map(function(f){ return '<div class="pf-li"><button type="button" class="pf-name" data-view="'+esc(f.name)+'"><span class="pf-av sm">'+esc(f.name.slice(0,1).toUpperCase())+'</span><b>'+esc(f.name)+'</b><small>Level '+f.level+' · '+f.atomix+' Atomix</small></button>'
+  if(!arr.length) return '<p class="info pf-empty">'+(kind==='in'?'No requests waiting. When someone adds you, it shows up here.':kind==='out'?'No requests sent.':'No friends yet. Find someone in the Find players tab, or tap a name on a leaderboard.')+'</p>';
+  return arr.map(function(f){ return '<div class="pf-li'+(kind==='in'?' inc':'')+'"><button type="button" class="pf-name" data-view="'+esc(f.name)+'"><span class="pf-av sm" style="--ph:'+hue(f.name)+'">'+ini(f.name)+'</span><b>'+esc(f.name)+'</b><small>Level '+f.level+' · '+f.atomix+' Atomix</small></button>'
     +(kind==='in'?'<button type="button" class="buy" data-do="accept" data-rid="'+f.rid+'">Accept</button><button type="button" class="gbtn" data-do="decline" data-rid="'+f.rid+'">Decline</button>':kind==='out'?'<button type="button" class="gbtn" data-do="decline" data-rid="'+f.rid+'">Cancel</button>':'<button type="button" class="gbtn" data-do="remove" data-rid="'+f.rid+'">Remove</button>')+'</div>'; }).join('');
 }
 function render(){

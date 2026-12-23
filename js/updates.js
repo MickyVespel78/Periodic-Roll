@@ -2,6 +2,14 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'3.1',date:'2026-12-23',title:'A real world to fight in',tag:'Biggest update yet',
+  sum:"The Free World got a lot bigger and better looking, and bosses are real fights now. They chase you, they lock you in, and your Atomix has to do the killing. Battle mode is gone.",
+  sec:[
+   {h:'A bigger world',li:["The map is about four times the size, with hills, forests, ponds, mountains in the distance and moving clouds. Paths lead from camp to each of the six regions.","Each region looks the part: meadow flowers, lava and a smoking volcano, lightning storms, glowing swamp wisps, snowfall and a frozen lake, and floating rocks around the Void Rift.","Camp has tents, a well, lamps, a fence and a couple of villagers by the fire. The people, you included, are redrawn with proper arms, legs, hair and a cape."]},
+   {h:'Boss fights',li:["A boss wanders its arena. Step close and it spots you and chases you, but only inside its arena.","Hit it with your Atomix and the arena seals. You can't walk out until one of you goes down. If you really need out, press Esc to give up.","You can't hurt it yourself. Your Atomix does it: J to strike, F for its special, C for its mutation move. Space rolls you out of the way. The boss shows red warnings before every attack, so dodge them.","Bosses get angrier under 40% health. Upgrades and Awakening make your Atomix hit harder and give you more health. Crystals add their own touch."]},
+   {h:'Battle mode is gone',li:["The old battle mode was removed. Atomix fights now happen against bosses in the Free World."]},
+   {h:'Profiles and friends',li:["Profiles have a new look, with a cover, bigger stats and your strongest Atomix.","You can accept or decline a friend request from the Friends list, or by opening the sender's profile. Both work."]}
+  ]},
  {id:'3.0',date:'2026-12-22',title:'Free World',tag:'Biggest update yet',
   sum:"There's a whole world to walk around in now. You play as a person with a scroll, summon your Atomix from it, fight bosses, dig up treasure and collect crystals. Battle mode is gone, and profiles and friends are in.",
   sec:[

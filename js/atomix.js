@@ -226,7 +226,7 @@ function pumpThumbs(){
 let pendingEvo=false, asBase=false;
 const lvView=z=>asBase?Math.min(10,lvOf(z)):lvOf(z);
 let sel=0, filt='all', form=0, ult=false, vmode='inspect';
-function hint(){ const h=$('atxHint'); if(h) h.textContent=fightCfg?'Boss fight: Z attack, X block, F special, C mutation move. Fill your energy, then E starts a Frenzy and R is your Finisher.':vmode==='battle'?'Battle: beat the opponent. Hits fill your energy; at 100% press Ultimate (E). It is a timed Frenzy: your moves change and recharge faster, and the Finisher (R) plays a full cutscene when it lands. With a mutation on, C fires its own big move (30 second cooldown).':'Inspect: walk around with W A S D, drag to look, scroll to zoom. Try every move and form. Start a Frenzy (E), then use the Finisher (R) to see its cutscene. With a mutation on, C fires its own big move.'; }
+function hint(){ const h=$('atxHint'); if(h) h.textContent='Inspect: walk around with W A S D, drag to look, scroll to zoom. Try every move and form. Start a Frenzy (E), then use the Finisher (R) to see its cutscene. With a mutation on, C fires its own big move.'; }
 function onHud(o){ const mv=document.querySelector('.atx-moves'); if(mv) mv.classList.toggle('ulton',!!o.ult);
   document.querySelectorAll('.atx-moves .mv').forEach(b=>{ const a=b.dataset.a;
     if(a==='ult'){ b.style.setProperty('--en',(o.mode==='inspect'?100:o.energy)+'%'); b.classList.toggle('ready',!!o.ultReady); const was=b.classList.contains('on'); b.classList.toggle('on',!!o.ult); b.setAttribute('aria-pressed',String(!!o.ult)); b.disabled=!!o.ult; b.style.setProperty('--f',String(Math.max(0,Math.min(1,o.ultFrac||0)))); const t=b.querySelector('.hgt'); if(t) t.textContent=o.ult?Math.ceil(o.ultLeft||0)+'s':''; if(o.ult&&!was){ b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); } ult=!!o.ult; }
@@ -299,7 +299,7 @@ function view(z){
    +'<div class="atx-stats" style="--gc:'+F.c+'">'+st.map((v,i)=>'<div><span>'+L[i]+'</span><i><b style="width:'+v+'%"></b></i><span>'+v+'</span></div>').join('')+'</div>'
    +'<ul class="atx-ab">'+abs.map(a=>'<li><small>'+a[2]+'</small><b>'+a[0]+'</b>'+a[1]+'</li>').join('')+'</ul>'
    +'<div class="atx-muts">'+ms.map(m=>'<span style="border-color:'+MUT_COL[m[0]]+'">'+mname(m[0])+' ×'+m[1]+'</span>').join('')+(given(z).length?'<span class="gift">Gift from the owner</span>':'')+'</div>';
-  load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=tname(M,z,f)+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:fightCfg?'battle':'inspect',inspectOnly:!fightCfg,boss:fightCfg&&fightCfg.boss,crystal:attunedOf(z,form),infoOf,onHud,onMode:m=>{ vmode=m; hint(); },onBossEnd:win=>endFight(win)}); viewer.show(z,inf,form,ult,lvView(z),pendingEvo); pendingEvo=false; hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
+  load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=tname(M,z,f)+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:'inspect',inspectOnly:true,crystal:attunedOf(z,form),infoOf,onHud,onMode:m=>{ vmode=m; hint(); }}); viewer.show(z,inf,form,ult,lvView(z),pendingEvo); pendingEvo=false; hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
 }
 let toastT=null;
 function toast(t){ const el=$('atxToast'); if(!el||!t) return; el.textContent=t; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('go'),1400); }
@@ -309,12 +309,8 @@ function doMove(a){
   if(a==='ult'){ ult=viewer.isUlt(); const u=document.querySelector('.mv.ul'); if(u){ u.classList.toggle('on',ult); u.setAttribute('aria-pressed',String(ult)); } }
   toast(lbl);
 }
-let fightCfg=null;
 const attunedOf=(z,f)=>{ const a=window.PRFW&&PRFW.att; return (a&&a[z+':'+(f||0)])||null; };
-function endFight(win){ const c=fightCfg; if(!c) return; fightCfg=null; const pn=$('atxPanel'); pn.classList.remove('fight'); open(false); try{ c.onEnd(!!win); }catch(e){ console.error(e); } }
-function fight(cfg){ fightCfg=cfg; sel=cfg.z; form=cfg.form||0; ult=false; asBase=false; $('atxPanel').classList.add('fight'); open(true); }
 function open(o){
-  if(!o&&fightCfg){ const c=fightCfg; fightCfg=null; $('atxPanel').classList.remove('fight'); try{ c.onEnd(false,true); }catch(e){} }
   const pn=$('atxPanel'), b=$('atxBtn'); pn.hidden=!o; b.setAttribute('aria-expanded',String(o));
   if(o){ if(sel&&!unlocked(sel)) sel=0; grid(); view(sel); }
   else if(viewer){ viewer.dispose(); viewer=null; }
@@ -342,6 +338,6 @@ function init(){
     const ub=e.target.closest('.atx-upbtn'); if(ub&&!ub.disabled){ ub.disabled=true; const z=+ub.dataset.z; G().upgradeAtx(z).then(()=>{ if(lvOf(z)>=UPN+1){ pendingEvo=true; asBase=false; } view(sel); toast(lvOf(z)>=UPN+1?'AWAKENED':'Upgraded to level '+lvOf(z)); },err=>{ ub.disabled=false; toast(err&&err.message||'Could not upgrade'); }); }
   });
 }
-window.PRAtomix={SIG,famOf,unlocked,formsOf,open,fight,infoOf,lvOf,mname,MUT_COL,attunedOf,FAM};
+window.PRAtomix={SIG,famOf,unlocked,formsOf,open,infoOf,lvOf,mname,MUT_COL,attunedOf,FAM};
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
