@@ -95,6 +95,7 @@ var UPDATES=[
 ];
 /* Notice log: small fixes and tweaks. Only big updates go in UPDATES above. Newest first. */
 var NOTICES=[
+ {d:'2026-12-24',t:"The Free World is closed for now while we work on it. Your crystals and progress are saved."},
  {d:'2026-12-23',t:"Snakes (the cobra and Seaborgium) now uncoil when they walk and slither along their whole body with the head in front, then curl back up when they stop. The block now raises a faceted shield in front of the Atomix while it braces. In the Free World your Atomix fights bosses by itself with 400 health and comes back 60 seconds after being knocked out. Space no longer does anything, and the dodge roll is gone."},
  {d:'2026-12-21',t:"Redid all the sound effects so they sound like hits, metal and air instead of beeps. Snakes and Seaborgium now slither when you walk instead of hopping. The mutation move cooldown is 30 seconds everywhere, and Frenzy doesn't speed it up. The Finisher has more flashes: strobes while it charges and a burst on impact."},
  {d:'2026-12-15',t:"Every creature has its own basic attack now: claw rakes, horn sweeps, ground slams, tongue lashes, venom bites, stinger stabs and beak flurries. In AI battles the stronger mutation takes the arena, and a tie splits it in half. Awakened Atomix keep their mutation's world and special, with gold on top. Seaborgium's Black Hole ultimate no longer puts the black hole on its head."},

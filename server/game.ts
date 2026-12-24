@@ -131,6 +131,11 @@ Deno.serve(async (req) => {
     const uid = u.user.id;
     const body = await req.json().catch(() => ({}));
     const act = String(body.action || "");
+    // The Free World is closed for now: only accounts in the owners table can use its actions.
+    if (act.startsWith("fw")) {
+      const { data: own } = await admin.from("owners").select("user_id").eq("user_id", uid).maybeSingle();
+      if (!own) return j({ error: "The Free World is closed for now." }, 403);
+    }
     const G = await eng();
     const { data: row } = await admin.from("saves").select("data").eq("user_id", uid).maybeSingle();
     const S = fresh(); let t = 0, bu = 0, pb = false;

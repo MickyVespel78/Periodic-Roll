@@ -17,7 +17,7 @@
 <script>try{var t=localStorage.getItem("periodic-roll-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <link rel="stylesheet" href="css/style.css?v=24">
 <link rel="stylesheet" href="css/v24.css?v=24">
-<link rel="stylesheet" href="css/v30.css?v=30">
+<link rel="stylesheet" href="css/v30.css?v=31">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
     <button type="button" class="dk" id="logBtn" aria-expanded="false" aria-controls="logPanel"><svg><use href="#i-news"/></svg>Updates<span class="qdot" id="logDot" hidden></span></button>
     <button type="button" class="dk" id="qBtn" aria-expanded="false" aria-controls="qPanel"><svg><use href="#i-flag"/></svg>Quests<span class="qdot" id="qDot" hidden></span></button>
     <button type="button" class="dk" id="rarBtn" aria-expanded="false" aria-controls="rarPanel"><svg><use href="#i-dice"/></svg>Rarity guide</button>
-    <button type="button" class="dk fwb" id="fwBtn"><svg><use href="#i-globe"/></svg>Free World</button>
+    <button type="button" class="dk fwb" id="fwBtn" hidden><svg><use href="#i-globe"/></svg>Free World</button>
     <button type="button" class="dk" id="pfBtn" aria-expanded="false" aria-controls="pfPanel"><svg><use href="#i-user"/></svg>Profile<span class="qdot" id="pfBtnDot" hidden></span></button>
     <button type="button" class="dk" id="setBtn" aria-expanded="false" aria-controls="setPanel"><svg><use href="#i-gear"/></svg>Settings</button>
     <button type="button" class="dk own" id="ownBtn" hidden><svg><use href="#i-crown"/></svg>Owner</button>
@@ -171,7 +171,7 @@
 <div id="atxPanel" class="rar" hidden role="dialog" aria-modal="true" aria-labelledby="atxTitle">
   <div class="rar-card atx-card">
     <div class="sec-head"><h2 id="atxTitle">Atomix <em class="beta">beta</em></h2><button type="button" class="gbtn" id="atxClose">Close</button></div>
-    <p class="info">Every element has its own Atomix. Get any mutation on an element to unlock it. Walk it around here with W A S D, then take it into the Free World to fight bosses and find crystals.</p>
+    <p class="info">Every element has its own Atomix. Get any mutation on an element to unlock it. Walk it around here with W A S D.</p>
     <div class="atx-filter" role="group" aria-label="Filter Atomix"><button type="button" class="gbtn on" data-f="all">All</button><button type="button" class="gbtn" data-f="got">Unlocked</button><span class="info" id="atxCount"></span></div>
     <div class="atx-body">
       <div class="atx-grid" id="atxGrid"></div>
