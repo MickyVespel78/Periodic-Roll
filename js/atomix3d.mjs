@@ -1,5 +1,6 @@
 /* Atomix 3D: the arena, mutation forms, Ultimate mode, move effects and the practice battle.
    Beasts come from atomix-beasts.mjs. */
+import { createBloom } from './bloom.mjs';
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { V, rng, canvasTex, dotTex, F, M, put, geo, OCT, DOD, ICO, buildBeast, animateBeast, TYPE_NAME, kindOf, preloadModel, modelKeyFor } from './atomix-beasts.mjs';
@@ -102,19 +103,21 @@ function chessPiece(kind, mat) {
 /* ---------- AWAKENING: the evolved body. New geometry on top of the beast, not just a recolour ---------- */
 function awaken(B) {
   B.root.scale.multiplyScalar(1.25);
-  tint(B, ['accent', 'horn'], '#ffd76a', 0.92, { metal: 0.95, rough: 0.2, e: '#ffb000', ei: 0.75 });
-  tint(B, ['fin', 'mane'], '#ffe9a8', 0.5, { e: '#ffcf4a', ei: 0.55 });
-  tint(B, ['body'], '#2b1d0a', 0.2, { em: cracksTex(), e: '#ffb800', ei: 1.1 });
-  tint(B, ['eye', 'glow'], '#fff6c8', 0.95, { e: '#fff1a8', ei: 3.2 });
-  tint(B, ['belly'], '#fff0c4', 0.3, { e: '#ffcf4a', ei: 0.25 });
+  /* gold on the trim only, so the creature keeps its own colours */
+  tint(B, ['horn'], '#ffd76a', 0.85, { metal: 0.95, rough: 0.22, e: '#ffb000', ei: 0.45 });
+  tint(B, ['accent'], '#ffd76a', 0.45, { metal: 0.9, rough: 0.25, e: '#ffb000', ei: 0.2 });
+  tint(B, ['body'], '#2b1d0a', 0.08, { em: cracksTex(), e: '#ffb800', ei: 0.45 });
+  tint(B, ['eye', 'glow'], '#fff6c8', 0.7, { e: '#fff1a8', ei: 1.6 });
   const gold = F('#ffd76a', { e: '#ffa800', ei: 0.5, m: 0.95, r: 0.22 }), goldD = F('#c0902f', { e: '#7a4a00', ei: 0.3, m: 0.9, r: 0.35 });
-  crown(B, '#ffd76a', 11); halo(B, 0.5, '#ffe7a0', 0.7, 1.2);
+  crown(B, '#ffd76a', 9); halo(B, 0.42, '#ffe7a0', 1.25, 1.2);
   /* a tall second crown of blades and a flame of light above the head */
   const tiara = new THREE.Group(); for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(geo('awsp', () => new THREE.OctahedronGeometry(1).scale(0.07, 0.55, 0.05).translate(0, 0.55, 0)), gold); sp.rotation.z = (i - 2) * 0.28; sp.position.x = (i - 2) * 0.09; sp.scale.y = 1 - Math.abs(i - 2) * 0.18; tiara.add(sp); }
-  tiara.position.y = 0.38; attach(B, B.anchors.top || B.anchors.head, tiara);
+  tiara.position.y = 0.62; tiara.scale.setScalar(0.62); attach(B, B.anchors.top || B.anchors.head, tiara);
   /* spiked pauldrons on the shoulders */
-  const shoulders = (B.anchors.back.length ? B.anchors.back : [B.anchors.center]).slice(0, 4);
-  shoulders.forEach((a, i) => { const g = new THREE.Group(); const pl = new THREE.Mesh(geo('awpl', () => new THREE.IcosahedronGeometry(1, 0).scale(0.28, 0.16, 0.28)), goldD); g.add(pl); for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(geo('awps', () => new THREE.ConeGeometry(0.07, 0.34, 5).translate(0, 0.17, 0)), gold); sp.rotation.z = (k - 1) * 0.55; sp.position.y = 0.08; g.add(sp); } g.position.y = 0.12; attach(B, a, g); });
+  B.root.updateMatrixWorld(true);
+  const headAt = (B.anchors.top || B.anchors.head).getWorldPosition(new THREE.Vector3());
+  const shoulders = B.anchors.back.filter(a => a.getWorldPosition(new THREE.Vector3()).distanceTo(headAt) > 2.2 * B.root.scale.x).slice(0, 2);
+  shoulders.forEach((a, i) => { const g = new THREE.Group(); g.scale.setScalar(0.7); const pl = new THREE.Mesh(geo('awpl', () => new THREE.IcosahedronGeometry(1, 0).scale(0.28, 0.16, 0.28)), goldD); g.add(pl); for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(geo('awps', () => new THREE.ConeGeometry(0.07, 0.34, 5).translate(0, 0.17, 0)), gold); sp.rotation.z = (k - 1) * 0.55; sp.position.y = 0.08; g.add(sp); } g.position.y = 0.12; attach(B, a, g); });
   /* solid wings of gold feathers, three tiers each, flapping slowly */
   const anchor = B.anchors.back[0] || B.anchors.center, wings = [];
   for (const sd of [-1, 1]) {
@@ -326,7 +329,7 @@ const FORM_ARENA = {
   13: { a: '#05080a', b: '#00ff9c', c: '#ff2a6d', sky1: '#04140f', sky2: '#000000', pil: '#0a2a20', fog: '#02080a', prop: 'glitch' },
   14: { a: '#0f1f1c', b: '#26c2a3', c: '#eef7f3', sky1: '#1f4f48', sky2: '#07130f', pil: '#e8f5f1', fog: '#143a34', prop: 'chess' }
 };
-const THEME_AW = { a: '#3a2a08', b: '#ffd76a', c: '#fff3c4', sky1: '#ffe8a0', sky2: '#7a4a10', pil: '#ffd76a', fog: '#a8782a', prop: 'sanctum' };
+const THEME_AW = { a: '#241804', b: '#c8982e', c: '#ffe7a0', sky1: '#7a5618', sky2: '#140c02', pil: '#ffd76a', fog: '#3a2708', prop: 'sanctum' };
 const bandsTex = (c1, c2, c3) => canvasTex(256, 128, (g, w, h) => { g.fillStyle = c1; g.fillRect(0, 0, w, h); const R = rng(4); for (let i = 0; i < 16; i++) { g.fillStyle = i % 3 ? c2 : c3; g.globalAlpha = 0.35 + R() * 0.4; g.fillRect(0, R() * h, w, 3 + R() * 12); } g.globalAlpha = 1; });
 const jagTex = () => tx('jag', () => canvasTex(128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const R = rng(8); g.strokeStyle = '#fff'; g.lineWidth = 6; g.shadowColor = '#fff'; g.shadowBlur = 12; g.beginPath(); let x = w / 2; g.moveTo(x, 0); for (let y = 0; y < h; y += 22) { x = Math.min(w - 20, Math.max(20, x + (R() - 0.5) * 34)); g.lineTo(x, y); } g.stroke(); }));
 function addProp(g, anims, kind, T, B) {
@@ -674,6 +677,7 @@ export function createViewer(host, opts = {}) {
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement);
+  const bloom = createBloom(renderer, { strength: 0.62, cut: 1.05 });
   const scene = new THREE.Scene(); scene.environment = envMap(renderer);
   scene.add(new THREE.HemisphereLight('#e6efff', '#30283a', 1.0));
   const key = new THREE.DirectionalLight('#fff6e8', 2.6); key.position.set(3, 7, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -3 }); key.shadow.bias = -0.0006; scene.add(key);
@@ -743,7 +747,7 @@ export function createViewer(host, opts = {}) {
   function frame(reset) {
     const w = host.clientWidth || 300, h = host.clientHeight || 300, asp = w / h;
     if (mode === 'battle') { const d = Math.max(6.6, 4.1 / (Math.tan(THREE.MathUtils.degToRad(20)) * asp)); if (reset) { cam.position.set(0, 2.5 + d * 0.12, d); ctl.target.set(0, 1.0, 0); } ctl.autoRotate = false; }
-    else { if (reset) { cam.position.set(2.3, 1.95, 4.3); ctl.target.set(0, 1.05, 0); } ctl.autoRotate = !(me && isSea(me)); ctl.autoRotateSpeed = 0.9; }
+    else { if (reset) { const k = me && me.aw ? 1.24 : 1; cam.position.set(2.3 * k, 1.95 * k, 4.3 * k); ctl.target.set(0, 1.05 * k, 0); } ctl.autoRotate = !(me && isSea(me)); ctl.autoRotateSpeed = 0.9; }
     ctl.update();
   }
   function resize() { const w = host.clientWidth || 300, h = host.clientHeight || 300; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); frame(false); }
@@ -1115,14 +1119,14 @@ export function createViewer(host, opts = {}) {
     if (me && isSea(me)) ctl.autoRotate = false; else if (mode === 'inspect' && !ctl.autoRotate && performance.now() - userMoved > 4000) ctl.autoRotate = true;
     ctl.update();
     const sh = (window.PRSettings && !PRSettings.get('shake')) ? 0 : shakeA; shakeA = Math.max(0, shakeA - dt * 1.4); const off = V((Math.random() - .5) * sh * 0.3, (Math.random() - .5) * sh * 0.3, 0); cam.position.add(off);
-    renderer.render(scene, cam); cam.position.sub(off);
+    bloom.render(scene, cam); cam.position.sub(off);
     hudT -= dt; if (hudT <= 0) { hudT = 0.08; updHud(); }
   }
   function start() { if (running) return; running = true; last = 0; loop(); }
   function setMode(m) { if (m === mode) return; endCine(); mode = m; clearTimers(); fx.clear(); over.hidden = true; over_ = false; if (me) { if (me.ultT > 0) { me.ultT = 0; applyForm(me.B, me.form, false); } me.hp = me.st.max; me.en = 0; me.dead = 0; me.move = null; me.off = 0; }
     if (mode === 'battle' && (!foe || foe.dead)) { wins = 0; round = 1; newFoe(); } if (opts.onMode) opts.onMode(mode); place(); updHud(true); }
   modeBar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
-  function dispose() { disposed = true; document.removeEventListener('keydown', onWDown, true); document.removeEventListener('keyup', onWUp, true); window.removeEventListener('blur', onWBlur); document.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('webkitfullscreenchange', onFsChange); if (isFs()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } fsTarget().classList.remove('fs-fake'); document.documentElement.classList.remove('atx-fs'); cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
+  function dispose() { disposed = true; bloom.dispose(); document.removeEventListener('keydown', onWDown, true); document.removeEventListener('keyup', onWUp, true); window.removeEventListener('blur', onWBlur); document.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', onFsChange); document.removeEventListener('webkitfullscreenchange', onFsChange); if (isFs()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } } fsTarget().classList.remove('fs-fake'); document.documentElement.classList.remove('atx-fs'); cancelAnimationFrame(raf); running = false; ro.disconnect(); clearTimers(); fx.clear(); dropFighter(me); dropFighter(foe); me = foe = null; if (arena) disposeObj(arena.g); ctl.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); host.innerHTML = ''; }
   resize();
   return { show, evolve: () => { if (me) show(me.z, me.info, me.form, false, 11, true); }, act, dispose, setMode, mode: () => mode, isUlt: () => !!(me && me.ultT > 0), special: () => me ? specialOf(me.B) : '' };
 }

@@ -271,7 +271,6 @@ function upBlock(z){
    +(aw?'<div class="fg-evo"><div><b>Awakened form</b><small>Gold armour, a double crown, solid wings of gold feathers, a wheel of blades, a halo and a rune circle. Its arena becomes a golden sanctum.</small></div><div class="fg-evb"><button type="button" class="gbtn" data-evo="1">Watch the evolution</button><button type="button" class="gbtn" data-awt="1">'+(asBase?'Show awakened form':'Show base form')+'</button></div></div>':'')
    +'</section>';
 }
-function crystalLine(z){ const k=attunedOf(z,form), CR=(X3&&X3.CRYSTAL)||{}; if(k&&CR[k]) return '<p class="atx-crystal" style="--cc:'+CR[k].c+'"><b>'+CR[k].n+' crystal attuned.</b> +25% damage and a '+CR[k].n.toLowerCase()+' touch on every hit.</p>'; return '<p class="atx-crystal none">No crystal attuned to this form. Find crystals in the Free World.</p>'; }
 function view(z){
   const g=G(), box=$('atxView');
   if(viewer){ viewer.dispose(); viewer=null; }
@@ -294,7 +293,7 @@ function view(z){
    +'</div><p class="atx-hint" id="atxHint"></p></div>'
    +'<div class="atx-h"><h3>'+SIG[z-1][0]+'</h3><span class="sym">'+z+' · '+g.SYM[z-1]+' · '+g.NAME[z-1]+'</span></div>'
    +'<span class="atx-type" style="--gc:'+F.c+'">'+(Xt?Xt.t:(X3?tname(X3,z,f):''))+' · '+F.t+'</span>'
-   +'<p class="atx-flavor">'+(Xt?Xt.fl:F.fl)+'</p>'+crystalLine(z)
+   +'<p class="atx-flavor">'+(Xt?Xt.fl:F.fl)+'</p>'+""
    +upBlock(z)
    +'<div class="atx-stats" style="--gc:'+F.c+'">'+st.map((v,i)=>'<div><span>'+L[i]+'</span><i><b style="width:'+v+'%"></b></i><span>'+v+'</span></div>').join('')+'</div>'
    +'<ul class="atx-ab">'+abs.map(a=>'<li><small>'+a[2]+'</small><b>'+a[0]+'</b>'+a[1]+'</li>').join('')+'</ul>'

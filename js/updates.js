@@ -2,7 +2,14 @@
 (function(){
 'use strict';
 var UPDATES=[
- {id:'3.1',date:'2026-12-23',title:'A real world to fight in',tag:'Biggest update yet',
+ {id:'3.2',date:'2026-12-26',title:'Fifteen new bodies',tag:'Biggest update yet',
+  sum:"Every Atomix was rebuilt from scratch. Sharper shapes, many more scales, plates and feathers, and a soft glow on anything that should shine. Same creatures, same attacks, much nicer to look at.",
+  sec:[
+   {h:'All 15 rebuilt',li:["Every creature has a new model, from the sea serpent's scales and gold bands to the golem's rocks and the mammoth's armour.","They also download faster than the old ones."]},
+   {h:'The rooster and the eagle',li:["The rooster kept its beret and baguette. It now struts with a head bob, pecks, crows and swings the baguette like a sword.","The eagle still wears the flag on its wings. It beats them properly now, glides, looks around and screeches."]},
+   {h:'Glow and Awakening',li:["Eyes, crystals and other bright parts now glow softly.","Awakened forms keep more of their own colours, and the gear no longer covers their faces."]}
+  ]},
+ {id:'3.1',date:'2026-12-23',title:'A real world to fight in',tag:'Big update',
   sum:"The Free World got a lot bigger and better looking, and bosses are real fights now. They chase you, they lock you in, and your Atomix has to do the killing. Battle mode is gone.",
   sec:[
    {h:'A bigger world',li:["The map is about four times the size, with hills, forests, ponds, mountains in the distance and moving clouds. Paths lead from camp to each of the six regions.","Each region looks the part: meadow flowers, lava and a smoking volcano, lightning storms, glowing swamp wisps, snowfall and a frozen lake, and floating rocks around the Void Rift.","Camp has tents, a well, lamps, a fence and a couple of villagers by the fire. The people, you included, are redrawn with proper arms, legs, hair and a cape."]},
