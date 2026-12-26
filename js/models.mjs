@@ -55,6 +55,7 @@ function makeMat(m, nameOfMesh) {
     o.color = c.clone().multiplyScalar(0.18); o.emissive = e; o.emissiveIntensity = Math.min(1.35, Math.max(0.6, (m.ei || 1) * 0.5)); o.envMapIntensity = 0.3;
   }
   const mt = new THREE.MeshStandardMaterial(o);
+  mt.name = m.n;
   if (m.a < 0.98) { mt.transparent = true; mt.opacity = Math.max(0.22, m.a); mt.depthWrite = false; mt.side = THREE.DoubleSide; }
   mt.userData.role = m.role;
   void lin;
