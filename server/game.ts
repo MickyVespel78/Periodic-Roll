@@ -103,23 +103,32 @@ function view(S: any, now: number) {
 
 // ---- Free World: crystals from bosses and treasure, a shop, and crystal attunement ----
 const CRYS = ["earth", "water", "fire", "ice", "thunder", "light", "dark", "void"];
-const REGIONS: Record<string, { tier: number; w: Record<string, number> }> = {
-  meadow: { tier: 1, w: { earth: 45, water: 20, light: 25, thunder: 5, fire: 5 } },
-  ember: { tier: 2, w: { fire: 50, earth: 25, thunder: 15, dark: 10 } },
-  storm: { tier: 3, w: { thunder: 45, ice: 20, light: 20, water: 10, void: 5 } },
-  marsh: { tier: 3, w: { dark: 45, water: 25, earth: 15, void: 15 } },
-  frost: { tier: 4, w: { ice: 45, water: 25, light: 20, thunder: 10 } },
-  rift: { tier: 5, w: { void: 40, dark: 30, thunder: 15, fire: 10, light: 5 } },
+const REGIONS: Record<string, { tier: number; cr: string }> = {
+  meadow: { tier: 1, cr: "earth" }, ember: { tier: 2, cr: "fire" }, tide: { tier: 2, cr: "water" }, storm: { tier: 3, cr: "thunder" },
+  marsh: { tier: 3, cr: "dark" }, sun: { tier: 3, cr: "light" }, frost: { tier: 4, cr: "ice" }, rift: { tier: 5, cr: "void" },
+};
+const DROP = 0.125, DIG_DROP = 0.05, SWAP_COST = 1000000;
+// weapons and armor you buy with shards. The starter set is free.
+const GEAR: Record<string, { slot: "w" | "a"; price: number }> = {
+  fists: { slot: "w", price: 0 }, sword: { slot: "w", price: 0 }, spear: { slot: "w", price: 500000 }, axe: { slot: "w", price: 1500000 }, fang: { slot: "w", price: 5000000 },
+  cloth: { slot: "a", price: 0 }, leather: { slot: "a", price: 300000 }, iron: { slot: "a", price: 1500000 }, scale: { slot: "a", price: 6000000 },
 };
 const CR_PRICE: Record<string, number> = { earth: 4000, water: 4000, fire: 7000, ice: 7000, thunder: 10000, light: 12000, dark: 12000, void: 35000, harmony: 120000 };
-const BOSS_CD = 90000;
-const pickCr = (rg: string) => { const w = REGIONS[rg].w; let t = 0; for (const k in w) t += w[k]; let r = Math.random() * t; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return "earth"; };
-const fwOf = (S: any) => { const F = S.fw && typeof S.fw === "object" ? S.fw : (S.fw = {}); F.cr = F.cr || {}; F.att = F.att || {}; F.dug = F.dug || {}; F.boss = F.boss || {}; F.kills = F.kills || 0; return F; };
+const BOSS_CD = 120000;
+const fwOf = (S: any) => {
+  const F = S.fw && typeof S.fw === "object" ? S.fw : (S.fw = {});
+  F.cr = F.cr || {}; F.dug = F.dug || {}; F.boss = F.boss || {}; F.kills = F.kills || 0;
+  // crystals no longer go on an Atomix: hand back any that were attuned
+  if (F.att) { for (const k in F.att) { const c = F.att[k]; F.cr[c] = (F.cr[c] || 0) + 1; if (!k.endsWith(":0")) F.cr.harmony = (F.cr.harmony || 0) + 1; } delete F.att; }
+  const g = F.gear || (F.gear = { own: {}, w: "sword", a: "cloth", wc: "", ac: "" });
+  g.own.fists = g.own.sword = g.own.cloth = 1;
+  return F;
+};
 const addCr = (F: any, k: string, n = 1) => { F.cr[k] = (F.cr[k] || 0) + n; };
 function fwView(S: any, now: number) {
   const F = fwOf(S), d = String(dayId(now)), boss: any = {};
   for (const rg in REGIONS) { const l = (F.boss[rg] || 0) + BOSS_CD - now; if (l > 0) boss[rg] = l; }
-  return { cr: F.cr, att: F.att, day: dayId(now), dug: Object.keys(F.dug).filter((k) => k.startsWith(d + ":")), boss, kills: F.kills };
+  return { cr: F.cr, gear: F.gear, comp: F.comp || 0, day: dayId(now), dug: Object.keys(F.dug).filter((k) => k.startsWith(d + ":")), boss, kills: F.kills };
 }
 
 Deno.serve(async (req) => {
@@ -236,15 +245,14 @@ Deno.serve(async (req) => {
       const rg = String(body.region || ""), R = REGIONS[rg]; if (!R) return j({ error: "Unknown region." }, 400);
       const F = fwOf(S);
       if (body.phase === "start") {
-        const left = (F.boss[rg] || 0) + BOSS_CD - now; if (left > 0) return j({ error: "The boss is still recovering. Back in " + Math.ceil(left / 1000) + "s." }, 400);
+        const left = (F.boss[rg] || 0) + BOSS_CD - now; if (left > 0) return j({ error: "The dragon is still recovering. Back in " + Math.ceil(left / 1000) + "s." }, 400);
         F.bt = { r: rg, t: now };
       } else {
         const bt = F.bt; F.bt = null;
         if (body.win) {
           if (!bt || bt.r !== rg || now - bt.t < 8000 || now - bt.t > 30 * 60000) return j({ error: "That fight could not be counted." }, 400);
-          const loot: any = {}, n = 2 + (Math.random() < 0.5 ? 1 : 0) + (R.tier >= 4 ? 1 : 0);
-          for (let i = 0; i < n; i++) { const k = pickCr(rg); addCr(F, k); loot[k] = (loot[k] || 0) + 1; }
-          if (Math.random() < 0.03 + 0.01 * R.tier) { addCr(F, "harmony"); loot.harmony = 1; }
+          const loot: any = {};
+          if (Math.random() < DROP) { addCr(F, R.cr); loot[R.cr] = 1; }
           const sh = Math.round(15000 * R.tier + Math.random() * 10000); S.shards = (S.shards || 0) + sh;
           F.boss[rg] = now; F.kills++; out.loot = { cr: loot, shards: sh };
         }
@@ -257,10 +265,9 @@ Deno.serve(async (req) => {
       if (F.dug[key]) return j({ error: "You already dug this one today." }, 400);
       for (const k of Object.keys(F.dug)) if (!k.startsWith(d + ":")) delete F.dug[k];
       F.dug[key] = 1;
-      const loot: any = {}, n = 1 + (Math.random() < 0.35 ? 1 : 0);
-      for (let k = 0; k < n; k++) { const c = pickCr(rg); addCr(F, c); loot[c] = (loot[c] || 0) + 1; }
-      if (Math.random() < 0.05) { addCr(F, "harmony"); loot.harmony = 1; }
-      let sh = 0; if (Math.random() < 0.3) { sh = Math.round(6000 + Math.random() * 12000); S.shards = (S.shards || 0) + sh; }
+      const loot: any = {};
+      if (Math.random() < DIG_DROP) { addCr(F, R.cr); loot[R.cr] = 1; }
+      const sh = Math.round(6000 + Math.random() * 12000); S.shards = (S.shards || 0) + sh;
       out.loot = { cr: loot, shards: sh };
     }
     else if (act === "fwsell") {
@@ -269,15 +276,29 @@ Deno.serve(async (req) => {
       if ((F.cr[k] || 0) < n) return j({ error: "You don't have that many." }, 400);
       F.cr[k] -= n; const g = n * CR_PRICE[k]; S.shards = (S.shards || 0) + g; out.sold = g;
     }
-    else if (act === "fwattune") {
-      const F = fwOf(S), z = Math.floor(Number(body.z)), form = Math.floor(Number(body.form) || 0), k = String(body.type || "");
-      if (!(z >= 1 && z <= 118) || !atxUnlocked(S, z)) return j({ error: "That Atomix is locked." }, 400);
+    else if (act === "fwbuy") {
+      const F = fwOf(S), id = String(body.id || ""), it = GEAR[id]; if (!it) return j({ error: "The shop doesn't sell that." }, 400);
+      if (!F.gear.own[id]) {
+        if ((S.shards || 0) < it.price) return j({ error: "Not enough shards." }, 400);
+        S.shards -= it.price; F.gear.own[id] = 1;
+      }
+      F.gear[it.slot] = id;
+    }
+    else if (act === "fwimbue") {
+      const F = fwOf(S), slot = String(body.slot || ""), k = String(body.type || "");
+      if (slot !== "w" && slot !== "a") return j({ error: "Pick your weapon or armor." }, 400);
       if (CRYS.indexOf(k) < 0) return j({ error: "Pick an element crystal." }, 400);
-      if (form < 0 || form > 14) return j({ error: "Unknown form." }, 400);
-      if (form > 0 && !(mutMap(S, form) && mutMap(S, form)[z])) return j({ error: "You don't have that form yet." }, 400);
       if ((F.cr[k] || 0) < 1) return j({ error: "You don't have that crystal." }, 400);
-      if (form > 0) { if ((F.cr.harmony || 0) < 1) return j({ error: "This crystal is unable to coexist with a mutation. You need a Harmony Crystal." }, 400); F.cr.harmony--; }
-      F.cr[k]--; F.att[z + ":" + form] = k;
+      F.cr[k]--; F.gear[slot + "c"] = k;
+    }
+    else if (act === "fwswap") {
+      const F = fwOf(S), z = Math.floor(Number(body.z));
+      if (!(z >= 1 && z <= 118) || !atxUnlocked(S, z)) return j({ error: "That Atomix is locked." }, 400);
+      if (F.comp && F.comp !== z) {
+        if ((S.shards || 0) < SWAP_COST) return j({ error: "Changing your Atomix costs 1,000,000 shards." }, 400);
+        S.shards -= SWAP_COST; out.swapped = SWAP_COST;
+      }
+      F.comp = z;
     }
     else if (act === "reset") { const k = { shards: S.shards, ach: S.ach, achc: S.achc, fw: S.fw, qs: S.qs, atxl: S.atxl }; Object.assign(S, fresh(), k); bu = 0; pb = false; }
     else return j({ error: "unknown action" }, 400);
