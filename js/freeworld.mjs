@@ -578,6 +578,19 @@ function makeWorld() {
   const up = e => { const k = e.key.toLowerCase(); state.keys.delete(k); };
   const blur = () => state.keys.clear();
   window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', blur);
+  /* phones get a thumb stick, a run toggle and a use button */
+  let joy = null, runB = null, useB = null, pinch = 0;
+  if (window.PRTouch && PRTouch.is) {
+    joy = PRTouch.stick(root, 'fw-stick');
+    const box = document.createElement('div'); box.className = 'fw-tc'; root.appendChild(box);
+    useB = PRTouch.button(box, 'Use', () => { if (!state.modal) interact(); });
+    runB = PRTouch.button(box, 'Run', b => { state.run = !state.run; b.classList.toggle('lit', state.run); });
+    useB.hidden = true; hint.addEventListener('click', () => { if (!state.modal) interact(); });
+    const tp = new Map();
+    cv.addEventListener('pointerdown', e => tp.set(e.pointerId, e));
+    cv.addEventListener('pointermove', e => { if (!tp.has(e.pointerId)) return; tp.set(e.pointerId, e); if (tp.size === 2) { const [a, b] = [...tp.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) state.dist = Math.max(3.5, Math.min(18, state.dist - (d - pinch) * 0.03)); pinch = d; drag = null; } });
+    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { tp.delete(e.pointerId); pinch = 0; }));
+  }
   let drag = null;
   cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => { if (!drag) return; const s = (window.PRSettings ? PRSettings.get('sens') : 1) * 0.005; state.yaw -= (e.clientX - drag.x) * s; state.pitch = Math.max(0.08, Math.min(1.25, state.pitch + (e.clientY - drag.y) * s)); drag.x = e.clientX; drag.y = e.clientY; });
@@ -607,10 +620,10 @@ function makeWorld() {
     for (const k in P.cd) P.cd[k] = Math.max(0, P.cd[k] - dt); P.rcd = Math.max(0, P.rcd - dt); P.inv = Math.max(0, P.inv - dt); P.hurt = Math.max(0, P.hurt - dt); P.cast = Math.max(0, P.cast - dt * 1.4); state.shake = Math.max(0, state.shake - dt * 1.6);
     /* move */
     let mx = 0, mz = 0; const K = state.keys;
-    if (!state.modal && !P.dead) { if (K.has('w')) mz += 1; if (K.has('s')) mz -= 1; if (K.has('d')) mx += 1; if (K.has('a')) mx -= 1; }
+    if (!state.modal && !P.dead) { if (K.has('w')) mz += 1; if (K.has('s')) mz -= 1; if (K.has('d')) mx += 1; if (K.has('a')) mx -= 1; if (joy && joy.v.mag > 0.18) { mx += joy.v.x; mz -= joy.v.y; } }
     const fwd = V(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)), rgt = V(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
     const dir = V().addScaledVector(fwd, mz).addScaledVector(rgt, mx); const moving = dir.lengthSq() > 0;
-    const run = K.has('shift') ? 1 : 0, sp = moving ? (run ? 9.5 : 5.4) : 0;
+    const run = K.has('shift') || state.run ? 1 : 0, sp = moving ? (run ? 9.5 : 5.4) : 0;
     { if (moving) { dir.normalize(); you.face = Math.atan2(dir.x, dir.z); } you.vel.lerp(dir.multiplyScalar(sp), 1 - Math.exp(-dt * 12)); }
     you.pos.x += you.vel.x * dt; you.pos.z += you.vel.z * dt;
     const dd = Math.hypot(you.pos.x, you.pos.z); if (dd > WORLD_R) { you.pos.x *= WORLD_R / dd; you.pos.z *= WORLD_R / dd; }
@@ -653,6 +666,7 @@ function makeWorld() {
     { const nr = Math.hypot(you.pos.x - 4.6, you.pos.z + 3.4) < 14; merchant.g.rotation.y += ((nr ? Math.atan2(you.pos.x - 4.6, you.pos.z + 3.4) : 2.7) - merchant.g.rotation.y) * Math.min(1, dt * 3); } poseHuman(merchant, 0, 0, T, 0, 0); folk.forEach((n, i) => poseHuman(n, 0, 0, T + i * 2, 0, 0));
     /* nearest thing to interact with, and the treasure sense */
     state.nearest = state.modal ? null : nearest();
+    if (useB) useB.hidden = !state.nearest;
     if (state.nearest) { hint.hidden = false; hint.innerHTML = '<kbd>E</kbd> ' + esc(state.nearest.label); } else hint.hidden = true;
     const fw = window.PRFW, sense = $('fwSense');
     if (fw && reg.w && !lock) {

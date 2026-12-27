@@ -100,3 +100,25 @@ body.fw-open{overflow:hidden}
 @media (max-width:640px){.fw-abil{right:128px}.fw-pet{top:128px;width:180px}}
 
 #fwBtn[hidden]{display:none!important}
+
+/* ---- phone controls ---- */
+.tc-stick{position:absolute;width:112px;height:112px;border-radius:50%;z-index:9;background:radial-gradient(circle,rgba(255,255,255,.05) 0 40%,rgba(8,12,28,.5) 70%);border:1.5px solid rgba(255,255,255,.28);touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.tc-stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.82);box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
+.tc-stick.on{border-color:rgba(255,255,255,.6)}.tc-stick[hidden]{display:none}
+.tc-btn{min-width:58px;height:58px;padding:0 10px;border-radius:99px;border:1.5px solid rgba(255,255,255,.3);background:rgba(8,12,28,.66);color:#fff;font:700 11px var(--f-mono,monospace);letter-spacing:.08em;text-transform:uppercase;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.tc-btn.on,.tc-btn.lit{background:#fff;color:#10132a}.tc-btn[hidden]{display:none}
+.ab-stick{left:10px;bottom:12px;width:96px;height:96px}.ab-stick i{width:42px;height:42px;margin:-21px 0 0 -21px}
+.touch .ab-walk{display:none}
+.fw-stick{left:max(16px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom))}
+.fw-tc{position:absolute;right:14px;bottom:calc(140px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:none;z-index:9}
+.touch .fw-screen canvas,.touch .fw-root canvas{touch-action:none}
+.touch .fw-keys,.touch kbd{display:none}
+.touch .fw-prompt{pointer-events:auto;bottom:150px}
+.touch .fw-map{width:104px;height:104px}
+.touch .fw-abil{right:auto;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));gap:6px}
+.touch .fw-abil button{width:52px;height:52px;border-radius:12px}.touch .fw-abil button span{display:none}
+@media (max-height:520px){.touch .fw-abil{bottom:12px}.touch .fw-pet{top:96px}.fw-tc{bottom:128px;flex-direction:row}}
+/* phone: keep the health bars under the top buttons */
+@media (max-width:640px){.touch .fw-hp{top:142px}.touch .fw-pet{top:192px}.touch .fw-sense{top:auto;bottom:calc(215px + env(safe-area-inset-bottom))}}
+.tt{display:none}.touch .tt{display:inline}.touch .nt{display:none}
+.atx-moves .mv[hidden]{display:none}

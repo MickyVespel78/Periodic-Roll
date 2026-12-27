@@ -17,7 +17,7 @@
 <script>try{var t=localStorage.getItem("periodic-roll-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <link rel="stylesheet" href="css/style.css?v=24">
 <link rel="stylesheet" href="css/v24.css?v=24">
-<link rel="stylesheet" href="css/v30.css?v=31">
+<link rel="stylesheet" href="css/v30.css?v=33">
 </head>
 <body>
 
@@ -171,7 +171,7 @@
 <div id="atxPanel" class="rar" hidden role="dialog" aria-modal="true" aria-labelledby="atxTitle">
   <div class="rar-card atx-card">
     <div class="sec-head"><h2 id="atxTitle">Atomix <em class="beta">beta</em></h2><button type="button" class="gbtn" id="atxClose">Close</button></div>
-    <p class="info">Every element has its own Atomix. Get any mutation on an element to unlock it. Walk it around here with W A S D.</p>
+    <p class="info">Every element has its own Atomix. Get any mutation on an element to unlock it. <span class="nt">Walk it around here with W A S D.</span><span class="tt">Walk it around here with the move stick.</span></p>
     <div class="atx-filter" role="group" aria-label="Filter Atomix"><button type="button" class="gbtn on" data-f="all">All</button><button type="button" class="gbtn" data-f="got">Unlocked</button><span class="info" id="atxCount"></span></div>
     <div class="atx-body">
       <div class="atx-grid" id="atxGrid"></div>
@@ -311,6 +311,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/touch.js?v=1"></script>
 <script src="js/config.js"></script>
 <script src="js/accounts.js"></script>
 <script src="js/game.js"></script>

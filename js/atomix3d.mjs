@@ -720,6 +720,7 @@ export function createViewer(host, opts = {}) {
   const onWBlur = () => wkeys.clear();
   document.addEventListener('keydown', onWDown, true); document.addEventListener('keyup', onWUp, true); window.addEventListener('blur', onWBlur);
   const walkHint = document.createElement('div'); walkHint.className = 'ab-walk'; walkHint.innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk';
+  const joy = window.PRTouch && PRTouch.is && !opts.boss ? PRTouch.stick(host, 'ab-stick') : null;
   const cineEl = document.createElement('div'); cineEl.className = 'ab-cine'; cineEl.innerHTML = '<i class="b1"></i><i class="b2"></i><div class="ct"><small></small><b></b><em></em></div><div class="gr"></div>';
   if (opts.inspectOnly || opts.boss) modeBar.hidden = true;
   host.append(hud, modeBar, over, dmgL, flashEl, cineEl, fsBtn, walkHint);
@@ -1061,9 +1062,10 @@ export function createViewer(host, opts = {}) {
   let stepT = 0;
   function walkStep(f, dt) {
     const p = f.B.pose; let moving = false;
-    if (f === me && mode === 'inspect' && !cine && !f.dead && wkeys.size) {
+    if (f === me && mode === 'inspect' && !cine && !f.dead && (wkeys.size || (joy && joy.v.mag > 0.18))) {
       const fw = V(ctl.target.x - cam.position.x, 0, ctl.target.z - cam.position.z); if (fw.lengthSq() < 1e-4) fw.set(0, 0, -1); fw.normalize(); const rt = V(-fw.z, 0, fw.x);
       const mv = V(); if (wkeys.has('w')) mv.add(fw); if (wkeys.has('s')) mv.sub(fw); if (wkeys.has('d')) mv.add(rt); if (wkeys.has('a')) mv.sub(rt);
+      if (joy && joy.v.mag > 0.18) mv.addScaledVector(fw, -joy.v.y).addScaledVector(rt, joy.v.x);
       if (mv.lengthSq() > 0.01 && !(f.move && f.move.k === 'fin')) {
         mv.normalize(); moving = true; const big = Math.max(1, f.B.size.y * f.B.root.scale.x), sp = (f.ultT > 0 ? 3.6 : 2.5) / Math.sqrt(big);
         const old = f.home.clone(); f.home.addScaledVector(mv, sp * dt); const R = 4.6; if (f.home.length() > R) f.home.setLength(R);
@@ -1099,7 +1101,7 @@ export function createViewer(host, opts = {}) {
     if (f.B.suck && Math.random() < 0.4) { const c = wPos(f.B.anchors.center); const a = Math.random() * TAU; fx.p({ pos: c.clone().add(V(Math.cos(a) * 1.8, (Math.random() - .5) * 1.2, Math.sin(a) * 1.8)), pull: c, c: '#b48cff', life: 0.6, s0: 0.1, s1: 0.02 }); }
   }
   function updHud(force) {
-    walkHint.hidden = mode !== 'inspect' || !!cine; hud.hidden = mode !== 'battle' || !!cine; modeBar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    walkHint.hidden = mode !== 'inspect' || !!cine; if (joy) { joy.el.hidden = walkHint.hidden; if (walkHint.hidden) joy.reset(); } hud.hidden = mode !== 'battle' || !!cine; modeBar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     if (mode === 'battle' && me && foe) {
       const sides = hud.querySelectorAll('.ab-side');
       [[me, sides[0]], [foe, sides[1]]].forEach(([f, el]) => { el.querySelector('.ab-nm').textContent = (f.aw ? 'Awakened ' : '') + f.info.title + (f.form ? ' · ' + FORMS[f.form].n : '') + (f.ultT > 0 ? ' · ULT' : ''); el.querySelector('.hp i').style.width = (f.hp / f.st.max * 100) + '%'; el.querySelector('.hp span').textContent = Math.ceil(f.hp) + ' / ' + f.st.max; el.querySelector('.en i').style.width = f.en + '%'; el.classList.toggle('full', f.en >= 100); });
