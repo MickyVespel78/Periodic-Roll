@@ -596,6 +596,32 @@ const FIN_FX = {
   bat(c, B) { for (let i = 0; i < 24; i++) c.at(i * 0.025, () => { const m = new THREE.Mesh(geo('batW', () => new THREE.ConeGeometry(0.16, 0.5, 3).rotateZ(Math.PI / 2)), glowMat('#b48cff', 0.9)); const a = Math.random() * TAU; c.fx.shoot(c.from.clone().add(V(Math.cos(a) * 1.8, 1 + Math.random() * 2, Math.sin(a) * 1.8)), c.to.clone().add(V((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5))), 0.4, m, { arc: 1, spin: 5 }); }); for (let k = 0; k < 8; k++) c.at(0.3 + k * 0.05, () => c.fx.slash(c.to.clone().add(V((Math.random() - .5) * 1.2, (Math.random() - .5) * 1.2, 0)), k % 2 ? '#b48cff' : '#ffffff', 1.4, c.dir, 0.25, k * 0.8)); c.at(0.7, () => { c.fx.ringFace(c.to, '#b48cff', 0.4, 5, 0.8); c.fx.glow(c.to.clone().add(V(0, 3, 0)), '#ffffff', 2, 6, 0.8, 0.4); }); }
 };
 
+/* The element Atomix build their Finisher from their own fighting style, in their own colour, so no two look alike. */
+const EL_ATK = { cast: ['bite', 'orbit', 'Nova'], charge: ['horn', 'whip', 'Stampede'], smash: ['slam', 'dive', 'Cataclysm'], punch: ['slam', 'whip', 'Barrage'], slash: ['claw', 'orbit', 'Severance'], claw: ['claw', 'rise', 'Rampage'], bite: ['bite', 'rise', 'Devour'], breath: ['horn', 'orbit', 'Tempest'], stab: ['sting', 'whip', 'Venom Spike'], pincer: ['claw', 'dive', 'Vice'], slam: ['slam', 'dive', 'Tidal Crush'], dive: ['peck', 'dive', 'Skyfall'], whip: ['tongue', 'rise', 'Lashing Storm'] };
+function elementFinisher(c, atk, z, glow) {
+  const n = 5 + z % 4, spin = z * 0.7, R = 2 + (z % 3) * 0.5, ring = (i, m, y = 0) => { const a = spin + i / m * TAU; return c.toBase.clone().add(V(Math.cos(a) * R, y, Math.sin(a) * R)); };
+  const hit = (kind, m, step, K) => { for (let k = 0; k < m; k++) c.at(k * step, () => { attackFx(c, kind, k, c.to.clone().add(V((Math.random() - .5) * 0.8, (Math.random() - .5) * 0.6, 0)), K); c.shake(0.12); }); };
+  const orbs = (m, from) => { for (let i = 0; i < m; i++) { const o = from(i, m); c.at(i * 0.05, () => { c.fx.glow(o, glow, 0.3, 1.1, 0.4); c.fx.beam(o, c.to.clone(), glow, 0.06 + (i % 2) * 0.05, 0.4); c.fx.burst(c.to, [glow, '#ffffff'], 8, 3); }); } };
+  if (atk === 'cast') orbs(n + 4, (i, m) => ring(i, m, 2.5 + Math.sin(i * 2) * 1.2));
+  else if (atk === 'charge') { for (let i = 0; i < 8; i++) c.at(i * 0.06, () => { const p = c.base.clone().lerp(c.toBase, (i + 1) / 8); p.y = 0.05; c.fx.ring(p, glow, 0.2, 2, 0.45); c.fx.burst(p.clone().add(V(0, 0.3, 0)), [glow, '#ffffff'], 10, 3, { g: 5 }); c.shake(0.1); }); c.at(0.5, () => hit('horn', 3, 0.1, 2)); }
+  else if (atk === 'smash' || atk === 'slam') { rain(c, n + 3, 9, R * 1.4, i => rockM(0.3 + (i % 4) * 0.13, glow), 0.06, t => { c.fx.ring(t, glow, 0.2, 1.5, 0.4); c.fx.burst(t.clone().add(V(0, 0.3, 0)), [glow, '#ffffff'], 9, 3, { g: 7 }); c.shake(0.15); }); c.at(0.55, () => { for (let k = 0; k < 4; k++) c.fx.ring(V(c.toBase.x, 0.06, c.toBase.z), k % 2 ? '#ffffff' : glow, 0.3, 2 + k * 1.4, 0.7 + k * 0.1); }); }
+  else if (atk === 'punch') { hit('slam', 3, 0.22, 1.6); for (let i = 0; i < 12; i++) c.at(i * 0.06, () => { const o = c.to.clone().add(V((Math.random() - .5) * 1.4, (Math.random() - .5) * 1.4, 0)); c.fx.glow(o, glow, 0.2, 1.2, 0.2); c.fx.ringFace(o, '#ffffff', 0.1, 1, 0.2); }); }
+  else if (atk === 'slash' || atk === 'claw' || atk === 'pincer') { for (let i = 0; i < n + 6; i++) c.at(i * 0.055, () => { c.fx.slash(c.to.clone().add(V((Math.random() - .5) * 0.9, (Math.random() - .5) * 0.9, 0)), i % 3 ? glow : '#ffffff', 1.6 + Math.random(), c.dir, 0.3, spin + i * 1.9); c.shake(0.07); }); c.at(0.75, () => c.fx.pillar(c.toBase, glow, 0.6, 9, 0.8)); }
+  else if (atk === 'bite') { hit('bite', 3, 0.16, 2.2); c.at(0.55, () => orbs(5, (i, m) => ring(i, m, 1.5))); }
+  else if (atk === 'breath') { for (let i = 0; i < n + 3; i++) c.at(i * 0.05, () => { const p = ring(i, n + 3); c.fx.pillar(p, glow, 0.35, 4 + (i % 2) * 2, 0.9); c.fx.ring(V(p.x, 0.05, p.z), '#ffffff', 0.1, 1.1, 0.5); }); for (let k = 0; k < 6; k++) c.at(0.3 + k * 0.08, () => c.fx.beam(c.from.clone(), c.to.clone().add(V((Math.random() - .5), (Math.random() - .5), 0)), k % 2 ? '#ffffff' : glow, 0.28, 0.25)); }
+  else if (atk === 'stab') { for (let k = 0; k < 6; k++) c.at(k * 0.09, () => { c.fx.beam(ring(k, 6, 3.5), c.to.clone(), glow, 0.14, 0.22); attackFx(c, 'sting', k, c.to.clone(), 1.6); }); }
+  else if (atk === 'dive') { const sky = c.to.clone().add(V(0, 11, 0)); c.fx.beam(sky, c.to.clone(), '#ffffff', 0.26, 0.45); hit('peck', 4, 0.14, 1.8); c.at(0.2, () => orbs(n, (i, m) => ring(i, m, 7))); }
+  else { for (let i = 0; i < 8; i++) c.at(i * 0.07, () => { const o = ring(i, 8, 0.2); c.fx.beam(o, c.to.clone(), glow, 0.12, 0.22); c.at(0.1, () => c.fx.slash(c.to.clone(), '#ffffff', 1.1, c.dir, 0.18, i)); }); }
+  c.at(0.3, () => c.fx.burst(c.to, [glow, '#ffffff', c.B.fc], 40, 5));
+}
+const FIN_NOUN = {};
+for (const zs in globalThis.PRRoster || {}) {
+  const [nm, , atk] = PRRoster[zs]; if (!atk || !EL_ATK[atk]) continue;
+  const k = 'z' + zs, [kind, cam, noun] = EL_ATK[atk];
+  ATK_KIND[k] = kind; FIN_RIG[k] = cam; FIN_NOUN[k] = noun; FIN_TAG[k] = 'The ' + nm.toLowerCase() + ' strikes';
+  FIN_FX[k] = (c, B) => elementFinisher(c, atk, +zs, B.model && B.model.data.fx && B.model.data.fx[0] ? B.model.data.fx[0].c : B.fc);
+}
+
 /* ---------- sound effects: tiny synth, no audio files ---------- */
 const SFX = (() => {
   /* Sound is built from filtered noise, short body thumps and inharmonic metal partials with a little room reverb.
@@ -668,6 +694,7 @@ const SFX = (() => {
 })();
 
 const SNAKE = { cobra: 1, seaborg: 1 };
+for (const z in globalThis.PRRoster || {}) { if (PRRoster[z][1] === 'serpent' && PRRoster[z][2]) SNAKE['z' + z] = 1; }
 /* element crystals attuned to an Atomix: more damage, a glow, and a small perk of their own */
 export const CRYSTAL = { earth: { c: '#9a7a4a', n: 'Earth' }, water: { c: '#3aa0ff', n: 'Water' }, fire: { c: '#ff6a2a', n: 'Fire' }, ice: { c: '#9fe8ff', n: 'Ice' }, thunder: { c: '#ffe14a', n: 'Thunder' }, light: { c: '#fff3b0', n: 'Light' }, dark: { c: '#6b3aa8', n: 'Dark' }, void: { c: '#b44aff', n: 'Void' } };
 
@@ -894,7 +921,7 @@ export function createViewer(host, opts = {}) {
     return 'Ultimate Combo';
   }
   function doUltBlock(f) { doBlock(f, 1.55); f.block = 1.5; f.counter = 1.5; f.cd.block = 2.4; return 'Aegis Counter'; }
-  const finName = f => FIN_NAME[modelKeyFor(f.z, f.info.fam)] || ('Final ' + f.info.special);
+  const finName = f => { const k = modelKeyFor(f.z, f.info.fam); return FIN_NAME[k] || (FIN_NOUN[k] ? f.info.name + ' ' + FIN_NOUN[k] : 'Final ' + f.info.special); };
   const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   function rawDamage(att, def, amount) {
     if (!def || mode !== 'battle' || def.dead || over_) return;
@@ -1081,8 +1108,10 @@ export function createViewer(host, opts = {}) {
   function poseFighter(f, dt) {
     walkStep(f, dt);
     const B = f.B, p = B.pose, mv = f.move;
-    p.jaw = 0; p.lunge = 0; p.rear = 0;
+    p.jaw = 0; p.lunge = 0; p.rear = 0; p.act = null;
+    p.guard = (p.guard || 0) + ((f.block > 0 ? 1 : 0) - (p.guard || 0)) * Math.min(1, dt * 14);
     if (mv) { mv.t += dt; const k = mv.t / mv.d;
+      if (mv.k === 'attack' || mv.k === 'special') p.act = { k: mv.k, u: Math.min(1, k) };
       if (mv.k === 'attack') { /* wind up, strike, recover */ const kk = Math.min(1, k); const s = kk < 0.28 ? -0.35 * Math.sin(kk / 0.28 * Math.PI / 2) : kk < 0.5 ? -0.35 + 1.35 * smooth(0, 1, (kk - 0.28) / 0.22) : Math.max(0, 1 - ease((kk - 0.5) / 0.5)); p.lunge = Math.max(0, s); p.rear = Math.max(0, -s); p.jaw = kk > 0.34 && kk < 0.75 ? 1 : 0; f.off = s * (mode === 'battle' ? 1.1 : 0.5); }
       if (mv.k === 'fin') { const w = mv.rel; const r = mv.t < w ? smooth(0, 0.9, mv.t) : Math.max(0, 1 - (mv.t - w) * 3); p.rear = r; p.jaw = mv.t > 0.35 && mv.t < w + 0.45 ? 1 : 0; const ls = mv.t >= w ? Math.sin(Math.min(1, (mv.t - w) / 0.7) * Math.PI) : 0; p.lunge = ls; f.off = mv.t < w ? -0.25 * r : mv.far * ls; }
       if (mv.k === 'special') { p.rear = k < 0.3 ? k / 0.3 : Math.max(0, 1 - (k - 0.3) * 2); p.jaw = k > 0.2 && k < 0.95 ? 1 : 0; f.off = -p.rear * 0.15; }

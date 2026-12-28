@@ -314,6 +314,9 @@ class Model:
         head = {'key': s.key, 'q': q, 'mats': s.mats, 'meshes': metas,
                 'bones': [{'n': b['n'], 'p': b['p'], 'h': r(b['h'] + v(0, lift, 0)), 't': r(b['t'] + v(0, lift, 0))} for b in s.bones],
                 'bbox': [r(mn + v(0, lift, 0)), r(mx + v(0, lift, 0))]}
+        head.update(getattr(s, 'extra', {}))
+        if head.get('fx'):
+            head['fx'] = [dict(f, p=r(v(f['p']) + v(0, lift, 0))) for f in head['fx']]
         hj = json.dumps(head, separators=(',', ':')).encode()
         while (4 + len(hj)) % 4: hj += b' '
         path = os.path.join(ROOT, 'models', s.key + '.bin')

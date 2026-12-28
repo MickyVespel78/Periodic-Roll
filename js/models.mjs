@@ -2,20 +2,16 @@
    Each model is a real skeleton; the animation here is driven by the bone names, so every creature breathes, sways,
    flaps, lunges and rears with its own bones. The old procedural beasts stay as the fallback while a model loads. */
 import * as THREE from './vendor/three.module.min.js';
+import { animateRoster, attachFx, decorate } from './roster-anim.mjs';
 
 const CACHE = {}, LOADING = {};
-const url = k => new URL('../models/' + k + '.bin?v=4', import.meta.url).href;
+const url = k => new URL('../models/' + k + '.bin?v=5', import.meta.url).href;
 
-export function modelKeyFor(z, fam) {
-  if (z === 87) return 'rooster';
-  if (z === 95) return 'eagle';
-  if (z === 106) return 'seaborg';
-  if (z === 113 || z === 115 || z === 117) return 'vulture';
-  if (z >= 104) return 'bat';
-  if (fam === 'nm') return (z === 1 || z === 7 || z === 8) ? 'dino' : 'golem';
-  return { alk: 'spider', ae: 'frog', tm: 'mammoth', pt: 'mammoth', md: 'chameleon', hal: 'scorpion', ng: 'tortoise', lan: 'qilin', act: 'cobra' }[fam] || null;
-}
-export const MODEL_NAME = { spider: 'Potassium spider', frog: 'Rock frog', mammoth: 'Metal mammoth', chameleon: 'Metal chameleon', scorpion: 'Lionfish scorpion', tortoise: 'Ancient tortoise', qilin: 'Flame qilin', cobra: 'Three-headed cobra', eagle: 'Bald eagle', rooster: 'Gallic rooster', seaborg: 'Sea serpent', vulture: 'Rotting vulture', bat: 'Zombie bat', golem: 'Moss golem', dino: 'Grass dino' };
+/* every element has its own model; four of them are the hand-built favourites */
+const KEPT = { 87: 'rooster', 92: 'cobra', 95: 'eagle', 106: 'seaborg' };
+export function modelKeyFor(z) { return KEPT[z] || (z >= 1 && z <= 118 ? 'z' + z : null); }
+export const MODEL_NAME = {};
+for (const [z, r] of Object.entries(globalThis.PRRoster || {})) MODEL_NAME[modelKeyFor(+z)] = r[0];
 
 export function hasModel(k) { return !!CACHE[k]; }
 export function preload(k) {
@@ -44,7 +40,7 @@ function prep(buf) {
 }
 
 const lin = new THREE.Color();
-function makeMat(m, nameOfMesh) {
+function makeMat(m, nameOfMesh, soft) {
   const c = new THREE.Color().setRGB(m.c[0], m.c[1], m.c[2], THREE.LinearSRGBColorSpace);
   const glowy = m.role === 'glow' || m.role === 'eye' || m.ei > 0;
   const thin = /wing|fin|feather|plumage|membrane|grass|flora|spine|crystal|wisp|plate|leaf|mane/i.test(nameOfMesh) || m.role === 'fin';
@@ -52,7 +48,7 @@ function makeMat(m, nameOfMesh) {
   if (glowy) {
     const e = m.e ? new THREE.Color().setRGB(m.e[0], m.e[1], m.e[2], THREE.LinearSRGBColorSpace) : c.clone();
     /* glowing parts keep a dark base so they stay saturated instead of washing out to white */
-    o.color = c.clone().multiplyScalar(0.18); o.emissive = e; o.emissiveIntensity = Math.min(1.35, Math.max(0.6, (m.ei || 1) * 0.5)); o.envMapIntensity = 0.3;
+    o.color = c.clone().multiplyScalar(0.18); o.emissive = e; o.emissiveIntensity = Math.min(1.35, Math.max(0.6, (m.ei || 1) * 0.5)) * (soft ? 0.7 : 1); o.envMapIntensity = 0.3;
   }
   const mt = new THREE.MeshStandardMaterial(o);
   mt.name = m.n;
@@ -115,7 +111,7 @@ export function buildModel(B, key) {
   d.parts.forEach(pt => {
     for (const [st, cnt, mi] of pt.g) {
       const m = mats[mi]; const mk = pt.name + '|' + mi;
-      const mt = made[m.n] || (made[m.n] = makeMat(m, pt.name));
+      const mt = made[m.n] || (made[m.n] = makeMat(m, pt.name, !!d.plan));
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', pt.pos); g.setAttribute('normal', pt.nrm); g.setAttribute('skinIndex', pt.si); g.setAttribute('skinWeight', pt.sw);
       g.setIndex(new THREE.BufferAttribute(pt.idx.subarray(st, st + cnt), 1));
@@ -126,7 +122,7 @@ export function buildModel(B, key) {
       g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     }
   });
-  B.model = { key, bones, objs, idx, skel, holder, rig };
+  B.model = { key, bones, objs, idx, skel, holder, rig, data: d };
   B.m = Object.assign(B.m || {}, {});
   /* anchors that follow bones */
   const at = (boneName, off) => { const o = new THREE.Group(); (objs[idx[boneName]] || objs[0]).add(o); o.position.set(off[0], off[1], off[2]); return o; };
@@ -149,12 +145,13 @@ export function buildModel(B, key) {
   } else { B.anchors.top = place([0, H, 0], bodyRx); B.anchors.mouth = B.anchors.center; }
   B.mouths = [B.anchors.mouth]; B.jaws = []; B.heads = [];
   B.pose = B.pose || { jaw: 0, lunge: 0, rear: 0, hit: 0 };
-  B.float = FLOAT[key] || 0;
+  B.float = d.plan ? d.float || 0 : FLOAT[key] || 0;
   /* fit: same footprint as the other beasts so the arena framing works */
-  const eff = fitOf(d), sc = 2.55 / eff;
+  const eff = fitOf(d), sc = 2.55 * (d.plan ? 1 + ((d.size || 1) - 1) * 0.45 : 1) / eff;
   holder.scale.setScalar(1); B.inner.scale.setScalar(sc);
   B.inner.position.set(0, B.float * 0.35, 0); B.size = new THREE.Vector3((mx[0] - mn[0]) * sc, H * sc, L * sc); B.baseY = B.inner.position.y; B.scale = sc;
   B.model.sc = sc; B.model.H = H; B.model.L = L;
+  attachFx(B, d.fx); decorate(B, key);
   return true;
 }
 
@@ -264,6 +261,7 @@ function birdAnim(B, t, p) {
 
 export function animateModel(B, t, dt) {
   const M = B.model, p = B.pose; if (!M) return;
+  if (M.data.plan) return animateRoster(B, t);
   const { bones, objs } = M;
   const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0, wk = p.walk || 0, wt = p.wt || 0;
   const key = M.key; const snk = key === 'seaborg' || key === 'cobra';

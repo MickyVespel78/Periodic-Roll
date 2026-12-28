@@ -2,6 +2,13 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'4.0',date:'2026-12-28',title:'118 Atomix, one each',tag:'Biggest update yet',
+  sum:"No more sharing bodies. Every element has its own creature now, from a tiny plasma wisp for hydrogen to a prism titan for oganesson, and they finally move like they mean it.",
+  sec:[
+   {h:'A creature for every element',li:["Hydrogen to oganesson, each one built on its own: golems, knights, dragons, beetles, ghosts, owls, a zinc turtle, a tin knight and a lot more.","Flames, sparks, mist, bubbles and lightning come off the ones that should have them.","Uranium, francium, americium and seaborgium keep their old bodies, with new extras."]},
+   {h:'Real attack moves',li:["Attacks now wind up, strike and settle. Knights swing, wolves lunge, dragons rear back and breathe, spiders stab.","They breathe, look around, walk and brace properly, and every new one has a finisher that matches how it fights."]},
+   {h:'Phones',li:["There's a thumb stick and buttons on touch screens, so you can walk your Atomix without a keyboard."]}
+  ]},
  {id:'3.2',date:'2026-12-26',title:'Fifteen new bodies',tag:'Biggest update yet',
   sum:"Every Atomix was rebuilt from scratch. Sharper shapes, many more scales, plates and feathers, and a soft glow on anything that should shine. Same creatures, same attacks, much nicer to look at.",
   sec:[
