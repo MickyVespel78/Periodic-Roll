@@ -196,9 +196,9 @@ const mname=m=>m===6?'Rift':G().MUTN[m];
 
 /* ---------- unlock state: a mutation on that element, or an Atomix the owner gave ---------- */
 function given(z){ const g=G(); const a=g&&g.S&&g.S.atx&&g.S.atx[z]; return Array.isArray(a)?a:[]; }
-function mutsOn(z){ const g=G(); if(!g) return []; const out=[]; for(const m of MUT_ORDER){ const mp=g.mutMap(m); if(mp&&mp[z]) out.push([m,mp[z]]); } return out; }
+function mutsOn(z){ const g=G(); if(!g) return []; const out=[]; for(const m of MUT_ORDER){ if(m===14) continue; const mp=g.mutMap(m); if(mp&&mp[z]) out.push([m,mp[z]]); } return out; }
 const unlocked=z=>mutsOn(z).length>0||given(z).length>0;
-function formsOf(z){ const f=[0]; const have=new Set(mutsOn(z).map(x=>x[0]).concat(given(z))); for(const m of [1,2,3,4,5,6,11,7,8,12,14,9,10,13]) if(have.has(m)) f.push(m); return f; }
+function formsOf(z){ const f=[0]; const have=new Set(mutsOn(z).map(x=>x[0]).concat(given(z))); for(const m of [1,2,3,4,5,6,11,7,8,12,9,10,13]) if(have.has(m)) f.push(m); return f; }
 function infoOf(z){ const g=G(), f=famOf(z); return {fam:f,famColor:FAM[f].c,sym:g.SYM[z-1],name:g.NAME[z-1],custom:CUSTOM[z]||null,special:(EXTRA[z]&&EXTRA[z].special)||SIG[z-1][1],title:SIG[z-1][0],st:statsOf(z)}; }
 function statsOf(z){
   if(EXTRA[z]) return EXTRA[z].st;

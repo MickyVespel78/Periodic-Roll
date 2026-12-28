@@ -5,7 +5,7 @@ import * as G from "./engine.js";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const j = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st, headers: CORS });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const MAPS: Record<number, string> = { 1: "outers", 2: "stars", 3: "impacts", 4: "systems", 5: "holes", 6: "beyonds", 7: "multis", 8: "omnis", 9: "absolutes", 10: "ones", 11: "unis", 12: "dets", 13: "secs", 14: "chess" };
+const MAPS: Record<number, string> = { 1: "outers", 2: "stars", 3: "impacts", 4: "systems", 5: "holes", 6: "beyonds", 7: "multis", 8: "omnis", 9: "absolutes", 10: "ones", 11: "unis", 12: "dets", 13: "secs" };
 const levelOf = (life: number) => Math.floor(2 * Math.log10(life + 1)) + 1;
 // Owner limits are far beyond anything a normal player can reach (players: 10 rebirths, luck 20, speed 10).
 // "inf" means the limit (1 billion); real infinity cannot be stored in a save.

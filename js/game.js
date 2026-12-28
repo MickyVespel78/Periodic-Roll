@@ -41,7 +41,7 @@ const PAT_N={ABABAB:3e6,AABBCC:3e5,AAABBB:3e6,ABCABC:3e5};
 const PAL_N=5000;
 const PLAN_M=250000, STAR_M=100000, IMP_M=1e9, SYS_M=1e13, BH_M=1.5e6, BEY_M=1e18, UNI_M=1e21, MULTI_M=1e24, OMNI_M=1e32, ABS_M=1e40, ONE_M=1e45, DET_M=2e32, SEC_M=1e50;
 const PLAN_P=2e-4, STAR_P=1e-4, RIP_P=0.14, BH_P=0.3, GRAV_P=0.4, SYS_P=0.25, UNI_P=0.6, MULTI_P=0.7, OMNI_P=0.3, ABS_P=0.35, ASC_P=0.6;
-let mutBoost=1, detP=0; const CHESS_P=0.01;
+let mutBoost=1, detP=0;
 /* Determination: only after a rebirth. 0.0001% a roll at Rebirth 1, 0.001% at 2, 0.01% at 5, 0.1% at 10, smooth in between */
 const DET_ANCH=[[1,1e-6],[2,1e-5],[5,1e-4],[10,1e-3]];
 function detChance(rb){
@@ -78,11 +78,6 @@ function mutate(L,R){
   if(detP>0&&R.bern(detP)){
     if(m.every(x=>x===10)){ for(let i=0;i<6;i++) m[i]=13; return m; }
     const tag=12;
-    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
-    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
-  } else if(R.bern(CHESS_P)&&!m.every(x=>x===10)){
-    /* every roll has a 1% chance of a perfect roll: the joke Chess mutation (pays like Absolute) */
-    const tag=14;
     let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
     if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
   }
@@ -551,7 +546,7 @@ function renderDisc(){
   $('wordList').innerHTML=ws.length?ws.map(w=>'<li>'+w+'<small>×'+S.words[w]+'</small></li>').join(''):'<li style="border:0;background:none;padding:0;color:var(--muted)">None yet. Tiles read left to right, so Ba + Y spells bay.</li>';
   $('rxList').innerHTML=rs.length?rs.map(r=>'<li>'+sub(r.f)+' '+r.name+'<small>×'+S.rx[r.name]+'</small></li>').join(''):'<li style="border:0;background:none;padding:0;color:var(--muted)">None yet. Roll two H and an O to make water.</li>';
   const mk=[];
-  for(const m of [1,2,3,4,5,6,11,7,8,12,14,9,10,13]){
+  for(const m of [1,2,3,4,5,6,11,7,8,12,9,10,13]){
     const map=mutMap(m)||{};
     Object.keys(map).map(Number).sort((a,b)=>a-b).forEach(z=>mk.push('<li class="mk'+m+'">'+MUTN[m]+' '+NAME[z-1]+'<small>×'+map[z]+'</small></li>'));
   }
@@ -568,7 +563,6 @@ function renderDisc(){
     [12,'Needs at least one rebirth. Every roll has a small chance, higher with each rebirth. All mutated tiles in the roll become Determination (one random tile if none were mutated), and it outranks Omniverse. Never part of The One Before All.',DET_M],
     [9,'2 Omniverse tiles in one roll. Each pair has a 7 in 20 chance to collide into an Absolute.',ABS_M],
     [10,'Once an Absolute forms, every other tile has a 3 in 5 chance to be pulled into it. All six tiles Absolute makes The One Before All.',ONE_M],
-    [14,'A joke. When Determination triggers, there is a 1% perfect roll. A queen is sacrificed, so is your time, and the move is brilliant. Pays like Absolute.',ABS_M],
     [13,'Determination and The One Before All in the same roll. It came from you, and so did the other. Together it clicks.',SEC_M]];
   $('mutGuide').innerHTML=G.map(r=>{const sec=r[0]===13, found=sec&&Object.keys(S.secs).length>0; if(sec&&!found) return '<li><b>???</b> A secret. Nobody told you how. Find it.</li>'; const p=r[0]===12?detChance(effRb()):r[0]===14?CHESS_P:sec?ODDS[10]*detChance(Math.max(1,effRb())):ODDS[r[0]]; return '<li'+(Object.keys(mutMap(r[0])).length?' class="got"':'')+'><b>'+MUTN[r[0]]+'</b> '+r[1]+'<span class="mgp">'+(r[0]===14?('<strong>'+'1% of every roll</strong> (a perfect roll, a joke mutation that sacrifices your time) · pays'):sec?('<strong>about 1 in '+fmt(Math.round(1/p))+' rolls at your rebirth level</strong> · pays'):r[0]===12?('<strong>'+(p?pctOf(p)+' per roll now':'Locked until Rebirth 1')+'</strong> (Rebirth 1: 0.0001%, 2: 0.001%, 5: 0.01%, 10: 0.1%) · pays'):('<strong>'+pctOf(p)+' per roll</strong>, about 1 in '+fmt(Math.round(1/p))+' rolls · pays'))+' ×'+fmt(r[2])+' per tile</span></li>';}).join('')
     +'<li class="note">Chances are per roll at base luck. Luck, rebirths and spin milestones all raise them.</li>';
@@ -669,7 +663,6 @@ function buildSheet(){
   rows.push(['Multiverse tile (2 Universe tiles merge, 7 in 10 chance per pair), each','×'+fmt(MULTI_M)]);
   rows.push(['Omniverse tile (2 Multiverse tiles fuse, 3 in 10 chance per pair), each','×'+fmt(OMNI_M)]);
   rows.push(['Determination tile (after a rebirth: 0.0001% a roll at Rebirth 1 up to 0.1% at Rebirth 10; outranks Omniverse), each','×'+fmt(DET_M)]);
-  rows.push(['Chess tile (a 1% perfect roll whenever Determination triggers), each','×'+fmt(ABS_M)]);
   if(Object.keys(S.secs).length) rows.push(['??? tile (Determination and The One Before All in one roll), each','×'+fmt(SEC_M)]);
   rows.push(['Absolute tile (2 Omniverse tiles collide, 7 in 20 chance per pair), each','×'+fmt(ABS_M)]);
   rows.push(['The One Before All tile (all six tiles end up Absolute), each','×'+fmt(ONE_M)]);
@@ -2676,7 +2669,7 @@ function initOwner(){
   const btn=$('ownBtn'), pn=$('ownPanel'), msg=$('ownMsg');
   btn.hidden=false;
   const elOpts=()=>{ let h=''; for(let z=1;z<=N;z++) h+='<option value="'+z+'">'+z+'  '+SYM[z-1]+'  '+NAME[z-1]+'</option>'; return h; };
-  const muOpts=none=>{ let h=none?'<option value="0">No mutation</option>':''; for(let m=1;m<=14;m++) h+='<option value="'+m+'">'+MUTN[m]+'</option>'; return h; };
+  const muOpts=none=>{ let h=none?'<option value="0">No mutation</option>':''; for(let m=1;m<=13;m++) h+='<option value="'+m+'">'+MUTN[m]+'</option>'; return h; };
   $('ownEl').innerHTML=elOpts(); $('ownMut').innerHTML=muOpts(false);
   const tiles=$('ownTiles'); tiles.innerHTML='';
   for(let i=0;i<6;i++){ const d=document.createElement('div'); d.className='own-tile';
@@ -2878,6 +2871,7 @@ function init(){
   $('autoChk').addEventListener('change',e=>{S.autoOn=e.target.checked;schedule();save(); if(REMOTE()) PRAuth.call('auto',{on:S.autoOn}).catch(()=>{});});
   document.addEventListener('keydown',e=>{
     if(e.code!=='Space'||e.repeat) return;
+    if(document.body.classList.contains('fw-open')) return;   /* in the Free World Space is jump, never a roll */
     const t=document.activeElement&&document.activeElement.tagName;
     if(t==='INPUT'||t==='BUTTON'||t==='SUMMARY') return;
     e.preventDefault(); doRoll(false);

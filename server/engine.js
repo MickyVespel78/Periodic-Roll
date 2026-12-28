@@ -39,7 +39,7 @@ const PAT_N={ABABAB:3e6,AABBCC:3e5,AAABBB:3e6,ABCABC:3e5};
 const PAL_N=5000;
 const PLAN_M=250000, STAR_M=100000, IMP_M=1e9, SYS_M=1e13, BH_M=1.5e6, BEY_M=1e18, UNI_M=1e21, MULTI_M=1e24, OMNI_M=1e32, ABS_M=1e40, ONE_M=1e45, DET_M=2e32, SEC_M=1e50;
 const PLAN_P=2e-4, STAR_P=1e-4, RIP_P=0.14, BH_P=0.3, GRAV_P=0.4, SYS_P=0.25, UNI_P=0.6, MULTI_P=0.7, OMNI_P=0.3, ABS_P=0.35, ASC_P=0.6;
-let mutBoost=1, detP=0; const CHESS_P=0.01;
+let mutBoost=1, detP=0;
 /* Determination: only after a rebirth. 0.0001% a roll at Rebirth 1, 0.001% at 2, 0.01% at 5, 0.1% at 10, smooth in between */
 const DET_ANCH=[[1,1e-6],[2,1e-5],[5,1e-4],[10,1e-3]];
 function detChance(rb){
@@ -76,11 +76,6 @@ function mutate(L,R){
   if(detP>0&&R.bern(detP)){
     if(m.every(x=>x===10)){ for(let i=0;i<6;i++) m[i]=13; return m; }
     const tag=12;
-    let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
-    if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
-  } else if(R.bern(CHESS_P)&&!m.every(x=>x===10)){
-    /* every roll has a 1% chance of a perfect roll: the joke Chess mutation (pays like Absolute) */
-    const tag=14;
     let any=false; for(let i=0;i<6;i++) if(m[i]>0&&m[i]<9){ m[i]=tag; any=true; }
     if(!any&&!m.some(x=>x>=9)) m[R.cat([1/6,1/6,1/6,1/6,1/6,1/6])]=tag;
   }
