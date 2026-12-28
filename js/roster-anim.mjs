@@ -141,6 +141,32 @@ function walk(M, wt, k, plan) {
   return Math.abs(sin(wt)) * (plan === 'crawler' ? 0.03 : 0.09);
 }
 
+/* ---------- a real snake bite ----------
+   coil the neck back into an S with the mouth gaping, throw the head out in a fraction of a second,
+   snap the jaws shut, shake, and draw back. necks: each a list of bones from base to skull. */
+export function serpentBite(M, u, necks, heads, jaws, amp = 1) {
+  let reach = 0, drop = 0;
+  necks.forEach((neck, h) => {
+    const v = c01(u - (h ? 0.05 * h : 0));            // extra heads follow a beat behind
+    const wind = v < 0.3 ? sm(v / 0.3) : v < 0.4 ? 1 - sm((v - 0.3) / 0.07) : 0;
+    const out = v < 0.3 ? 0 : v < 0.4 ? sm((v - 0.3) / 0.09) : v < 0.64 ? 1 : 1 - sm((v - 0.64) / 0.34);
+    const shut = sm((v - 0.4) / 0.045), shake = v > 0.43 && v < 0.64 ? sin(v * 120) * (0.64 - v) * 0.9 : 0;
+    const tremble = v > 0.14 && v < 0.3 ? sin(v * 190) * 0.02 : 0;
+    const n = neck.length, low = Math.max(1, n >> 1), up = Math.max(1, n - low);
+    neck.forEach((o, i) => {
+      const lower = i < low;
+      o.rotation.x += (wind * (lower ? -0.9 / low : 1.15 / up) + out * (lower ? 1.0 / low : 0.4 / up)) * amp;
+      o.rotation.y += tremble + (lower ? 0 : shake * 0.35) + (h ? 0 : wind * sin(i * 1.7) * 0.05);
+      o.position.copy(o.userData.rest); if (i) o.position.multiplyScalar(1 + (out * 0.3 - wind * 0.14) * amp);
+    });
+    const hd = heads[h], jw = jaws[h];
+    if (hd) { hd.rotation.x += wind * -0.05 + out * -0.85; hd.rotation.y += shake; hd.rotation.z += shake * 0.6; hd.position.copy(hd.userData.rest).multiplyScalar(1 - wind * 0.1 + out * 0.4); }
+    if (jw) { const gape = v < 0.4 ? sm(v / 0.26) * 1.25 : v < 0.64 ? 1.25 * (1 - shut) - 0.04 * shut : 0.05 * sm((v - 0.64) / 0.3); jw.rotation.x = gape; }
+    if (!h) { reach = out - wind * 0.45; drop = wind; }
+  });
+  return { reach, drop };
+}
+
 export function animateRoster(B, t) {
   const M = B.model, p = B.pose, d = M.data, plan = d.plan, atk = ATK[d.atk] || ATK.claw;
   const wk = p.walk || 0, wt = p.wt || 0, hit = p.hit || 0, act = p.act;
@@ -149,7 +175,9 @@ export function animateRoster(B, t) {
   const bob = walk(M, wt, wk, plan);
   idle(M, t, plan);
   let w = 0, s = 0, P = atk, guard = 0, sq = 0;
-  if (act && act.k === 'attack') { [w, s] = beats(act.u); }
+  const snakeBite = plan === 'serpent' && act && act.k === 'attack';
+  if (snakeBite) { /* handled below */ }
+  else if (act && act.k === 'attack') { [w, s] = beats(act.u); }
   else if (act && act.k === 'special') { /* a longer gathering, then everything released at once */
     const u = act.u; P = ATK.cast; w = u < 0.34 ? sm(u / 0.34) : 1 - sm((u - 0.34) / 0.08); s = u < 0.34 ? 0 : u < 0.46 ? outBack((u - 0.34) / 0.12) : u < 0.75 ? 1 : 1 - sm((u - 0.75) / 0.25);
     if (plan === 'dragon') P = ATK.breath; else if (plan === 'crawler') P = d.atk === 'pincer' ? ATK.pincer : ATK.stab; else if (plan === 'quad' || plan === 'raptor') P = ATK.breath; else if (plan === 'bird') P = ATK.dive; else if (plan === 'blob') P = ATK.slam; else if (plan === 'tentacle') P = ATK.whip;
@@ -160,6 +188,11 @@ export function animateRoster(B, t) {
   pose(M, P[0], w, out); pose(M, P[1], s, out);
   if (hit > 0.01) { add(M, 'Chest', [-0.35], hit); add(M, 'Body', [-0.18], hit); add(M, 'Head', [-0.4, 0.2], hit); add(M, 'Neck', [-0.25], hit); add(M, 'Mid', [-0.4], hit); add(M, 'ArmU_L', [-0.4, 0, 0.7], hit); add(M, 'ArmU_R', [-0.4, 0, -0.7], hit); out.f -= hit * 0.2; }
   if (p.jaw && !act) add(M, 'Jaw', [0.7], p.jaw);
+  if (snakeBite) {
+    const get = n => M.idx[n] === undefined ? null : M.objs[M.idx[n]], neck = ['Neck1', 'Neck2', 'Neck3', 'Neck4'].map(get).filter(Boolean);
+    const r = serpentBite(M, act.u, [neck], [get('Head')], [get('Jaw')]);
+    out.f += r.reach * 0.5; out.u += r.drop * 0.06 - Math.max(0, r.reach) * 0.05; out.lean += r.reach * 0.14;
+  }
   /* squash on the coil, stretch on the hit: most for soft bodies, a touch for everyone else */
   sq = (s - w) * (plan === 'blob' || plan === 'balloon' ? 0.16 : plan === 'biped' || plan === 'neon' || plan === 'quad' ? 0.025 : 0.04);
   const s0 = B.scale, breathe = sin(t * 1.7) * 0.008;

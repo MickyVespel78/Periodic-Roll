@@ -2,7 +2,7 @@
    Each model is a real skeleton; the animation here is driven by the bone names, so every creature breathes, sways,
    flaps, lunges and rears with its own bones. The old procedural beasts stay as the fallback while a model loads. */
 import * as THREE from './vendor/three.module.min.js';
-import { animateRoster, attachFx, decorate } from './roster-anim.mjs';
+import { animateRoster, attachFx, decorate, serpentBite } from './roster-anim.mjs';
 
 const CACHE = {}, LOADING = {};
 const url = k => new URL('../models/' + k + '.bin?v=5', import.meta.url).href;
@@ -263,10 +263,13 @@ export function animateModel(B, t, dt) {
   const M = B.model, p = B.pose; if (!M) return;
   if (M.data.plan) return animateRoster(B, t);
   const { bones, objs } = M;
-  const lunge = p.lunge || 0, rear = p.rear || 0, jaw = p.jaw || 0, wk = p.walk || 0, wt = p.wt || 0;
   const key = M.key; const snk = key === 'seaborg' || key === 'cobra';
-  if (key === 'seaborg' && !lunge && !rear && !jaw && !wk) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.holder.position.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
+  /* serpents bite: their attack is driven by the bite curve, not the general lunge */
+  const biting = snk && p.act && p.act.k === 'attack';
+  const lunge = biting ? 0 : p.lunge || 0, rear = biting ? 0 : p.rear || 0, jaw = biting ? 0 : p.jaw || 0, wk = p.walk || 0, wt = p.wt || 0;
+  if (key === 'seaborg' && !biting && !lunge && !rear && !jaw && !wk) { if (!M.still) { for (let i = 0; i < objs.length; i++) objs[i].rotation.set(0, 0, 0); M.holder.position.set(0, 0, 0); M.still = 1; } B.inner.position.y = B.baseY; B.inner.rotation.x = 0; return; }
   M.still = 0;
+  if (snk) for (let i = 0; i < objs.length; i++) if (bones[i].k !== 'root') objs[i].position.copy(objs[i].userData.rest);
   const hit = p.hit || 0;
   /* idle gestures: a slow look-around, a yawn and a stretch, each on its own long cycle */
   const cy = (per, len, off) => { const c = ((t + off) % per) / len; return c < 1 ? Math.sin(c * Math.PI) : 0; };
@@ -333,6 +336,14 @@ export function animateModel(B, t, dt) {
     if (py) o.position.y = o.userData.rest.y + py;
   }
   if (snk) { if (wk > 0.01) snakeSlither(M, wt, wk * wk * (3 - 2 * wk), key); else M.holder.position.set(0, 0, 0); }
+  let bite = null;
+  if (biting) {
+    const get = n => { const i = bones.findIndex(b => b.n === n); return i < 0 ? null : objs[i]; };
+    const sets = key === 'cobra' ? ['M', 'L', 'R'].map(h => [[1, 2, 3, 4].map(i => get('Neck_' + h + '_' + i)), get('Head_' + h), get('Jaw_' + h)])
+      : [[['Spine_34', 'Spine_35', 'Spine_36', 'Neck_37', 'Neck_38', 'Neck_39'].map(get), get('Head'), get('Jaw')]];
+    if (key === 'cobra') serpentBite(M, p.act.u, [['Spine_12', 'Spine_13', 'Spine_14', 'Spine_15', 'Spine_16'].map(get)], [], [], 0.45);   // the hood rears with the heads
+    bite = serpentBite(M, p.act.u, sets.map(s => s[0].filter(Boolean)), sets.map(s => s[1]), sets.map(s => s[2]));
+  }
   if (B.float) B.inner.position.y = B.baseY + sin(t * 1.6) * 0.07 * (M.key === 'bat' ? 1.6 : 1);
   else B.inner.position.y = B.baseY + (snk ? 0 : Math.abs(sin(wt)) * 0.07 * wk);
   B.inner.rotation.x = -rear * 0.12 + lunge * 0.06 - hit * 0.1;
@@ -340,5 +351,7 @@ export function animateModel(B, t, dt) {
   const br = 1 + sin(t * 1.7) * 0.007 + rear * 0.015; B.inner.scale.set(B.inner.userData.s0x || (B.inner.userData.s0x = B.inner.scale.x), 1, 1); const s0 = B.inner.userData.s0x; B.inner.scale.set(s0 * (1 + (br - 1) * 0.5), s0 * br, s0 * (1 + (br - 1) * 0.5));
   B.inner.rotation.z = sin(t * 0.55) * 0.012 + (hit > 0.3 ? Math.sin(t * 60) * 0.03 * hit : 0);
   B.inner.rotation.y = sin(t * 0.38) * 0.02 * (B.float ? 0 : 1);
+  if (bite) { B.inner.rotation.x += bite.reach * 0.13; B.inner.position.z = bite.reach * 0.6; B.inner.userData.bit = 1; }
+  else if (B.inner.userData.bit) { B.inner.position.z = 0; B.inner.userData.bit = 0; }
   if (key === 'rooster' || key === 'eagle') birdAnim(B, t, p);
 }
