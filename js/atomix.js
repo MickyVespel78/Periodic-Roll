@@ -297,7 +297,7 @@ function view(z){
    +upBlock(z)
    +'<div class="atx-stats" style="--gc:'+F.c+'">'+st.map((v,i)=>'<div><span>'+L[i]+'</span><i><b style="width:'+v+'%"></b></i><span>'+v+'</span></div>').join('')+'</div>'
    +'<ul class="atx-ab">'+abs.map(a=>'<li><small>'+a[2]+'</small><b>'+a[0]+'</b>'+a[1]+'</li>').join('')+'</ul>'
-   +'<div class="atx-muts">'+ms.map(m=>'<span style="border-color:'+MUT_COL[m[0]]+'">'+mname(m[0])+' ×'+m[1]+'</span>').join('')+(given(z).length?'<span class="gift">Gift from the owner</span>':'')+'</div>';
+   +'<div class="atx-muts">'+ms.map(m=>'<span style="border-color:'+MUT_COL[m[0]]+'">'+mname(m[0])+' ×'+m[1]+'</span>').join('')+'</div>';
   load3d().then(M=>{ if(sel!==z) return; const ty=document.querySelector('.atx-type'); if(ty&&!Xt) ty.textContent=tname(M,z,f)+' · '+F.t; const host=$('atx3d'); host.innerHTML=''; try{ viewer=M.createViewer(host,{mode:'inspect',inspectOnly:true,crystal:attunedOf(z,form),infoOf,onHud,onMode:m=>{ vmode=m; hint(); }}); viewer.show(z,inf,form,ult,lvView(z),pendingEvo); pendingEvo=false; hint(); }catch(e){ console.error(e); host.innerHTML='<p class="atx-load">3D is not available on this device.</p>'; } },()=>{ const h=$('atx3d'); if(h) h.innerHTML='<p class="atx-load">Could not load 3D.</p>'; });
 }
 let toastT=null;

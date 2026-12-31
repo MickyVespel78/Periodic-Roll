@@ -101,26 +101,73 @@ function view(S: any, now: number) {
 }
 
 
-// ---- Free World: crystals from bosses and treasure, a shop, and crystal attunement ----
-const CRYS = ["earth", "water", "fire", "ice", "thunder", "light", "dark", "void"];
-const REGIONS: Record<string, { tier: number; w: Record<string, number> }> = {
-  meadow: { tier: 1, w: { earth: 45, water: 20, light: 25, thunder: 5, fire: 5 } },
-  ember: { tier: 2, w: { fire: 50, earth: 25, thunder: 15, dark: 10 } },
-  storm: { tier: 3, w: { thunder: 45, ice: 20, light: 20, water: 10, void: 5 } },
-  marsh: { tier: 3, w: { dark: 45, water: 25, earth: 15, void: 15 } },
-  frost: { tier: 4, w: { ice: 45, water: 25, light: 20, thunder: 10 } },
-  rift: { tier: 5, w: { void: 40, dark: 30, thunder: 15, fire: 10, light: 5 } },
+// ---- Free World: dragons, island guardians, crystals, the five fighting styles and the Sword Cloak ----
+const ELEMS = ["earth", "water", "fire", "ice", "thunder", "light", "dark", "void"];
+const SKY_CR = ["space", "celestial", "cosmic"]; // only from fallen stars on a starfall night
+const CRYS = [...ELEMS, ...SKY_CR];
+// Eight dragon lairs (each drops its own element), fourteen island guardians (shards only)
+// and the three machines of Gearhaven (gears).
+const REGIONS: Record<string, { tier: number; el?: string; gears?: number; name: string }> = {
+  meadow: { tier: 1, el: "earth", name: "Earth Dragon" }, ember: { tier: 2, el: "fire", name: "Fire Dragon" },
+  tide: { tier: 3, el: "water", name: "Water Dragon" }, storm: { tier: 3, el: "thunder", name: "Thunder Dragon" },
+  frost: { tier: 4, el: "ice", name: "Ice Dragon" }, marsh: { tier: 4, el: "dark", name: "Dark Dragon" },
+  sun: { tier: 5, el: "light", name: "Light Dragon" }, rift: { tier: 5, el: "void", name: "Void Dragon" },
+  dojo: { tier: 1, name: "Dojo" }, skull: { tier: 2, name: "Skull Isle" }, jungle: { tier: 2, name: "Jungle Isle" }, wreck: { tier: 2, name: "Shipwreck" },
+  eclipse: { tier: 2, name: "Eclipse Shrine" }, ruins: { tier: 3, name: "Sunken Ruins" }, prism: { tier: 3, name: "Prism Isle" }, glacier: { tier: 3, name: "Glacier" },
+  volcano: { tier: 4, name: "Volcano" }, worldtree: { tier: 4, name: "World Tree" }, jade: { tier: 4, name: "Jade Arena" }, bone: { tier: 4, name: "Bone Arena" },
+  obsidian: { tier: 5, name: "Obsidian Arena" }, maelstrom: { tier: 5, name: "Maelstrom" },
+  gear1: { tier: 4, gears: 1, name: "Brass Colossus" }, gear2: { tier: 4, gears: 1, name: "Iron Stampede" }, gear3: { tier: 5, gears: 2, name: "Clockwork Tyrant" },
 };
-const CR_PRICE: Record<string, number> = { earth: 4000, water: 4000, fire: 7000, ice: 7000, thunder: 10000, light: 12000, dark: 12000, void: 35000, harmony: 120000 };
-const BOSS_CD = 90000;
-const pickCr = (rg: string) => { const w = REGIONS[rg].w; let t = 0; for (const k in w) t += w[k]; let r = Math.random() * t; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return "earth"; };
-const fwOf = (S: any) => { const F = S.fw && typeof S.fw === "object" ? S.fw : (S.fw = {}); F.cr = F.cr || {}; F.att = F.att || {}; F.dug = F.dug || {}; F.boss = F.boss || {}; F.kills = F.kills || 0; return F; };
-const addCr = (F: any, k: string, n = 1) => { F.cr[k] = (F.cr[k] || 0) + n; };
+const ISLANDS = Object.keys(REGIONS).filter((k) => !REGIONS[k].el && !REGIONS[k].gears);
+const CR_PRICE: Record<string, number> = { earth: 40000, water: 40000, fire: 60000, ice: 60000, thunder: 80000, light: 90000, dark: 90000, void: 150000, space: 200000, celestial: 250000, cosmic: 300000, harmony: 120000 };
+const BOSS_CD = 120000, DROP = 0.125, DIGS = 2, PET_SWAP = 1e6;
+// Crystal moves: the first crystal of a kind gives move 1. Moves 2 and 3 are unlocked at the Rune Table.
+const MOVE_COST = [null, null, { c: 3, g: 2 }, { c: 5, g: 5 }];
+// A day in the Free World lasts ten minutes and the last four are night. One night in a hundred brings a starfall.
+const CYCLE = 600000, NIGHT_AT = 360000, STARFALL = 0.01, STARS = 12;
+const hash = (a: number) => { a = Math.imul(a ^ (a >>> 16), 0x45d9f3b); a = Math.imul(a ^ (a >>> 16), 0x45d9f3b); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
+const starNight = (n: number) => hash(n * 7919 + 31) < STARFALL;
+const fwOf = (S: any) => {
+  const F = S.fw && typeof S.fw === "object" ? S.fw : (S.fw = {});
+  F.cr = F.cr || {}; F.mv = F.mv || {}; F.gears = F.gears || 0; F.dug = F.dug || {}; F.boss = F.boss || {}; F.kills = F.kills || 0; F.won = F.won || {};
+  F.styles = Array.isArray(F.styles) ? F.styles : []; F.story = F.story || 0; F.look = F.look || {};
+  // Attunement is gone: any crystal that was sitting in an Atomix goes back into the bag.
+  if (F.att) { for (const k of Object.values(F.att) as string[]) if (CRYS.includes(k)) F.cr[k] = (F.cr[k] || 0) + 1; delete F.att; }
+  // Superior crystals became the Rune Table: anyone who forged one keeps all three moves.
+  if (F.sup) { for (const k of Object.keys(F.sup)) if (CRYS.includes(k) && F.sup[k] > 0) F.mv[k] = 3; delete F.sup; }
+  for (const k of CRYS) if (F.cr[k] > 0 && !F.mv[k]) F.mv[k] = 1;
+  return F;
+};
+const addCr = (F: any, k: string, n = 1) => { F.cr[k] = (F.cr[k] || 0) + n; if (!F.mv[k]) F.mv[k] = 1; };
+const wonIslands = (F: any) => ISLANDS.filter((k) => F.won[k] > 0).length;
+type Req = { t: string; done: boolean };
+const req = (t: string, done: boolean): Req => ({ t, done });
+const STYLE_DEF: Record<string, { cost: number; reqs: (F: any) => Req[] }> = {
+  sunforge: { cost: 0, reqs: () => [] },
+  moonveil: { cost: 150000, reqs: (F) => [req("Win 3 boss fights", F.kills >= 3)] },
+  starfall: { cost: 500000, reqs: (F) => [req("Beat the Fire Dragon", F.won.ember > 0)] },
+  lodestone: { cost: 750000, reqs: (F) => [req("Beat 3 different island guardians", wonIslands(F) >= 3)] },
+  voidflare: { cost: 2000000, reqs: (F) => [req("Beat the Void Dragon", F.won.rift > 0), req("Know the other four styles", ["sunforge", "moonveil", "starfall", "lodestone"].every((k) => F.styles.includes(k)))] },
+};
+// The Sword Cloak story. Each chapter is finished by going back to Master Ren.
+const STORY: { t: string; d: string; where: string; reqs: (F: any) => Req[] }[] = [
+  { t: "The old master", d: "Master Ren is waiting in camp. He has not taken a student in years. Ask him to teach you.", where: "camp", reqs: () => [] },
+  { t: "The first fang", d: "\"A cloak that turns a fist into a blade is woven from a dragon's shed scale. Bring one from the meadow.\"", where: "camp", reqs: (F) => [req("Beat the Earth Dragon", F.won.meadow > 0)] },
+  { t: "The thread of dusk", d: "\"The thread is spun on the Eclipse Shrine, far out to sea. Its keeper will not hand it over politely.\"", where: "camp", reqs: (F) => [req("Beat the Eclipse Shrine guardian", F.won.eclipse > 0)] },
+  { t: "Two hands, two arts", d: "\"One art makes a habit. Two make a fighter. Learn a second style before I sew a single stitch.\"", where: "camp", reqs: (F) => [req("Know two fighting styles", F.styles.length >= 2)] },
+  { t: "The Sword Cloak", d: "\"Meet me at the old dojo across the northern water. That is where it is given.\"", where: "dojo", reqs: () => [] },
+];
 function fwView(S: any, now: number) {
   const F = fwOf(S), d = String(dayId(now)), boss: any = {};
   for (const rg in REGIONS) { const l = (F.boss[rg] || 0) + BOSS_CD - now; if (l > 0) boss[rg] = l; }
-  return { cr: F.cr, att: F.att, day: dayId(now), dug: Object.keys(F.dug).filter((k) => k.startsWith(d + ":")), boss, kills: F.kills };
+  const styles: any = {};
+  for (const id in STYLE_DEF) styles[id] = { learned: F.styles.includes(id), cost: STYLE_DEF[id].cost, reqs: STYLE_DEF[id].reqs(F) };
+  const c = STORY[F.story];
+  const story = c ? { step: F.story, total: STORY.length, t: c.t, d: c.d, where: c.where, reqs: c.reqs(F) } : { step: F.story, total: STORY.length, done: true };
+  return { cr: F.cr, mv: F.mv, gears: F.gears, now, stars: F.stars || { n: 0, got: [] }, day: dayId(now), dug: Object.keys(F.dug).filter((k) => k.startsWith(d + ":")), boss, kills: F.kills, won: F.won,
+    styles, style: F.style || "", cloak: !!F.cloak, wear: !!F.wear, gem: F.gem || "", pet: F.pet || null, look: F.look, story, swapCost: PET_SWAP };
 }
+const HEX = /^#[0-9a-f]{6}$/i;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -242,42 +289,87 @@ Deno.serve(async (req) => {
         const bt = F.bt; F.bt = null;
         if (body.win) {
           if (!bt || bt.r !== rg || now - bt.t < 8000 || now - bt.t > 30 * 60000) return j({ error: "That fight could not be counted." }, 400);
-          const loot: any = {}, n = 2 + (Math.random() < 0.5 ? 1 : 0) + (R.tier >= 4 ? 1 : 0);
-          for (let i = 0; i < n; i++) { const k = pickCr(rg); addCr(F, k); loot[k] = (loot[k] || 0) + 1; }
-          if (Math.random() < 0.03 + 0.01 * R.tier) { addCr(F, "harmony"); loot.harmony = 1; }
-          const sh = Math.round(15000 * R.tier + Math.random() * 10000); S.shards = (S.shards || 0) + sh;
-          F.boss[rg] = now; F.kills++; out.loot = { cr: loot, shards: sh };
+          const loot: any = {};
+          if (R.el && Math.random() < DROP) { addCr(F, R.el); loot[R.el] = 1; }
+          if (R.gears) F.gears += R.gears;
+          const sh = Math.round((R.el ? 20000 : 12000) * R.tier + Math.random() * 10000); S.shards = (S.shards || 0) + sh;
+          F.boss[rg] = now; F.kills++; F.won[rg] = (F.won[rg] || 0) + 1; out.loot = { cr: loot, shards: sh, gears: R.gears || 0 };
         }
       }
     }
     else if (act === "fwdig") {
       const rg = String(body.region || ""), R = REGIONS[rg], i = Math.floor(Number(body.i));
-      if (!R || !(i >= 0 && i < 5)) return j({ error: "Nothing to dig there." }, 400);
+      if (!R || !R.el || !(i >= 0 && i < DIGS)) return j({ error: "Nothing to dig there." }, 400);
       const F = fwOf(S), d = String(dayId(now)), key = d + ":" + rg + ":" + i;
       if (F.dug[key]) return j({ error: "You already dug this one today." }, 400);
       for (const k of Object.keys(F.dug)) if (!k.startsWith(d + ":")) delete F.dug[k];
       F.dug[key] = 1;
-      const loot: any = {}, n = 1 + (Math.random() < 0.35 ? 1 : 0);
-      for (let k = 0; k < n; k++) { const c = pickCr(rg); addCr(F, c); loot[c] = (loot[c] || 0) + 1; }
-      if (Math.random() < 0.05) { addCr(F, "harmony"); loot.harmony = 1; }
-      let sh = 0; if (Math.random() < 0.3) { sh = Math.round(6000 + Math.random() * 12000); S.shards = (S.shards || 0) + sh; }
+      const loot: any = {};
+      if (Math.random() < DROP) { addCr(F, R.el); loot[R.el] = 1; }
+      const sh = Math.round(3000 * R.tier + Math.random() * 6000); S.shards = (S.shards || 0) + sh;
       out.loot = { cr: loot, shards: sh };
+    }
+    else if (act === "fwunlock") {
+      const F = fwOf(S), k = String(body.type || "");
+      if (!CRYS.includes(k) || !F.mv[k]) return j({ error: "Find that crystal first." }, 400);
+      const next = F.mv[k] + 1, cost = MOVE_COST[next];
+      if (!cost) return j({ error: "You already have every move of that crystal." }, 400);
+      if ((F.cr[k] || 0) < cost.c) return j({ error: "You need " + cost.c + " of that crystal." }, 400);
+      if (F.gears < cost.g) return j({ error: "You need " + cost.g + " gears. The machines of Gearhaven drop them." }, 400);
+      F.cr[k] -= cost.c; F.gears -= cost.g; F.mv[k] = next;
+    }
+    else if (act === "fwstar") {
+      const F = fwOf(S), n = Math.floor(Number(body.n)), i = Math.floor(Number(body.i));
+      // a few seconds of grace either side so a slow connection doesn't lose the last star
+      const t0 = n * CYCLE + NIGHT_AT, live = now >= t0 - 5000 && now <= (n + 1) * CYCLE + 8000;
+      if (!live || !starNight(n) || !(i >= 0 && i < STARS)) return j({ error: "That star has gone out." }, 400);
+      if (!F.stars || F.stars.n !== n) F.stars = { n, got: [] };
+      if (F.stars.got.includes(i)) return j({ error: "You already picked that one up." }, 400);
+      F.stars.got.push(i);
+      const loot: any = {}, k = SKY_CR[i % 3];
+      if (Math.random() < DROP) { addCr(F, k); loot[k] = 1; }
+      const sh = Math.round(15000 + Math.random() * 15000); S.shards = (S.shards || 0) + sh;
+      out.loot = { cr: loot, shards: sh };
+    }
+    else if (act === "fwlearn") {
+      const F = fwOf(S), id = String(body.style || ""), D = Object.prototype.hasOwnProperty.call(STYLE_DEF, id) ? STYLE_DEF[id] : null;
+      if (!D) return j({ error: "No such style." }, 400);
+      if (F.styles.includes(id)) return j({ error: "You already know it." }, 400);
+      if (D.reqs(F).some((r) => !r.done)) return j({ error: "You are not ready for that style yet." }, 400);
+      if ((S.shards || 0) < D.cost) return j({ error: "Not enough shards." }, 400);
+      S.shards -= D.cost; F.styles.push(id); F.style = id;
+    }
+    else if (act === "fwstory") {
+      const F = fwOf(S), c = STORY[F.story];
+      if (!c) return j({ error: "The story is finished." }, 400);
+      if (c.reqs(F).some((r) => !r.done)) return j({ error: "That chapter isn't finished yet." }, 400);
+      if (F.story === 0 && !F.styles.includes("sunforge")) { F.styles.push("sunforge"); F.style = F.style || "sunforge"; }
+      F.story++;
+      if (F.story >= STORY.length) { F.cloak = 1; F.wear = 1; out.gotCloak = true; }
+    }
+    else if (act === "fwequip") {
+      const F = fwOf(S);
+      if (body.style !== undefined) { if (!F.styles.includes(String(body.style))) return j({ error: "You haven't learned that style." }, 400); F.style = String(body.style); }
+      if (body.wear !== undefined) { if (body.wear && !F.cloak) return j({ error: "You don't have the Sword Cloak yet." }, 400); F.wear = body.wear ? 1 : 0; }
+      if (body.gem !== undefined) { const g = String(body.gem); if (g && !(CRYS.includes(g) && F.mv[g] > 0)) return j({ error: "You haven't found that crystal yet." }, 400); F.gem = g; }
+    }
+    else if (act === "fwlook") {
+      const F = fwOf(S), L = body.look && typeof body.look === "object" ? body.look : {}, o: any = {};
+      for (const k of ["skin", "hair", "eye", "gi", "gi2", "trim", "belt", "wrap", "cloak", "cloak2"]) if (typeof L[k] === "string" && HEX.test(L[k])) o[k] = L[k];
+      for (const k of ["h", "w"]) if (typeof L[k] === "number" && isFinite(L[k])) o[k] = Math.round(Math.min(1.15, Math.max(0.85, L[k])) * 100) / 100;
+      F.look = o;
+    }
+    else if (act === "fwpet") {
+      const F = fwOf(S), z = Math.floor(Number(body.z)), form = Math.floor(Number(body.form)) || 0;
+      if (!(z >= 1 && z <= 118) || !atxUnlocked(S, z)) return j({ error: "That Atomix is locked." }, 400);
+      if (F.pet && F.pet.z !== z) { if ((S.shards || 0) < PET_SWAP) return j({ error: "Changing your Atomix costs 1,000,000 shards." }, 400); S.shards -= PET_SWAP; out.paid = PET_SWAP; }
+      F.pet = { z, form };
     }
     else if (act === "fwsell") {
       const F = fwOf(S), k = String(body.type || ""), n = Math.floor(Number(body.n));
       if (!CR_PRICE[k] || !(n >= 1)) return j({ error: "You can't sell that." }, 400);
       if ((F.cr[k] || 0) < n) return j({ error: "You don't have that many." }, 400);
       F.cr[k] -= n; const g = n * CR_PRICE[k]; S.shards = (S.shards || 0) + g; out.sold = g;
-    }
-    else if (act === "fwattune") {
-      const F = fwOf(S), z = Math.floor(Number(body.z)), form = Math.floor(Number(body.form) || 0), k = String(body.type || "");
-      if (!(z >= 1 && z <= 118) || !atxUnlocked(S, z)) return j({ error: "That Atomix is locked." }, 400);
-      if (CRYS.indexOf(k) < 0) return j({ error: "Pick an element crystal." }, 400);
-      if (form < 0 || form > 14) return j({ error: "Unknown form." }, 400);
-      if (form > 0 && !(mutMap(S, form) && mutMap(S, form)[z])) return j({ error: "You don't have that form yet." }, 400);
-      if ((F.cr[k] || 0) < 1) return j({ error: "You don't have that crystal." }, 400);
-      if (form > 0) { if ((F.cr.harmony || 0) < 1) return j({ error: "This crystal is unable to coexist with a mutation. You need a Harmony Crystal." }, 400); F.cr.harmony--; }
-      F.cr[k]--; F.att[z + ":" + form] = k;
     }
     else if (act === "reset") { const k = { shards: S.shards, ach: S.ach, achc: S.achc, fw: S.fw, qs: S.qs, atxl: S.atxl }; Object.assign(S, fresh(), k); bu = 0; pb = false; }
     else return j({ error: "unknown action" }, 400);

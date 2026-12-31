@@ -649,6 +649,8 @@ const SFX = (() => {
   };
 })();
 
+export { SFX };
+
 const SNAKE = { cobra: 1, seaborg: 1 };
 for (const z in globalThis.PRRoster || {}) { if (PRRoster[z][1] === 'serpent' && PRRoster[z][2]) SNAKE['z' + z] = 1; }
 /* element crystals attuned to an Atomix: more damage, a glow, and a small perk of their own */

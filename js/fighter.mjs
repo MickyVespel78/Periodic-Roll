@@ -12,6 +12,8 @@ export const STYLES = [
   { id: 'voidflare', name: 'Voidflare Eclipse', art: 'Total eclipse style', color: '#1f8cff', hot: '#9fe0ff', weapon: 'Voidflare Katana', len: 4.9, fx: 'fire' }
 ];
 export const MOVES = 3;
+/* what you can recolour: each choice paints one or two of the body's materials (with a shade factor) */
+export const LOOK_MATS = { skin: [['skin', 1], ['skin2', .72]], hair: [['hair', 1], ['hair2', 1.8]], eye: [['iris', 1]], gi: [['gi', 1]], gi2: [['gi2', 1]], trim: [['trim', 1]], belt: [['belt', 1]], wrap: [['wrap', 1], ['wrap2', .68]], cloak: [['cloak', 1]], cloak2: [['cloak2', 1]] };
 export function loadFighter() { return Promise.all(['fighter', ...STYLES.map(s => 'wp_' + s.id)].map(preload)).then(() => ({})); }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -35,7 +37,7 @@ function makeParticles(n) {
     fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 p=gl_PointCoord-0.5; float d=length(p)*2.0; if(d>1.0) discard; float a=pow(1.0-d,1.6)*vA; gl_FragColor=vec4(vC*a,a); }'
   });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; const bs = new THREE.Vector2();
-  pts.onBeforeRender = (r, sc, cam) => { const t = r.getRenderTarget(); m.uniforms.px.value = (t ? t.height : r.getDrawingBufferSize(bs).y) * cam.projectionMatrix.elements[5] / 2; };
+  pts.onBeforeRender = (r, sc, cam) => { const t = r.getRenderTarget(); m.uniforms.px.value = (t ? t.height : r.getDrawingBufferSize(bs).y) * cam.projectionMatrix.elements[5] / 2 * pts.matrixWorld.getMaxScaleOnAxis(); };
   const P = Array.from({ length: n }, () => ({ life: 0, max: 1, p: V(), v: V(), s: 0, c: new THREE.Color(), a: 1, g: 0 }));
   let head = 0;
   return {
@@ -131,6 +133,38 @@ const SWORD = [
    pose({ hips: [0, .35, .3], Hips: [-.1, .2, 0], Spine: [-.25, 0, 0], Chest: [-.1, .3, 0], Head: [.15, -.4, 0], Arm_R: [-2.5, 0, -.5], Fore_R: [-.1, 0, 0], Arm_L: [.4, 0, 1.1], Fore_L: [-.5, 0, 0], Thigh_L: [-.9, 0, .15], Shin_L: [1.5, 0, 0], Thigh_R: [.35, 0, -.15], Shin_R: [.5, 0, 0], blade: [-.25, .95, .18], edge: [0, -.2, .98] })]
 ];
 
+const L = o => pose({ ...stanceLegs, ...o });
+const MV = {
+  jab: [L({ Hips: [0, -.35, 0], Arm_L: [-1.0, 0, .15], Fore_L: [-1.9, 0, 0], Arm_R: [-.5, 0, -.2], Fore_R: [-2.0, 0, .2] }),
+    L({ hips: [0, -.3, .35], Hips: [0, -.55, 0], Chest: [.1, -.35, 0], Head: [-.05, .7, 0], Arm_L: [-1.6, 0, -.1], Fore_L: [-.05, 0, 0], Arm_R: [-.5, 0, -.3], Fore_R: [-2.0, 0, .2] })],
+  upper: [L({ hips: [0, -.85, 0], Spine: [.45, -.2, 0], Arm_R: [.35, 0, -.3], Fore_R: [-1.7, 0, 0], Arm_L: [-.9, 0, .3], Fore_L: [-1.5, 0, 0] }),
+    pose({ hips: [0, .45, .35], Spine: [-.2, .15, 0], Chest: [-.15, .4, 0], Head: [.2, -.3, 0], Arm_R: [-2.85, 0, -.1], Fore_R: [-.35, 0, 0], Arm_L: [.3, 0, .5], Fore_L: [-1.6, 0, 0], Thigh_L: [-1.1, 0, .12], Shin_L: [1.5, 0, 0], Thigh_R: [.25, 0, -.1], Shin_R: [.1, 0, 0], Foot_R: [.5, 0, 0] })],
+  palms: [L({ hips: [0, -.5, -.3], Arm_L: [-.3, 0, .2], Fore_L: [-2.0, 0, 0], Arm_R: [-.3, 0, -.2], Fore_R: [-2.0, 0, 0] }),
+    L({ hips: [0, -.45, .7], Spine: [.25, 0, 0], Chest: [.12, 0, 0], Head: [-.3, 0, 0], Arm_L: [-1.55, 0, -.16], Fore_L: [-.04, 0, 0], Arm_R: [-1.55, 0, .16], Fore_R: [-.04, 0, 0], Thigh_L: [-1.1, .1, .16], Shin_L: [1.2, 0, 0], Thigh_R: [.75, -.1, -.2], Shin_R: [.2, 0, 0] })],
+  knee: [L({ Arm_L: [-2.0, 0, .3], Fore_L: [-.9, 0, 0], Arm_R: [-2.0, 0, -.3], Fore_R: [-.9, 0, 0] }),
+    pose({ hips: [0, .3, .55], Hips: [-.15, 0, 0], Spine: [-.2, 0, 0], Head: [.15, 0, 0], Arm_L: [-.5, 0, .35], Fore_L: [-1.8, 0, 0], Arm_R: [-.5, 0, -.35], Fore_R: [-1.8, 0, 0], Thigh_R: [-2.0, 0, -.05], Shin_R: [2.2, 0, 0], Thigh_L: [.25, 0, .08], Shin_L: [.1, 0, 0], Foot_L: [.4, 0, 0] })],
+  axe: [pose({ hips: [0, .1, 0], Spine: [-.15, 0, 0], Arm_L: [-.6, 0, 1.0], Fore_L: [-.8, 0, 0], Arm_R: [-.6, 0, -1.0], Fore_R: [-.8, 0, 0], Thigh_R: [-2.95, 0, -.08], Shin_R: [.05, 0, 0], Thigh_L: [.15, 0, .1] }),
+    L({ hips: [0, -.45, .5], Spine: [.35, 0, 0], Arm_L: [.3, 0, .9], Fore_L: [-.6, 0, 0], Arm_R: [.3, 0, -.9], Fore_R: [-.6, 0, 0], Thigh_R: [-.9, 0, -.08], Shin_R: [.2, 0, 0] })],
+  thrust: [L({ hips: [0, -.35, -.35], Hips: [0, -.85, 0], Chest: [0, -.35, 0], Head: [0, 1.0, 0], Arm_R: [-.2, 0, -.5], Fore_R: [-2.0, 0, 0], blade: [0, .05, 1], edge: [0, -1, 0], two: 1 }),
+    L({ hips: [0, -.5, .9], Hips: [0, .1, 0], Spine: [.3, 0, 0], Chest: [.1, .35, 0], Head: [-.3, -.3, 0], Arm_R: [-1.55, 0, .08], Fore_R: [-.02, 0, 0], blade: [0, 0, 1], edge: [0, -1, 0], two: 1, Thigh_L: [-1.2, .1, .14], Shin_L: [1.35, 0, 0], Thigh_R: [.9, -.1, -.18], Shin_R: [.15, 0, 0] })],
+  leap: [pose({ hips: [0, .7, -.2], Spine: [-.35, 0, 0], Chest: [-.2, 0, 0], Arm_R: [-3.0, 0, -.1], Fore_R: [-.9, 0, 0], Arm_L: [-2.6, 0, .3], Fore_L: [-.9, 0, 0], Thigh_L: [-1.6, 0, .2], Shin_L: [2.1, 0, 0], Thigh_R: [-.4, 0, -.15], Shin_R: [1.6, 0, 0], blade: [0, .15, -1], edge: [0, 1, .15], two: 1 }),
+    L({ hips: [0, -1.0, .7], Spine: [.6, 0, 0], Chest: [.3, 0, 0], Head: [-.6, 0, 0], Arm_R: [-.7, 0, 0], Fore_R: [-.15, 0, 0], blade: [0, -.6, .8], edge: [0, -.8, -.6], two: 1, Thigh_L: [-1.5, .1, .2], Shin_L: [1.8, 0, 0], Thigh_R: [.5, -.1, -.25], Shin_R: [1.4, 0, 0] })],
+  /* main abilities */
+  roar: [L({ hips: [0, -.7, 0], Spine: [.35, 0, 0], Head: [.2, 0, 0], Arm_L: [-.4, 0, -.3], Fore_L: [-1.9, 0, 0], Arm_R: [-.4, 0, .3], Fore_R: [-1.9, 0, 0] }),
+    pose({ hips: [0, .25, 0], Spine: [-.3, 0, 0], Chest: [-.25, 0, 0], Head: [-.25, 0, 0], Arm_L: [-.4, 0, 1.6], Fore_L: [-.5, 0, 0], Arm_R: [-.4, 0, -1.6], Fore_R: [-.5, 0, 0], Thigh_L: [-.2, 0, .4], Shin_L: [.25, 0, 0], Thigh_R: [-.2, 0, -.4], Shin_R: [.25, 0, 0] })],
+  sky: [L({ hips: [0, -.6, 0], Arm_R: [.2, 0, -.4], Fore_R: [-1.4, 0, 0], blade: [0, -1, .2], edge: [0, 0, 1] }),
+    pose({ hips: [0, .1, 0], Spine: [-.15, 0, 0], Head: [-.35, 0, 0], Arm_R: [-3.05, 0, -.1], Fore_R: [-.05, 0, 0], Arm_L: [-1.3, 0, .5], Fore_L: [-.3, 0, 0], Thigh_L: [-.3, 0, .25], Shin_L: [.35, 0, 0], Thigh_R: [.1, 0, -.25], blade: [0, 1, .05], edge: [0, 0, 1] })]
+};
+const SW = SWORD, BR = BARE;
+/* three moves per style: bare handed, and with the weapon once the Sword Cloak is on */
+const SETS = {
+  sunforge: { bare: [BR[0], MV.jab, MV.upper], sword: [SW[0], SW[1], SW[2]], ability: MV.roar },
+  moonveil: { bare: [BR[1], BR[2], MV.axe], sword: [SW[1], SW[2], MV.leap], ability: MV.sky },
+  starfall: { bare: [MV.upper, MV.palms, MV.leap], sword: [MV.thrust, SW[1], MV.leap], ability: MV.sky },
+  lodestone: { bare: [MV.jab, BR[0], MV.knee], sword: [MV.jab, BR[0], MV.knee], ability: MV.palms },
+  voidflare: { bare: [MV.palms, MV.knee, MV.upper], sword: [SW[0], MV.thrust, MV.leap], ability: MV.roar }
+};
+
 export function makeFighter(data, opts = {}) {
   const { B, bones, holder } = plain('fighter');
   const root = new THREE.Group(), spin = new THREE.Group(), body = new THREE.Group();
@@ -156,6 +190,12 @@ export function makeFighter(data, opts = {}) {
   const ring2 = ring.clone(); ring2.geometry = new THREE.RingGeometry(2.45, 2.52, 6); ring2.position.y = .05; root.add(ring2);
   const light = new THREE.PointLight('#ffffff', 0, 14, 1.6); root.add(light);
 
+  const tint = {}; holder.traverse(o => { if (o.material && o.material.name) (tint[o.material.name] || (tint[o.material.name] = new Set())).add(o.material); });
+  const stock = {}; for (const n in tint) stock[n] = [...tint[n]][0].color.clone();
+  function setLook(look = {}) {
+    for (const key in LOOK_MATS) LOOK_MATS[key].forEach(([name, k]) => (tint[name] || []).forEach(m => { if (look[key]) m.color.set(look[key]).multiplyScalar(k); else m.color.copy(stock[name]); }));
+    body.scale.set(look.w || 1, look.h || 1, look.w || 1); body.position.y = -3.2; spin.position.y = 3.2;
+  }
   let style = STYLES.find(s => s.id === opts.style) || STYLES[0], cloak = !!opts.cloak, acc = 0;
   const armed = () => cloak;
   function refresh() {
@@ -170,7 +210,7 @@ export function makeFighter(data, opts = {}) {
   const cur = JSON.parse(JSON.stringify(P0));
   const mix = (a, b, t) => { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' ? a[k] + (b[k] - a[k]) * t : a[k].map((x, i) => x + (b[k][i] - x) * t); return o; };
   const guardOf = () => !armed() ? GUARD.bare : style.id === 'starfall' ? GUARD.cane : style.id === 'lodestone' ? GUARD.tonfa : GUARD.sword;
-  const movesOf = () => armed() && style.id !== 'lodestone' ? SWORD : BARE;
+  const movesOf = () => SETS[style.id][armed() ? 'sword' : 'bare'];
 
   /* two-bone reach so the free hand can join the sword grip */
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qa = new THREE.Quaternion(), tmp = V(), tmp2 = V(), tmp3 = V();
@@ -195,7 +235,8 @@ export function makeFighter(data, opts = {}) {
   const toRoot = (obj, x, y, z) => root.worldToLocal(obj.localToWorld(V(x, y, z)));
   const rnd = (a, b) => a + Math.random() * (b - a), rv = (s, up = 0) => V(rnd(-s, s), rnd(-s, s) + up, rnd(-s, s));
 
-  function effects(dt, T, power) {
+  function effects(dt, T, power, quiet) {
+    if (quiet) { acc = 0; parts.update(dt); return; }
     acc += dt; const step = 1 / 60;
     while (acc > step) {
       acc -= step;
@@ -212,14 +253,14 @@ export function makeFighter(data, opts = {}) {
             else if (style.fx === 'volt') { const z = Math.random() < .5 ? 1.45 : -3.15; parts.emit(toRoot(p, rnd(-.2, .2), -.5 + rnd(-.2, .2), z + rnd(-.25, .25)), rv(2.4), rnd(.08, .2), Math.random() < .5 ? h : c, rnd(.06, .16), 1); }
           }
         });
-      } else {
+      } else if (!opts.world || power > .05) {
         for (const b of [hand.R, hand.L, bones.Foot_R, bones.Foot_L]) {
           const foot = b === bones.Foot_R || b === bones.Foot_L;
           if (foot && Math.random() > .45) continue;
           parts.emit(toRoot(b, rnd(-.2, .2), foot ? rnd(-.35, 0) : rnd(-.45, -.05), foot ? rnd(-.1, .4) : rnd(-.2, .2)), V(rnd(-.3, .3), rnd(.7, 1.8) * (style.fx === 'mist' ? .5 : 1), rnd(-.3, .3)), rnd(.22, .5) * (1 + power * .8), Math.random() < .3 ? h : c, rnd(.18, .42), style.fx === 'mist' ? .45 : .7);
         }
       }
-      if (Math.random() < .22) { const a = rnd(0, PI * 2), r = rnd(1.6, 2.5); parts.emit(V(cos(a) * r, .1, sin(a) * r), V(0, rnd(.6, 1.6), 0), rnd(.08, .2), c, rnd(.7, 1.4), .7); }
+      if (Math.random() < .22 && (!opts.world || power > .05)) { const a = rnd(0, PI * 2), r = rnd(1.6, 2.5); parts.emit(V(cos(a) * r, .1, sin(a) * r), V(0, rnd(.6, 1.6), 0), rnd(.08, .2), c, rnd(.7, 1.4), .7); }
     }
     parts.update(dt);
     for (const m of sheaths) m.uniforms.t.value = T;
@@ -245,9 +286,14 @@ export function makeFighter(data, opts = {}) {
       else { target = mix(set[1], g, ease((x - .72) / .28)); }
       if (p.move === 3 && x > .28 && x < .62) turn = ease((x - .28) / .34) * PI * 2;
     }
+    if (p.cast !== undefined && p.cast !== null) {
+      const x = clamp(p.cast), a = SETS[style.id].ability, g = guardOf();
+      if (x < .3) { target = mix(g, a[0], ease(x / .3)); power = x / .3; } else if (x < .45) { target = mix(a[0], a[1], ease((x - .3) / .15)); power = 1; }
+      else if (x < .8) { target = a[1]; power = 1; } else { target = mix(a[1], g, ease((x - .8) / .2)); power = 1 - (x - .8) / .2; }
+    }
     if (p.dodge) { const k = clamp(p.dodge); target = mix(target, pose({ ...target, hips: [0, -1.0, 0], Spine: [.8, 0, 0], Chest: [.5, 0, 0], Head: [.4, 0, 0], Thigh_L: [-2.1, 0, .1], Shin_L: [2.3, 0, 0], Thigh_R: [-1.9, 0, -.1], Shin_R: [2.3, 0, 0], Arm_L: [-1.2, 0, .2], Fore_L: [-1.4, 0, 0], two: 0 }), ease(clamp(sin(k * PI) * 1.6))); spin.rotation.x = ease(k) * PI * 2; } else spin.rotation.x = 0;
     if (p.hit) target = mix(target, pose({ ...target, hips: [0, -.15, -.5], Spine: [-.4, .2, 0], Head: [-.35, 0, .2], Arm_L: [-.3, 0, .9], Arm_R: [-.3, 0, -.9] }), ease(p.hit));
-    const follow = Math.min(1, dt * (p.move || p.dodge ? 30 : 12)), next = mix(cur, target, follow); Object.assign(cur, next);
+    const follow = Math.min(1, dt * (p.move || p.dodge || p.cast != null ? 30 : 12)), next = mix(cur, target, follow); Object.assign(cur, next);
     spin.rotation.y = turn;
 
     const br = sin(T * 2.0);
@@ -290,16 +336,20 @@ export function makeFighter(data, opts = {}) {
       else if (style.id === 'starfall') { trailR.push(toRoot(list[0], 0, .9, 0), toRoot(list[0], 0, 3.2, .5), striking, style.color); trailL.clear(); }
       else { trailR.push(toRoot(list[0], 0, .5 + style.len * .35, -.04), toRoot(list[0], 0, .5 + style.len, -.34), striking, style.color); trailL.clear(); }
     } else {
-      const limb = p.move === 2 || p.move === 3 ? bones.Foot_R : hand.R, from = p.move === 2 || p.move === 3 ? bones.Shin_R : bones.Fore_R;
+      const legs = p.move && Math.abs(cur.Thigh_R[0]) + Math.abs(cur.Thigh_R[2]) > 1.2;
+      const limb = legs ? bones.Foot_R : hand.R, from = legs ? bones.Shin_R : bones.Fore_R;
       trailR.push(toRoot(from, 0, -.6, 0), toRoot(limb, 0, -.5, .2), striking * .9, style.color); trailL.clear();
     }
-    effects(dt, T, power);
+    effects(dt, T, power, p.noFx);
     ring.rotation.z = T * .5; ring2.rotation.z = -T * .8; ring.scale.setScalar(1 + br * .03 + power * .18); ring.material.opacity = .35 + power * .45; ring2.material.opacity = .3 + power * .4;
-    light.position.set(0, 3.4, 1.6); light.intensity = 5 + power * 20;
+    light.position.set(0, 3.4, 1.6); light.intensity = (5 + power * 20) * (opts.lightK || 1);
+    if (opts.world) { ring.material.opacity = power * .7; ring2.material.opacity = power * .6; }
+    ring.visible = ring2.visible = !p.noFx && (!opts.world || power > .02); light.visible = !opts.world || opts.lightK > 0;
   }
+  setLook(opts.look || {});
   animate(0, 1, {});
   return {
-    root, animate, bones,
+    root, animate, bones, setLook, holder, parts, weaponsOf: () => weapons[style.id],
     get style() { return style; }, get cloak() { return cloak; },
     setStyle(id) { style = STYLES.find(s => s.id === id) || style; refresh(); },
     setCloak(on) { cloak = !!on; refresh(); },

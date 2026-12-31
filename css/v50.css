@@ -1,0 +1,53 @@
+/* Free World 5.0: action bar, styles, wardrobe, big map and finisher cutscenes */
+.fw.v5 .fw-abil{left:50%;right:auto;transform:translateX(-50%);bottom:18px;gap:10px;--fc:#9fe8ff}
+.fw.v5 .fw-abil button{pointer-events:auto;cursor:pointer;width:72px;height:72px;overflow:hidden}
+.fw.v5 .fw-abil button b{font-size:17px}
+.fw.v5 .fw-abil button.rdy{border-color:color-mix(in srgb,var(--fc) 70%,#fff);box-shadow:0 0 16px color-mix(in srgb,var(--fc) 40%,transparent)}
+.fw.v5.nostyle .fw-abil [data-k="skill"],.fw.v5.nostyle .fw-abil [data-k="fin"]{opacity:.4}
+.fw.v5 .fw-keys{bottom:auto;top:auto;left:14px;bottom:200px;max-width:220px;line-height:1.9}
+@media (min-width:1300px){.fw.v5 .fw-keys{bottom:14px;max-width:340px}}
+.fw-fury{height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:5px}.fw-fury i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a1f,#ffe27a)}
+.fw-story{border:1px solid var(--line,rgba(255,255,255,.14));border-radius:14px;padding:12px 14px;margin:6px 0 12px}.fw-story small{text-transform:uppercase;letter-spacing:.1em;color:var(--muted,#9aa)}.fw-story b{display:block;font-size:17px;margin:2px 0}.fw-story p{margin:6px 0 10px}
+.fw-req{display:inline-block;margin:4px 6px 4px 0;padding:3px 9px;border-radius:99px;font-size:12px;border:1px solid var(--line,#445)}.fw-req.ok{border-color:#3ddc84;color:#3ddc84}
+.fw-style{display:flex;gap:12px;align-items:center;padding:10px 12px;margin-bottom:8px;border-radius:14px;border:1px solid color-mix(in srgb,var(--cc) 40%,transparent);border-left:5px solid var(--cc)}.fw-style.on{background:color-mix(in srgb,var(--cc) 12%,transparent)}
+.fw-style>div{flex:1}.fw-style small{display:block;color:var(--muted,#9aa);font-size:12px;line-height:1.5}
+.fw .gbtn[disabled],.fw .buy[disabled]{opacity:.5;cursor:default}
+.fw-modal.side{background:none;place-items:center end;padding-right:20px}.fw-modal.side .fw-card{width:min(400px,100%)}
+.fw-look{display:flex;align-items:center;gap:10px;margin:7px 0}.fw-look>b{width:92px;font-size:12.5px;flex:none}.fw-look>div{display:flex;flex-wrap:wrap;gap:6px}.fw-look input{flex:1}
+.fw-sw{width:26px;height:26px;border-radius:8px;border:2px solid rgba(128,128,160,.5);cursor:pointer}.fw-sw.on{border-color:#fff;box-shadow:0 0 0 2px #7c5cff}
+.fw-bigmap{display:flex;justify-content:center}.fw-bigmap canvas{width:min(100%,62vh);height:auto;border-radius:14px}
+.fw-cine{position:absolute;inset:0;pointer-events:none;z-index:4;--fc:#fff}.fw-cine[hidden]{display:none}
+.fw-cine .lbar{position:absolute;left:0;right:0;height:9%;background:#000;z-index:2;animation:fwBar .35s ease-out}.fw-cine .lbar.t{top:0}.fw-cine .lbar.b{bottom:0}
+@keyframes fwBar{from{height:0}}
+.fw-cine .fdim{position:absolute;inset:0;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,rgba(0,0,10,.15) 20%,rgba(0,0,8,.82) 100%)}.fw-cine .fdim.on{opacity:1}
+.fw-cine .fl{position:absolute;inset:0;background:#fff;opacity:0}.fw-cine .fl.go{animation:fwFlash .42s ease-out}@keyframes fwFlash{0%{opacity:.85}100%{opacity:0}}
+.fw-cine .ttl{position:absolute;left:6%;bottom:14%;z-index:3;opacity:0;transform:translateX(-24px);transition:opacity .25s,transform .35s;text-shadow:0 3px 14px #000,0 0 3px #000}
+.fw-cine.named .ttl{opacity:1;transform:none}.fw-cine .ttl small{display:block;text-transform:uppercase;letter-spacing:.26em;font-size:12px;color:var(--fc)}
+.fw-cine .ttl b{display:block;font:800 clamp(26px,5vw,56px)/1.05 var(--f-head,inherit);color:#fff;border-bottom:3px solid var(--fc);padding-bottom:6px}.fw-cine .ttl i{display:block;margin-top:6px;font-style:normal;color:#dfe6ff}
+.fw.cine .fw-hud,.fw.cine .fw-hp,.fw.cine .fw-boss,.fw.cine .fw-pet,.fw.cine .fw-abil,.fw.cine .fw-tc,.fw.cine .fw-stick{visibility:hidden}
+.touch .fw.v5 .fw-abil{bottom:calc(150px + env(safe-area-inset-bottom));gap:6px}
+.touch .fw.v5 .fw-abil button{width:58px;height:58px}.touch .fw.v5 .fw-abil button span{display:block;font-size:9px}
+@media (max-width:640px){.fw.v5 .fw-abil button{width:58px;height:58px}.fw.v5 .fw-top .gbtn{padding:6px 9px;font-size:12px}.fw-modal.side{place-items:end center;padding:8px}.fw-modal.side .fw-card{max-height:46vh}}
+@media (max-height:520px){.touch .fw.v5 .fw-abil{bottom:10px}}
+/* Rune Table */
+.fw-rune{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}
+.fw-rune>div{flex:1;min-width:0}.fw-rune p{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}
+.fw-rune.off{opacity:.55}.fw-need{color:var(--muted,#9aa);text-align:right;max-width:110px}
+.fw-move{font-size:11.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line,rgba(255,255,255,.18));color:var(--muted,#9aa)}
+.fw-move.on{color:inherit;border-color:var(--cc);background:color-mix(in srgb,var(--cc) 18%,transparent)}
+/* narrow phones: everything has its own row, nothing sits on anything else */
+@media (max-width:640px) and (min-height:521px){
+  .fw.v5 .fw-top{gap:6px;flex-wrap:wrap}
+  .fw.v5 .fw-reg{min-width:0;max-width:44%;padding:7px 10px}.fw.v5 .fw-reg b{font-size:14px}.fw.v5 .fw-reg small{font-size:10px;line-height:1.25;max-height:25px;overflow:hidden}
+  .fw.v5 .fw-chips{gap:4px;padding-top:0;align-content:center}.fw.v5 .fw-chips .fw-chip{padding:3px 7px;font-size:11px;gap:4px}.fw.v5 .fw-chip i{width:7px;height:7px}
+  .fw.v5 .fw-btns{width:100%;gap:6px}.fw.v5 .fw-btns .gbtn{flex:1}
+  .touch .fw.v5 .fw-hp{top:122px}.touch .fw.v5 .fw-pet{top:182px}
+  .fw.v5 .fw-toast{top:250px;width:88vw}
+  .touch .fw.v5 .fw-abil{gap:4px;bottom:calc(148px + env(safe-area-inset-bottom))}
+  .touch .fw.v5 .fw-abil button{width:48px;height:54px;padding:0}
+  .touch .fw.v5 .fw-abil button b{font-size:14px}.touch .fw.v5 .fw-abil button span{font-size:8px;padding:0 2px}
+  .touch .fw.v5 .fw-tc{bottom:calc(212px + env(safe-area-inset-bottom))}
+  .touch .fw.v5 .fw-prompt{bottom:calc(212px + env(safe-area-inset-bottom));max-width:calc(100vw - 110px);left:12px;transform:none}
+}
+/* an open window owns the screen: no stick or buttons on top of it */
+.fw.v5:has(.fw-modal:not([hidden])) .fw-tc,.fw.v5:has(.fw-modal:not([hidden])) .fw-stick{visibility:hidden}

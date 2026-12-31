@@ -24,13 +24,15 @@ LC = {i: P(a, d) for i, a, d, r in LAIRS}
 CASTLE = P(120, 165); ZC = 14.0; GZ = math.atan2(-CASTLE[1], -CASTLE[0]) + math.pi/2
 CAMPS = [P(a, 215) for a in (60, 0, -60, -120, 180)]
 # small islands (for later bosses and finds): angle, distance, radius, height
-ISLES = [(60, 700, 52, 9), (120, 735, 40, 6), (-60, 690, 62, 12), (-90, 790, 45, 7), (-120, 700, 50, 10), (35, 800, 30, 5), (145, 790, 34, 14)]
+ISLES = [(120, 735, 40, 6), (-60, 690, 62, 12), (-90, 790, 45, 7), (-120, 700, 50, 10), (145, 790, 34, 14),
+         (10, 900, 34, 9), (142, 925, 36, 9), (-175, 885, 30, 6), (-18, 918, 36, 11),
+         (100, 628, 30, 5), (-103, 905, 30, 8), (-135, 878, 30, 7), (165, 905, 28, 6), (-78, 640, 28, 6)]
 # themed islands: name, angle, distance, radius, hill height, flat centre radius, ground colour
-THEMED = [('dojo',90,740,78,7,42,'#8fb45a'), ('eclipse',-30,770,80,6,46,'#3a3440'), ('skull',21,700,56,10,24,'#8d8a72'),
-          ('jungle',162,735,66,11,26,'#2f7d33'), ('volcano',-148,785,60,4,0,'#3b2b30'), ('glacier',-163,760,46,8,18,'#e6f2fb'),
-          ('worldtree',47,885,62,6,30,'#5aa04a'), ('wreck',-45,872,46,3,0,'#d8c48a'), ('prism',105,850,46,7,20,'#4a3a6a'),
-          ('ruins',-105,680,50,5,28,'#a9a276'), ('jade',45,1075,82,6,56,'#4f8f6a'), ('bone',135,1040,84,6,56,'#cbbf9c'),
-          ('obsidian',-135,1040,84,6,56,'#241a22'), ('maelstrom',-45,1085,80,6,54,'#35607a')]
+THEMED = [('dojo',90,740,82,0,0,''), ('eclipse',-30,770,82,0,0,''), ('skull',21,700,60,0,0,''),
+          ('jungle',162,735,72,0,0,''), ('volcano',-148,785,70,0,0,''), ('glacier',-163,760,72,0,0,''),
+          ('worldtree',46,900,72,0,0,''), ('wreck',-45,872,56,0,0,''), ('prism',105,850,60,0,0,''),
+          ('ruins',-105,680,58,0,0,''), ('jade',45,1090,86,0,0,''), ('bone',135,1040,92,0,0,''),
+          ('obsidian',-135,1040,86,0,0,''), ('maelstrom',-45,1085,90,0,0,''), ('gears',62,745,136,0,0,'')]
 SEA_RING = P(-75, 830)  # open water with a ring of pillars: a future sea boss
 MILL = (LC['meadow'][0]-105, LC['meadow'][1]+18)
 VOLC = P(30, LAIR_D+108)
@@ -91,9 +93,6 @@ def land_mask(x, y):
     for a,dist,r,h in ISLES:
         cx,cy=P(a,dist); dd=np.hypot(x-cx,y-cy) - (r + 6*np.sin(np.arctan2(y-cy,x-cx)*5+a))
         m=np.maximum(m, sst(9,-14,dd))
-    for name,a,dist,r,hh,fr,gc in THEMED:
-        cx,cy=P(a,dist); dd=np.hypot(x-cx,y-cy) - (r + 7*np.sin(np.arctan2(y-cy,x-cx)*5+a) + 4*np.sin(np.arctan2(y-cy,x-cx)*11))
-        m=np.maximum(m, sst(9,-14,dd))
     return m
 def flatk(x, y):
     k=sst(HUB_R+2, HUB_R+24, np.hypot(x,y))
@@ -132,10 +131,6 @@ def H(x, y):
     h=h+ridge*gaps*(6+34*r1*r1+9*vnoise(x,y,30.,2)+4*vnoise(x,y,13.,3))
     for ang,dist,r,hh in ISLES:
         cx,cy=P(ang,dist); dd=np.hypot(x-cx,y-cy); h=h+hh*np.clip(1-dd/r,0,1)*(0.6+0.8*vnoise(x,y,14.,7))
-    for name,ang,dist,r,hh,fr,gc in THEMED:
-        cx,cy=P(ang,dist); dd=np.hypot(x-cx,y-cy)
-        h=h+hh*np.clip(1-dd/r,0,1)*(0.6+0.8*vnoise(x,y,15.,9))
-        if fr: f=1-sst(fr,fr+16,dd); h=h*(1-f)+2.4*f
     lm=land_mask(x,y)
     h=h*lm + (-13.0 + 2.0*wob(x*0.5,y*0.5))*(1-lm)
     # castle hill and moat
@@ -149,9 +144,14 @@ def H(x, y):
 _xs=np.linspace(-EXT,EXT,N); GX,GY=np.meshgrid(_xs,_xs)
 GH=np.round(H(GX,GY)*50)/50
 def Z(x,y):
+    pz=patch_z(x,y)
+    if pz is not None: return pz
     fx=min(max((x+EXT)/CELL,0),N-1.001); fy=min(max((y+EXT)/CELL,0),N-1.001); i=int(fx); j=int(fy); u=fx-i; v=fy-j
     a,b,c,d=GH[j,i],GH[j,i+1],GH[j+1,i+1],GH[j+1,i]
     return float(a+(b-a)*u+(c-b)*v) if u>=v else float(a+(c-d)*u+(d-a)*v)
+
+exec(compile(open(os.path.join(HERE,'map_shapes.py')).read(), 'map_shapes.py', 'exec'), globals())
+build_patches()
 
 def colours():
     X,Y,Hm=GX,GY,GH; n1=wob(X*2.3,Y*2.1); n2=wob(X*5.1+3,Y*4.7-1); m=vnoise(X,Y,23.,5)
@@ -174,9 +174,6 @@ def colours():
     col=mix(col, hx('#f2f6fb'), sst(30,40,Hm+5*n2))
     col=mix(col, hx('#e3d29a'), sst(SEA+3.6,SEA+1.6,Hm)*(np.exp(-(np.hypot(X-LC['marsh'][0],Y-LC['marsh'][1])/130)**4)<0.3))
     col=mix(col, hx('#56796a'), sst(SEA-.4,SEA-3.5,Hm)); col=mix(col, hx('#1d4a66'), sst(SEA-4,SEA-9,Hm))
-    for name,a,dist,r,hh,fr,gc in THEMED:
-        cx,cy=P(a,dist); w=(1-sst(r-12,r+2,np.hypot(X-cx,Y-cy)))*sst(SEA+1.4,SEA+3.2,Hm); mm=np.clip(0.5+0.8*n1,0,1)[...,None]
-        col=mix(col, hx(gc), w); col=col*(1+0.22*(mm-0.5)*w[...,None])
     return np.clip(col*(1+0.07*n2[...,None]),0,1)
 
 # ---------------- geometry kit ----------------
@@ -277,7 +274,7 @@ def refine(p, step):
         for i in range(n): out.append(np.array(a)+(np.array(b)-np.array(a))*i/n)
     out.append(np.array(p[-1])); return out
 
-for f in (("map_props.py","map_world.py","map_isles.py") if __name__=="__main__" else ()):
+for f in (("map_props.py","map_world.py","map_isles.py","map_steam.py","map_float.py") if __name__=="__main__" else ()):
     exec(compile(open(os.path.join(HERE,f)).read(), f, 'exec'), globals())
 
 if __name__=='__main__':

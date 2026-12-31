@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 
 const LIN = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 let cache = null;
-export function loadMapData(url = 'models/map.bin?v=40') {
+export function loadMapData(url = 'models/map.bin?v=70') {
   return cache || (cache = fetch(url).then(r => { if (!r.ok) throw new Error('Could not load the map.'); return r.arrayBuffer(); }).then(buf => {
     const n = new DataView(buf).getUint32(0, true);
     return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), buf, base: 4 + n };
@@ -64,10 +64,54 @@ export function buildMap(data) {
     }
   }
 
+  /* every themed island has its own finer ground: flat tops stay soft coloured, cliffs are cut in layers of rock */
+  const patches = (H.patches || []).map(p => ({ ...p, hg: Float32Array.from(arr(Int16Array, p.h, p.n * p.n), v => v / 50), tc: arr(Uint8Array, p.col, p.n * p.n * 3) }));
+  for (const p of patches) {
+    const n = p.n, rock = new THREE.Color(p.cliff), pos = [], col = [];
+    const X = i => p.x0 + i * p.cell, Y = j => p.y0 + j * p.cell;
+    const tri = (A, B, C) => {
+      const hs = [A, B, C].map(([i, j]) => p.hg[j * n + i]), top = Math.max(...hs), low = Math.min(...hs);
+      if (top < SEA - 6) return;
+      const ux = (B[0] - A[0]) * p.cell, uy = (B[1] - A[1]) * p.cell, uh = hs[1] - hs[0], vx = (C[0] - A[0]) * p.cell, vy = (C[1] - A[1]) * p.cell, vh = hs[2] - hs[0];
+      const nx = uy * vh - uh * vy, ny = uh * vx - ux * vh, nz = ux * vy - uy * vx, steep = Math.abs(nz) / (Math.hypot(nx, ny, nz) || 1) < 0.74 && top > SEA + 1.2 && top - low > 1.1;
+      const band = Math.floor((top + low) / 3.2) & 1 ? 1.14 : 0.9;
+      [A, B, C].forEach(([i, j], k) => {
+        const q = (j * n + i) * 3; pos.push(X(i), hs[k], -Y(j));
+        if (steep) col.push(rock.r * band, rock.g * band, rock.b * band); else col.push(LIN[p.tc[q]], LIN[p.tc[q + 1]], LIN[p.tc[q + 2]]);
+      });
+    };
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { tri([i, j], [i + 1, j], [i + 1, j + 1]); tri([i, j], [i + 1, j + 1], [i, j + 1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeBoundingSphere();
+    group.add(new THREE.Mesh(g, mats.lit));
+  }
+
+  /* cogs that turn */
+  const spinners = [];
+  for (const [x, y, z, r, teeth, color, upright, face, speed] of H.spins || []) {
+    const wheel = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color, flatShading: true }), t = r * 0.17;
+    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.12, 6, 36), m));
+    const tooth = new THREE.BoxGeometry(t * 1.5, t, t * 1.2);
+    for (let k = 0; k < teeth; k++) { const a = k / teeth * Math.PI * 2, q = new THREE.Mesh(tooth, m); q.position.set(Math.cos(a) * r * 1.16, Math.sin(a) * r * 1.16, 0); q.rotation.z = a; wheel.add(q); }
+    for (let k = 0; k < 3; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(r * 1.95, r * 0.12, r * 0.1), m); s.rotation.z = k * Math.PI / 3; wheel.add(s); }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.22, r * 0.3, 10), new THREE.MeshLambertMaterial({ color: '#33272a', flatShading: true })); hub.rotation.x = Math.PI / 2; wheel.add(hub);
+    const holder = new THREE.Group(); holder.position.set(x, z, -y); if (upright) holder.rotation.y = face + Math.PI / 2; else holder.rotation.x = -Math.PI / 2; holder.add(wheel); group.add(holder);
+    spinners.push({ wheel, speed });
+  }
+  const tick = dt => { for (const s of spinners) s.wheel.rotation.z += s.speed * dt; };
+
   /* heights, bridges and solid things */
   const decks = H.decks.map(([x0, y0, x1, y1, hw, z]) => { const L = Math.hypot(x1 - x0, y1 - y0); return { x0, y0, ux: (x1 - x0) / L, uy: (y1 - y0) / L, L, hw, z }; });
   function deckAt(x, y) { for (const d of decks) { const dx = x - d.x0, dy = y - d.y0, t = dx * d.ux + dy * d.uy; if (t >= -1 && t <= d.L + 1 && Math.abs(-dx * d.uy + dy * d.ux) <= d.hw) return d; } return null; }
+  function patchAt(x, y) {
+    for (const p of patches) {
+      const fx = (x - p.x0) / p.cell, fy = (y - p.y0) / p.cell, n = p.n;
+      if (fx >= 0 && fy >= 0 && fx < n - 1 && fy < n - 1) return { p, i: fx | 0, j: fy | 0, u: fx - (fx | 0), v: fy - (fy | 0) };
+    }
+    return null;
+  }
   function ground(x, y) {
+    const q = patchAt(x, y);
+    if (q) { const { p, i, j, u, v } = q, g = p.hg, n = p.n, a = g[j * n + i], b = g[j * n + i + 1], c = g[(j + 1) * n + i + 1], d = g[(j + 1) * n + i]; return u >= v ? a + (b - a) * u + (c - b) * v : a + (c - d) * u + (d - a) * v; }
     const fx = Math.min(Math.max((x + EXT) / CELL, 0), N - 1.001), fy = Math.min(Math.max((y + EXT) / CELL, 0), N - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j;
     const a = hgt[j * N + i], b = hgt[j * N + i + 1], c = hgt[(j + 1) * N + i + 1], d = hgt[(j + 1) * N + i];
     return u >= v ? a + (b - a) * u + (c - b) * v : a + (c - d) * u + (d - a) * v;
@@ -97,7 +141,11 @@ export function buildMap(data) {
     for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
       const x = (px / size - 0.5) * span * 2, z = (py / size - 0.5) * span * 2, i = Math.round((x + EXT) / CELL), j = Math.round((-z + EXT) / CELL), o = (py * size + px) * 4;
       let r = 29, g = 90, b = 128;
-      if (i >= 0 && i < N && j >= 0 && j < N) {
+      const q = patchAt(x, -z);
+      if (q) {
+        const k = q.j * q.p.n + q.i, hh = q.p.hg[k];
+        if (deckAt(x, -z)) { r = 190; g = 140; b = 90; } else if (hh > SEA) { const sh = Math.max(0.55, Math.min(1.35, 1 + (hh - (q.i > 0 ? q.p.hg[k - 1] : hh)) * 0.14)); r = q.p.tc[k * 3] * sh; g = q.p.tc[k * 3 + 1] * sh; b = q.p.tc[k * 3 + 2] * sh; } else if (hh > SEA - 4) { r = 70; g = 150; b = 170; }
+      } else if (i >= 0 && i < N && j >= 0 && j < N) {
         const k = j * N + i, hh = hgt[k]; if (deckAt(x, -z)) { r = 190; g = 140; b = 90; } else if (hh > SEA) { const sh = Math.max(0.6, Math.min(1.3, 1 + (hh - (i > 0 ? hgt[k - 1] : hh)) * 0.09)); r = tc[k * 3] * sh; g = tc[k * 3 + 1] * sh; b = tc[k * 3 + 2] * sh; } else if (hh > SEA - 4) { r = 70; g = 150; b = 170; }
       }
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
@@ -105,5 +153,5 @@ export function buildMap(data) {
     c.putImageData(img, 0, 0); return cv;
   }
   const lairs = {}; for (const id in H.lairs) { const [x, y, z] = H.lairs[id]; lairs[id] = { x, z: -y, y: z }; }
-  return { group, sea, heightAt, walkable, collide, picture, lairs, head: H, paths: H.paths.map(p => p.map(([x, y]) => [x, -y])) };
+  return { group, sea: SEA, tick, heightAt, walkable, collide, picture, lairs, head: H, paths: H.paths.map(p => p.map(([x, y]) => [x, -y])) };
 }

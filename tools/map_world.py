@@ -3,7 +3,12 @@ INST={}     # prototype name -> list of (x,y,z,scale,rot)
 PROTOS={}   # prototype name -> MB groups
 CIRC=[]     # colliders: (x, y, r)
 RECT=[]     # colliders: (x, y, half_w, half_d, angle)
+FLOATS=[]   # floating islands: (x, y, top height, radius)
+VENTS=[]    # updraft pads: (x, y, z, to_x, to_y, to_z)
 DECKS=[]    # walkable bridges: (x0, y0, x1, y1, half_width, z)
+BOSSAT={}   # island name -> (x, y) where its boss stands
+SPINS=[]    # turning cogs, drawn by the game
+SMOKE=[]    # chimney mouths: (x, y, z)
 
 def proto(name, fn):
     B=MB(name, hash_(name)); B.store={}; fn(B); PROTOS[name]=B.store
@@ -279,7 +284,9 @@ def export(path):
         wide=len(V)>65535
         return {'o':[round(float(v),4) for v in o],'s':sc,'n':len(V),'v':push(q),'c':push(col),'t':len(F),'i':push(F.astype(np.uint32 if wide else np.uint16)),'w':4 if wide else 2}
     H16=np.round(GH*50).astype(np.int16); col=np.round(srgb(colours())*255).astype(np.uint8)
-    head={'v':2,'n':N,'cell':CELL,'ext':EXT,'sea':SEA,'h':push(H16),'col':push(col),'meshes':[],'protos':{},'inst':{}}
+    patches=[{'id':q['id'],'x0':round(float(q['x0']),2),'y0':round(float(q['y0']),2),'n':q['n'],'cell':PCELL,'cliff':q['cliff'],
+              'h':push(np.round(q['h']*50).astype(np.int16)),'col':push(np.round(srgb(q['col'])*255).astype(np.uint8))} for q in PATCHES]
+    head={'v':3,'patches':patches,'n':N,'cell':CELL,'ext':EXT,'sea':SEA,'h':push(H16),'col':push(col),'meshes':[],'protos':{},'inst':{}}
     for (grp,kind),d in GROUPS.items(): head['meshes'].append(dict(mesh(d), g=grp, k=kind))
     for name,store in PROTOS.items():
         if name in INST: head['protos'][name]=[dict(mesh(d), k=kind) for (_,kind),d in store.items()]
@@ -288,7 +295,7 @@ def export(path):
     rnd=lambda l:[[round(float(v),2) for v in t] for t in l]
     head.update(circ=rnd(CIRC), rect=rnd(RECT), decks=rnd(DECKS),
         lairs={i:[round(LC[i][0],2), round(LC[i][1],2), round(Z(*LC[i]),2)] for i in LC}, arena=ARENA_R, hub=HUB_R,
-        paths=[rnd(p) for p in PATHS], camps=rnd(CAMPS), castle=rnd([CASTLE])[0], isles=rnd([(*P(a,d),r) for a,d,r,h in ISLES]+[(*P(t[1],t[2]),t[3]) for t in THEMED]), named={t[0]:[round(v,2) for v in (*P(t[1],t[2]),t[3])] for t in THEMED}, searing=rnd([SEA_RING])[0])
+        paths=[rnd(p) for p in PATHS], camps=rnd(CAMPS), castle=rnd([CASTLE])[0], isles=rnd([(*P(a,d),r) for a,d,r,h in ISLES]+[(*P(t[1],t[2]),t[3]) for t in THEMED]), named={t[0]:[round(float(v),2) for v in (*P(t[1],t[2]),t[3],*BOSSAT.get(t[0],P(t[1],t[2])))] for t in THEMED}, spins=SPINS, spots={k:[round(float(v[0]),2),round(float(v[1]),2)] for k,v in BOSSAT.items()}, smoke=rnd(SMOKE), searing=rnd([SEA_RING])[0], floats=rnd(FLOATS), vents=rnd(VENTS))
     js=json.dumps(head,separators=(',',':')).encode()
     while (len(js)+4)%4: js+=b' '
     os.makedirs(os.path.dirname(path),exist_ok=True)

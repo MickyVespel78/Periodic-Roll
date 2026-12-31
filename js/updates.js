@@ -2,6 +2,15 @@
 (function(){
 'use strict';
 var UPDATES=[
+ {id:'5.0',date:'2026-12-31',title:'Martial arts, dragons and the open sea',tag:'Biggest update yet',
+  sum:"You can finally fight for yourself. Learn five martial arts, earn the Sword Cloak, sail between islands and take on eight new dragons. The Free World is still closed while we finish it, so most of this shows up when it opens.",
+  sec:[
+   {h:'Your fighter',li:["Design your character: skin, hair, eyes, uniform and cloak colours.","Five martial arts, each with its own moves, skill and finisher cutscene. Master Ren in camp teaches them.","Follow his story to get the Sword Cloak. It turns your style into a weapon and adds 20% health, damage and speed."]},
+   {h:'Dragons and bosses',li:["Eight dragons, one per element, each with a different body and its own attacks.","Island guardians out at sea, and three clockwork bosses on the new steampunk island, Gearhaven."]},
+   {h:'Bigger world',li:["More islands, floating ones too. Step into an updraft to fly up, or sail across the water.","Jump and double jump with Space. It no longer rolls the table while you're in the Free World.","Touch buttons on phones, and controller support."]},
+   {h:'Crystals',li:["Crystals now give abilities to you, not your Atomix.","One crystal gives one move. The Rune Table in camp unlocks a second and third using more crystals and gears from Gearhaven.","Drops are rarer: 12.5%.","Some nights the stars fall. It's very rare, and fallen stars can hold space, celestial or cosmic crystals."]},
+   {h:'Also changed',li:["Chess mutation is gone.","Mutations have a new look.","Cobra and Seaborgium attacks are real bites now."]}
+  ]},
  {id:'4.0',date:'2026-12-28',title:'118 Atomix, one each',tag:'Biggest update yet',
   sum:"No more sharing bodies. Every element has its own creature now, from a tiny plasma wisp for hydrogen to a prism titan for oganesson, and they finally move like they mean it.",
   sec:[
@@ -109,6 +118,7 @@ var UPDATES=[
 ];
 /* Notice log: small fixes and tweaks. Only big updates go in UPDATES above. Newest first. */
 var NOTICES=[
+ {d:'2026-12-31',t:"Took the gift label off the Atomix cards. Fixed the town square floating in the air, silent sounds in the Free World, and buttons piling up on small phone screens."},
  {d:'2026-12-24',t:"The Free World is closed for now while we work on it. Your crystals and progress are saved."},
  {d:'2026-12-23',t:"Snakes (the cobra and Seaborgium) now uncoil when they walk and slither along their whole body with the head in front, then curl back up when they stop. The block now raises a faceted shield in front of the Atomix while it braces. In the Free World your Atomix fights bosses by itself with 400 health and comes back 60 seconds after being knocked out. Space no longer does anything, and the dodge roll is gone."},
  {d:'2026-12-21',t:"Redid all the sound effects so they sound like hits, metal and air instead of beeps. Snakes and Seaborgium now slither when you walk instead of hopping. The mutation move cooldown is 30 seconds everywhere, and Frenzy doesn't speed it up. The Finisher has more flashes: strobes while it charges and a burst on impact."},
